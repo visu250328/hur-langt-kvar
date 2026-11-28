@@ -156,11 +156,13 @@
 
     // Jämn takt: ett steg i taget, ritning varje bildruta.
     let raf = 0, acc = 0, last = 0;
+    // Väntar spelet (inget rör sig) ritas bara var fjärde bildruta i stället för varje; spelet fortsätter som vanligt. Sparar batteri.
+    let idleN = 0;
     function frame(t){
       raf = requestAnimationFrame(frame);
       const dt = Math.min(200, t - (last || t)); last = t; acc += dt;
       while(acc >= L.ms){ acc -= L.ms; step(); }
-      draw();
+      if((running && !done) || ++idleN % 4 === 0) draw();
     }
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro) ro.observe(board);
     reset(); layout(); raf = requestAnimationFrame(frame);

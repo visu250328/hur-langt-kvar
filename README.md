@@ -363,7 +363,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v12). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v16). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -409,10 +409,10 @@ Spelen låses upp längs vägen. Vid start finns inga spel; efter en stund komme
 | Kategori | Spel |
 | --- | --- |
 | Titta ut | Bilbingo |
-| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan |
-| Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen |
+| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga |
+| Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen, Bilskroten |
 
-Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 11 sedan Papperskorgen lades till bland de aktiva spelen (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
+Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 13 sedan Bygg din saga lades till bland de lugna spelen (version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
 
 Det första spelet är alltid Bilbingo, det andra ett lugnt spel, och sedan varvas aktiva och lugna spel, så att hyllan oftast har ett av varje. De sista 30 minuterna före resmålet och när spelet låses upp klockan 19 eller senare kommer bara lugna spel, för att varva ner.
 
@@ -459,7 +459,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 31 spel och fysikbiblioteket i enheten första gången appen öppnas med nät (cache hlk-app-v12), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 33 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v16), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -473,11 +473,27 @@ Hela appen och alla 31 spel gicks igenom efter buggar och möjliga effektiviseri
 
 **Batteri.** Kartans linjer skickas bara till kartan när de har ändrats, och kartan ritas inte alls medan ett spel ligger över den (den ritas när spelet stängs). Labyrinten och Papperskorgen ritar bara när något rör sig; förut ritade de 60 bilder per sekund även när inget hände. Spel där något rör sig hela tiden (Masken, Fiskdammen, Helikoptern, Pip, Slangbellan, Murbrytaren, Kontrollpanelen och fläkten i Papperskorgen på stor nivå) ritar som förut.
 
+**Förminskad visning.** När en sida visas förminskad, till exempel när spellabbet visas inuti Claude-appen eller en ram skalas för att få plats, skiljer sig visad och verklig storlek. Fem spel räknade då fingrets läge fel, så att man bara nådde en del av bilden: i Bilskroten gick kranen bara halvvägs till höger vid halv storlek. Det gällde Bilskroten (kranen), Fiskdammen (kroken), Labyrinten (musen), Papperskorgen (svepet, kasten blev för svaga) och Tornet (ringarna). Nu räknas fingrets läge om med förhållandet mellan bildens verkliga och visade storlek, som de äldre spelen redan gjorde. Kontroll: alla fem ger samma resultat med sidan skalad till hälften som i normal storlek. Övriga spel räknar redan om eller använder bara svepets riktning.
+
+## Andra genomgången (november 2026)
+
+En ny genomgång gjordes efter att Bilskroten, Bygg din saga, röstväljaren och mycket nytt i Bygg bilen (tuta, dimljus, neon, ljusramp, sken från taklampor) hade lagts till.
+
+**Kontroller utan fel.** Listorna i appen, spelvärden, service workern och spellabbet har alla 33 spel; inga lyssnare blir kvar efter stopp; inga klassnamn, prefix eller animationsnamn krockar mellan spelen. Stresstestet (alla 33 spel, båda nivåerna liggande och liten nivå stående, 100 slumpvisa åtgärder per körning, 99 körningar) gav inga fel och inget som fortsatte efter stopp. Ingen text i något spel hade för svag kontrast i ljust eller mörkt läge. Appen fungerade från start till mål.
+
+**Bygg bilen ritar bara om när något ändras.** Varvräknaren, hastighetsmätaren och bränslemätaren byggdes om helt 60 gånger i sekunden, och när man körde byggdes hela världen (himmel, berg, väg, träd och ljus) om varje bildruta även när bilen stod still. Nu kommer de ihåg vad de senast visade och ritar bara om när visaren, siffran, växeln, lamporna, blinkersen, bränslet, bilens läge, natt, ljus, dimljus, neon eller taklampans blinkning ändras. Blinkers, backljus och motorns skakning skrivs också bara när de ändras. I verkstaden med motorn av gick omritningarna från cirka 240 på 2 sekunder till 0, och när bilen står still i körläget till ett par stycken. Allt fungerar som förut (körning, blinkers, ljus på natten, byte av delar).
+
+**Spel som väntar ritar mindre.** Helikoptern (innan man startat), Murbrytaren (bollen på plattan och plattan stilla), Masken (innan man börjat), Slangbellan (bollen i slangbellan och inget rör sig) och Bilskroten (kranen står still) ritar nu var fjärde bildruta när de väntar, och Pip var annan när figuren står still (så att sniglarna rör sig mjukt). Spelens logik och fysik räknas som vanligt. Ritandet minskade till ungefär en fjärdedel (Pip hälften). Bilskrotens knapp Lyft/Släpp skrivs också bara om när texten ändras. Alla ändrade spel klarade stresstestet och spelades igenom.
+
+Service workern har version hlk-app-v16, så att iPadarna hämtar de nya spelfilerna till användning utan nät.
+
 **Appen.** En påhittad resa kördes från start till mål med vuxenlås (fel svar ger ny fråga, rätt svar öppnar), upplåsning av spel, öppna och stänga spel och framme, utan fel. Kartan kan inte provas i testmiljön, eftersom kartservern inte nås därifrån.
 
 ## Spelbiblioteket och spellabbet
 
-Spelen byggs som ett bibliotek av fristående spel. Alla 31 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
+Spelen byggs som ett bibliotek av fristående spel. Alla 33 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
+
+**Röst i hela appen.** Appen och alla spel som läser upp något använder en gemensam röstväljare, spel/lib/rost.js. Den väljer den bästa svenska rösten på enheten: först en röst märkt Premium, sedan Förbättrad, sist den vanliga (den enkla, komprimerade rösten bara om inget annat finns). En röst som väljs i Bygg din saga (🗣️ Röst) sparas i webbläsarens lagring (nyckeln hlk-rost) och gäller sedan överallt på den enheten: i alla spel, i spellabbet och när appen säger Nu finns ett nytt spel. Saknas filen använder spelen den första svenska rösten som förut. För den mest mänskliga rösten: ladda ned en röst märkt Förbättrad eller Premium på iPaden (se Bygg din saga) och starta om appen. Kontroll (med låtsasröster i testmiljön): utan val användes Premium-rösten i alla spel; efter att en annan röst valts i sagan användes den i Bilskroten, Klockan och appen; alla 33 spel startade utan fel på båda nivåerna med ljud på.
 
 **Filer:**
 
@@ -518,6 +534,8 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 31 spel är inkopplade 
 | spel/fiskdammen.js | Fiskdammen |
 | spel/klockan.js | Klockan |
 | spel/papperskorgen.js | Papperskorgen (paper toss) |
+| spel/bilskroten.js | Bilskroten |
+| spel/saga.js | Bygg din saga |
 
 spellabb.html ligger bredvid hur-langt-kvar.html, och spelen i undermappen spel. Spellabbet går att öppna direkt som fil i webbläsaren, utan server. Den fristående versionen kräver ingen mapp alls och är enklast att testa med. Den finns också publicerad som sida på claude.ai, [Spellabb – Hur långt är det kvar](https://claude.ai/artifact/1mTQ6xhbM57vBdVUmPa22y), som går att öppna direkt på datorn eller iPaden och uppdateras när spelen ändras.
 
@@ -1462,6 +1480,61 @@ Ett kastspel i stil med Paper Toss. Ett rum med fönster och trägolv i perspekt
 | Hjälp att sikta | 65 % av vägen mot ett träffande kast | 45 % (vinden räknas inte med) |
 
 **Träffsäkerhet** (mätt med simulerade kast): på liten nivå träffar cirka 80 % av ungefär rätt svep och cirka 40 % av helt slumpade; sex riktiga svep i webbläsaren gav sex träffar. På stor nivå går det alltid att träffa, oavsett korgens läge och vind; svepet får avvika cirka 230 punkter i sidled och 70 punkter i längd och ändå träffa (snävast längst bort med motvind). Spelet anropar att det är klart vid 5 i korgen på liten nivå och 10 på stor.
+
+## Spel: Bilskroten
+
+En bilskrot med en kran som går på en skena överst, en magnet i kranens lina, en hög med bilvrak och en kross till höger. På väggen hänger en ritning av en ny bil, där delarna som ska byggas är streckade. Uppdraget står uppe med bild och text i versaler och läses upp, till exempel FÖR ATT BYGGA MOTORN BEHÖVER DU EN RÖD BIL!. Den del som byggs just nu har en pulserande gul ring på ritningen.
+
+**Styrning.** Tryck eller dra i bilden så kör kranen dit. Knappen ⬇ Lyft sänker magneten; finns ett vrak under den fastnar det och lyfts upp, annars står det Ingen bil där. Med ett vrak i magneten heter knappen ⬆ Släpp. Släpper man över krossen faller vraket ned i den; släpper man någon annanstans läggs det tillbaka i högen på närmaste lediga plats. Magneten gungar lite när kranen kör. På dator: piltangenterna kör kranen, mellanslag eller Enter lyfter och släpper.
+
+**Rätt vrak** krossas med ett rejält ljud till en kub som flyger upp till ritningen, och delen får vrakets färg (en röd bil ger en röd motor). Sedan kommer nästa uppdrag. **Fel vrak** är inget misslyckande: krossen säger till exempel Det där var en röd traktor. Motorn behöver ett blått vrak!, och vraket flyger tillbaka till högen. Efter varje krossat vrak faller ett nytt ned i högen. Uppdragen utgår alltid från vrak som finns i högen, så de går alltid att lösa.
+
+**Vraken** är personbilar, bussar, lastbilar och traktorer i rött, blått, grönt, gult, svart och vitt, med rost, bucklor och ibland ett platt däck.
+
+|  | Liten nivå | Stor nivå |
+| --- | --- | --- |
+| Delar i den nya bilen | 4: motor, dörrar, hjul, kaross | 6: även tak och lampor |
+| Uppdrag | En färg (ett rött vrak) eller en sort (en buss) | Även kombinationer (en röd buss) och två av samma (två blå bilar) |
+| Vrak i högen | 4, ett lager | 7, staplade två och två: ligger rätt vrak underst flyttar man först det översta |
+| Ledtråd efter | 10 sekunder: en gul ring runt ett vrak som passar | 18 sekunder |
+
+**Klart.** När alla delar är byggda tutar den nya bilen och kör iväg över skärmen i sina färger, slutrutan visar Den nya bilen är klar! 🎉 och spelet anropar att det är klart. Bygg en till börjar en ny ritning. Antal byggda bilar visas uppe och sparas per nivå. Kontroll: hela bilar byggdes på båda nivåerna i webbläsaren, med fel vrak och med vrak som låg under andra, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+
+## Spel: Bygg din saga
+
+En saga där barnet bestämmer vad som händer. Det börjar med Det var en gång…, och efter varje stycke väljer barnet bland tre stora knappar med bild och text i versaler. Rösten läser upp varje stycke en mening i taget, och meningen som läses lyser gult; sedan läses frågan och de tre valen upp. Till vänster (överst i stående läge) visas en bild som byggs upp med sagan: platsens färger och saker, huvudpersonen, följeslagaren och det som händer just nu. Uppe finns 🔁 Läs igen, ⏭ Hoppa fram (visar valen direkt) och ✖ Avsluta. Utan ljud visas valen direkt.
+
+**Animationer.** Varje del av sagan har en egen liten scen som spelas medan stycket läses, till exempel: huvudpersonen kommer gående in från vänster; bubblor stiger i havet och snöflingor faller på berget; noter stiger när huvudpersonen sjunger och tegelstenar staplas när den bygger; glass snöar ned, en stjärna faller ned i gräset och en grå regnbåge visas; följeslagaren kommer in från höger; matsäcken landar i ryggsäcken; luftballongen svävar uppåt och tåget tuffar förbi; i den mörka grottan blir det mörkare och en fladdermus flyger förbi, och i stormen snurrar en virvelvind och löv blåser; valen simmar fram över floden, trollet skrattar och sköldpaddan lunkar iväg; tusen fjärilar fladdrar upp; guldmynt stiger ur skattkistan, drakmamman flyger in och regnbågen får tillbaka sina färger; konfetti faller på kalaset och månen och zzz visas när de somnar. Allt rör sig långsamt (4–14 sekunder per rörelse), utan blinkande. Om iPaden har Minska rörelse påslaget står allt stilla. Animationerna sparas med sagan och spelas även när hela sagan läses upp.
+
+**🎧 Bara lyssna.** Knappen uppe växlar till ett lugnt ljudboksläge: mörk skärm utan text och utan animationer, med bara en stor bild av huvudpersonen och tre stora knappar. Det passar för den som lätt blir åksjuk eller när det är mörkt i bilen. 👀 Visa bilder växlar tillbaka. Valet sparas per enhet. I båda lägena läses frågan och sedan varje val för sig upp, och knappen som läses upp lyser gult, så att barnet vet vilken bild som hör till vilket ord.
+
+**Hur sagan byggs.** Sagan skrivs av färdiga bitar som vävs ihop med barnets val, så att den fungerar utan nät och alltid blir trygg. Valen kommer i den här ordningen (tre slumpade alternativ varje gång):
+
+| Val | Exempel | Nivå |
+| --- | --- | --- |
+| Vem sagan handlar om (9) | ett lejon (Leo), en brandbil (Bruno), en krokodil (Krokan), en robot, en dinosaurie, en katt, en raket, en häst, en pingvin | Båda |
+| Var den bor (7) | skogen, månen, slottet under havet, staden, bondgården, djungeln, det snöiga berget | Båda |
+| Vad den tycker mest om (6) | sjunga, baka, dansa, rita, bygga, skämta | Stor |
+| Vad som händer (6) | en skattkarta, en vilsen drakunge, det snöar glass, en nedfallen stjärna, en grå regnbåge, en jätte med tandvärk | Båda |
+| Vem som följer med (6) | ugglan Ulla, musen Pip, papegojan Polly, snögubben Frost, igelkotten Taggis, grodan Hoppsan | Båda |
+| Vad de packar (4) | matsäck, kompass och karta, tält och filt, kikare | Stor |
+| Hur de reser (6) | luftballong, segelbåt, tåg, på ett moln, tandemcykel, flygande tefat | Stor |
+| Hur de löser ett hinder (6 hinder, 3 sätt) | en flod, en mörk grotta, ett surt troll, en storm, en labyrint, ett jättestort stenblock: med det huvudpersonen tycker mest om (på liten nivå på sitt eget sätt, till exempel ryta jättehögt), med hjälp av följeslagaren eller på ett fiffigt sätt | Båda (stor: två hinder) |
+| Vad de hittar på vägen (4) | en picknick, en enhörning, tusen fjärilar, en cirkus | Båda |
+| Hur äventyret avslutas (3 per äventyr) | till exempel leta efter nyckeln, lösa gåtan eller lyfta locket tillsammans | Båda |
+| Hur sagan slutar (4) | ett stort kalas, somna gott, få en medalj, se ett stjärnfall | Båda |
+
+Sagan slutar alltid med Och så levde de lyckliga i alla sina dagar. Snipp, snapp, snut – så var sagan slut!
+
+**Längd.** Stor nivå har 12 val och cirka 600 ord, liten nivå 8 val och cirka 400 ord. Med uppläsningen, valen och uppläsningen av hela sagan på slutet tar en saga cirka 13–14 minuter på stor nivå och cirka 9 minuter på liten nivå (mätt på 60 slumpade sagor per nivå).
+
+**Slut och sagobok.** När sagan är slut visas dess namn, till exempel Krokan och den vilsna drakungen, och tre val: 📖 Läs hela sagan (läser upp alla kapitel från början med bilden), ✨ Ny saga och 📚 Sagoboken. Sagan sparas automatiskt i sagoboken, som har plats för de 12 senaste; där kan man trycka på en saga för att lyssna igen. Spelet anropar att det är klart när en saga är slut.
+
+**Uppläsning.** Texten delas i meningar, men en replik hålls ihop med sin anföring (– Vi hjälper dig hem! sa Krokan. läses som en mening). Om talet på iPaden inte säger till när en mening är klar går sagan vidare efter en lagom stund ändå. Kontroll: 120 slumpade sagor gav inga textfel, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+
+**🗣️ Röst.** Spelet väljer automatiskt den bästa svenska rösten på enheten: först en röst märkt Premium, sedan Förbättrad, sist den vanliga (den enkla, komprimerade rösten väljs bara om inget annat finns). Knappen 🗣️ Röst uppe öppnar en lista över de svenska rösterna med kvalitet (Premium, Förbättrad, Vanlig eller Enkel), en knapp ▶ Prova som läser ett provstycke och en knapp Välj. Där väljs också takt: Lugn (standard) eller Normal. Röst och takt sparas per enhet, och rösten som väljs här används sedan i alla spel och i appen på den enheten (se Röst i hela appen). Mellan meningarna görs en kort paus (cirka 0,4 sekunder), mellan valen 0,25 sekunder och innan frågan kommer 0,7 sekunder, så att det låter mer som någon som läser högt.
+
+**Mer mänsklig röst på iPaden.** iPaden har som standard en enkel version av den svenska rösten. En bättre version laddas ned gratis under Inställningar → Hjälpmedel → Uppläst innehåll → Röster → Svenska: välj en röst och ladda ned versionen märkt Förbättrad (på nyare iOS ibland även Premium). Vilka röster som finns beror på iOS-versionen, och filerna är några hundra megabyte, så gör det över wifi. Starta om appen efteråt; spelet väljer då den nya rösten av sig självt. Kontroll (med låtsasröster i testmiljön): spelet valde Premium-rösten automatiskt, en vald röst och takt användes direkt och fanns kvar efter omladdning.
 
 ## Referens: tröskelvärden och konstanter
 

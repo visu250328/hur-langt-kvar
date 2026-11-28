@@ -506,7 +506,7 @@
       try{
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE'; u.rate = 0.95;
-        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')); if(v) u.voice = v;
+        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v;
         speechSynthesis.speak(u);
       }catch(e){}
     }
@@ -707,6 +707,8 @@
         if(drive){
           const g = carEl.querySelector('.w-car');
           g.innerHTML = carSvg(type, c, {lights: lamps, fogF, fogR, neon: neonLit}).replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+          worldKey = '';
+          const wsv = carEl.querySelector('svg'); if(wsv){ wsv.__ind = undefined; wsv.__rev = undefined; }
         }else{
           const old = carEl.querySelector('svg'); if(old) old.remove();
           carEl.insertAdjacentHTML('afterbegin', carSvg(type, c, {lights: lamps, fogF, fogR, neon: neonLit}));
@@ -730,8 +732,12 @@
       };
       // Grön pil i instrumentet som blinkar i takt med blinkersen.
       const arrow = (x, active, dir) => `<path transform="translate(${x} 18) scale(${dir} 1)" d="M10 0 L0 -9 L0 -4 L-10 -4 L-10 4 L0 4 L0 9 Z" fill="${active && indOn ? '#2fd65a' : '#e3e7ec'}" stroke="${active ? '#1f9e3f' : '#c6d1df'}" stroke-width="1.5"/>`;
+      // Mätarna ritas bara om när det som visas har ändrats (förut 60 gånger i sekunden även när inget hände).
+      let tachKey = '', fuelKey = '', speedKey = '', worldKey = '';
       function drawTach(){
         const e = E(), max = e.max, k = Math.min(1, rpm / max), ang = Math.PI * (1 - k);
+        const key = [Math.round(rpm / 15), c.engine, blinker, lamps, fogF, fogR].join('|');
+        if(key === tachKey) return; tachKey = key;
         const nx = 100 + Math.cos(ang) * 74, ny = 104 - Math.sin(ang) * 74;
         const arc = (a0, a1, col, w) => { const p = a => [100 + Math.cos(Math.PI * (1 - a)) * 84, 104 - Math.sin(Math.PI * (1 - a)) * 84];
           const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A84 84 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${w}" fill="none"/>`; };
@@ -855,6 +861,8 @@
       });
       function drawFuel(t){
         const v = Math.max(0, Math.min(100, tank())), low = v < LOW, flash = low && Math.floor(t / 400) % 2 === 0;
+        const key = [Math.round(v * 4), low, flash, isEl(), E().name].join('|');
+        if(key === fuelKey) return; fuelKey = key;
         const col = v < LOW ? (flash ? '#e8473c' : '#f28a2e') : v < 35 ? '#f5c02e' : '#43b55a';
         fuelG.innerHTML = `<text x="16" y="38" text-anchor="middle" font-size="22" dominant-baseline="central">${isEl() ? '🔋' : '⛽'}</text>
           <rect x="34" y="24" width="110" height="26" rx="7" fill="#eef1f5" stroke="${low ? '#e8473c' : '#9aa3ad'}" stroke-width="2.5"/>
@@ -952,7 +960,7 @@
           const shake = svg.querySelector('.bg-shake');
           if(shake){
             const amp = running && e.cyl ? 0.5 + (rpm / e.max) * 1.4 : 0;
-            shake.setAttribute('transform', `translate(0 ${(Math.sin(t / 1000 * (e.cyl ? 40 + rpm / 60 : 0)) * amp).toFixed(2)})`);
+            if(amp || shake.__amp){ shake.setAttribute('transform', `translate(0 ${(Math.sin(t / 1000 * (e.cyl ? 40 + rpm / 60 : 0)) * amp).toFixed(2)})`); shake.__amp = amp; }
           }
           // rök vid höga varv
           puffT -= dt;
@@ -976,12 +984,14 @@
             const phase = Math.floor(indT / 0.38) % 2 === 0;
             if(phase !== indOn){ indOn = phase; blip([indOn ? 1600 : 1150], 0.035); }
           }else indOn = false;
-          svg.querySelectorAll('.bg-ind').forEach(x => x.setAttribute('fill', indOn ? '#ffb020' : '#9a6a20'));
-          svg.querySelectorAll('.bg-indg').forEach(x => x.setAttribute('opacity', indOn ? '1' : '0'));
-          // Backljus: tänt i R på stor nivå, och när bilen rullar bakåt på liten nivå.
+          // Blinkers och backljus skrivs bara när de ändras (svg byts ut när bilen ritas om, därför jämförs per svg).
           const revOn = drive && (SHIFT ? sel === 'R' : v < -1);
-          svg.querySelectorAll('.bg-rev').forEach(x => x.setAttribute('fill', revOn ? '#ffffff' : '#cfd3d8'));
-          svg.querySelectorAll('.bg-revg').forEach(x => x.setAttribute('opacity', revOn ? '1' : '0'));
+          if(svg.__ind !== indOn){ svg.__ind = indOn;
+            svg.querySelectorAll('.bg-ind').forEach(x => x.setAttribute('fill', indOn ? '#ffb020' : '#9a6a20'));
+            svg.querySelectorAll('.bg-indg').forEach(x => x.setAttribute('opacity', indOn ? '1' : '0')); }
+          if(svg.__rev !== revOn){ svg.__rev = revOn;
+            svg.querySelectorAll('.bg-rev').forEach(x => x.setAttribute('fill', revOn ? '#ffffff' : '#cfd3d8'));
+            svg.querySelectorAll('.bg-revg').forEach(x => x.setAttribute('opacity', revOn ? '1' : '0')); }
           const roof = svg.querySelector('.bg-roof');
           if(roof){
             const kind = ROOFS[c.roof].light, steady = kind === 'ramp' || kind === 'taxi';
@@ -1085,6 +1095,8 @@
       const speedo = el.querySelector('.bg-speedo');
       function drawSpeedo(){
         const kmh = Math.abs(v) * KMH, MAXK = 240, k = Math.min(1, kmh / MAXK), ang = Math.PI * (1 - k);
+        const gk = SHIFT ? sel + gear : (v < -2 ? 'R' : gear), key = Math.round(kmh * 2) + '|' + gk + '|' + c.engine;
+        if(key === speedKey) return; speedKey = key;
         const nx = 100 + Math.cos(ang) * 74, ny = 104 - Math.sin(ang) * 74;
         const ticks = Array.from({length: 7}, (_, i) => { const a = Math.PI * (1 - i / 6);
           return `<text x="${(100 + Math.cos(a) * 64).toFixed(1)}" y="${(104 - Math.sin(a) * 64 + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#444" font-family="system-ui,sans-serif">${i * 40}</text>`; }).join('');
@@ -1101,6 +1113,8 @@
       function updateWorld(dt){
         const w = carEl.querySelector('.bg-world'); if(!w) return;
         const camX = carX - 230, n = night;
+        const wk = [camX.toFixed(1), n, lights, lamps, fogF, fogR, neonLit, c.neon, c.roof, c.height, c.wsize, lights && Math.floor(blinkT * 3) % 2].join('|');
+        if(wk === worldKey && dt !== 0) return; worldKey = wk;
         // Himlen: sol och moln på dagen, måne och stjärnor på natten.
         let sky = '';
         if(n){

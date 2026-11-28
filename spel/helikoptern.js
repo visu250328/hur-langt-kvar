@@ -187,12 +187,14 @@
       if(typeof opts.onFinish === 'function') opts.onFinish();
     }
 
+    // Väntar spelet (inget rör sig) ritas bara var fjärde bildruta i stället för varje; spelet fortsätter som vanligt. Sparar batteri.
+    let idleN = 0;
     function frame(t){
       raf = requestAnimationFrame(frame);
       if(paused){ last = t; return; }
       const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
       if(running) update(dt);
-      draw(t);
+      if(running || ++idleN % 4 === 0) draw(t);
     }
 
     // ---------- Ritning ----------

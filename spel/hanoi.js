@@ -80,7 +80,7 @@
     function say(text){
       if(!opts.sound || !window.speechSynthesis) return;
       try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE';
-        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
+        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
     }
 
     let n = 0, pos = [], rings = [], pegs = [], flag = null, frog = null, sel = -1, done = false, hintTimer = null, endTimer = null;
@@ -183,7 +183,7 @@
     let down = null;
     board.addEventListener('pointerdown', e => {
       if(done || !G) return; e.preventDefault();
-      const r = board.getBoundingClientRect(), x = e.clientX - r.left, p = pegAt(x);
+      const r = board.getBoundingClientRect(), k = board.clientWidth / (r.width || 1), x = (e.clientX - r.left) * k, p = pegAt(x);   // k: om sidan visas förminskad
       board.setPointerCapture && board.setPointerCapture(e.pointerId);
       if(sel >= 0){ down = {p, had: true, x0: e.clientX, y0: e.clientY, moved: false}; return; }
       if(pick(p)) down = {p, had: false, x0: e.clientX, y0: e.clientY, moved: false};
@@ -192,12 +192,12 @@
       if(!down || sel < 0) return;
       if(!down.moved && Math.hypot(e.clientX - down.x0, e.clientY - down.y0) < 10) return;
       down.moved = true;
-      const r = board.getBoundingClientRect(), d = rings[sel], w = parseFloat(d.style.width);
-      d.classList.add('drag'); d.style.left = (e.clientX - r.left - w / 2) + 'px'; d.style.top = (e.clientY - r.top - G.rh / 2) + 'px';
+      const r = board.getBoundingClientRect(), k = board.clientWidth / (r.width || 1), d = rings[sel], w = parseFloat(d.style.width);
+      d.classList.add('drag'); d.style.left = ((e.clientX - r.left) * k - w / 2) + 'px'; d.style.top = ((e.clientY - r.top) * k - G.rh / 2) + 'px';
     });
     const up = e => {
       if(!down) return;
-      const r = board.getBoundingClientRect(), p = pegAt(e.clientX - r.left), was = down; down = null;
+      const r = board.getBoundingClientRect(), k = board.clientWidth / (r.width || 1), p = pegAt((e.clientX - r.left) * k), was = down; down = null;
       if(sel >= 0) rings[sel].classList.remove('drag');
       if(was.moved) drop(p);            // dragits: släpp där fingret är
       else if(was.had) drop(was.p);     // ring var redan lyft: lägg på pinnen man tryckte på

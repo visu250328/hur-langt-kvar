@@ -303,12 +303,15 @@
 
     // ---------- Spelets klocka ----------
     let raf = 0, last = 0, acc = 0, paused = false;
+    let idleN = 0;
     function frame(t){
       raf = requestAnimationFrame(frame);
       if(paused){ last = t; return; }
       acc += Math.min(100, t - (last || t)); last = t;
       while(acc >= 1000 / 60){ M.Engine.update(engine, 1000 / 60); acc -= 1000 / 60; step(); }
-      draw();
+      // Ligger bollen i slangbellan och inget rör sig ritas bara var fjärde bildruta (fysiken räknas som vanligt).
+      const still = ballState === 'ready' && !sparkles.length && !M.Composite.allBodies(engine.world).some(b => !b.isStatic && (b.speed > 0.08 || b.angularSpeed > 0.01));
+      if(!still || ++idleN % 4 === 0) draw();
     }
     function step(){
       stars.forEach(s => {

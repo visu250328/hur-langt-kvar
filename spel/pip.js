@@ -286,11 +286,14 @@
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
 
     let raf = 0, last = 0;
+    // Står Pip still (ingen knapp, på marken) ritas var annan bildruta; sniglar och mynt rör sig ändå mjukt. Sparar batteri.
+    let idleN = 0;
     function frame(t){
       raf = requestAnimationFrame(frame);
       let dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
       while(dt > 0){ const h = Math.min(dt, 1 / 120); step(h); dt -= h; }
-      draw();
+      const still = P && P.ground && !P.vx && Math.abs(P.vy) < 1 && !keys.left && !keys.right && !keys.jump && !pops.length;
+      if(!still || ++idleN % 2 === 0) draw();
     }
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro) ro.observe(area);
     layout(); load(Math.min(prog.cur || 0, BANOR.length - 1)); raf = requestAnimationFrame(frame);

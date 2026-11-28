@@ -77,7 +77,7 @@
     function speak(text){
       if(!opts.sound || !window.speechSynthesis) return;
       try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE';
-        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
+        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
     }
     let sayTimer = null;
     const say = (t, ms) => { sayEl.textContent = t; sayEl.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), ms || 1600); };
@@ -195,7 +195,8 @@
       g.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
     }
     // Kroken följer fingret i vattnet.
-    const toWorld = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - ox) / scale, (e.clientY - r.top - oy) / scale]; };
+    // k: om sidan visas förminskad (t.ex. skalad i en ram) skiljer sig visad och verklig storlek; räkna om fingrets läge.
+    const toWorld = e => { const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1); return [((e.clientX - r.left) * k - ox) / scale, ((e.clientY - r.top) * k - oy) / scale]; };
     let dragging = false;
     cv.addEventListener('pointerdown', e => { e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} dragging = true; moveHook(e); });
     cv.addEventListener('pointermove', e => { if(dragging) moveHook(e); });

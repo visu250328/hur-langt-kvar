@@ -78,7 +78,7 @@
     function say(text){
       if(!opts.sound || !window.speechSynthesis) return;
       try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE';
-        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
+        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
     }
 
     let W = 4, H = 3, walls = null, path = [], done = false, cell = 40, ox = 0, oy = 0, hint = [], idleTimer = null, mouse = {x: 0, y: 0};
@@ -170,7 +170,7 @@
       g.fillText('🐭', mouse.x * c + c / 2, mouse.y * c + c / 2 + 2);
     }
     // Dra med fingret: musen följer rutan under fingret. Ett tryck på en ruta nära musen fungerar också.
-    const cellAt = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / cell), Math.floor((e.clientY - r.top) / cell)]; };
+    const cellAt = e => { const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1); return [Math.floor((e.clientX - r.left) * k / cell), Math.floor((e.clientY - r.top) * k / cell)]; };   // k: om sidan visas förminskad
     let drag = false;
     cv.addEventListener('pointerdown', e => { e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} drag = true; const [x, y] = cellAt(e); if(x >= 0 && y >= 0 && x < W && y < H) moveTowards(x, y); });
     cv.addEventListener('pointermove', e => { if(!drag) return; const [x, y] = cellAt(e); if(x >= 0 && y >= 0 && x < W && y < H) moveTowards(x, y); });

@@ -114,7 +114,7 @@
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'sv-SE'; u.rate = 0.9;
-        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'));
+        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')));
         if(v) u.voice = v;
         speechSynthesis.speak(u);
       }catch(e){}

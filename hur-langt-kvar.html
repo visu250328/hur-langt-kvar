@@ -371,6 +371,7 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   <div class="t">Framme!</div>
 </div>
 
+<script src="spel/lib/rost.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const KEY = 'hur-langt-kvar-resa-v3';
@@ -1392,7 +1393,7 @@ const GAMES = [
   {id: 'klapadockan', t: 'Klä på dockan', i: '👗', c: 'lugn'}, {id: 'byggbilen', t: 'Bygg bilen', i: '🏎️', c: 'lugn'},
   {id: 'hanoi', t: 'Tornet', i: '🗼', c: 'lugn'}, {id: 'labyrint', t: 'Labyrinten', i: '🐭', c: 'lugn'},
   {id: 'hittafelen', t: 'Hitta felen', i: '🔍', c: 'lugn'}, {id: 'tagbanan', t: 'Tågbanan', i: '🚂', c: 'lugn'},
-  {id: 'fiskdammen', t: 'Fiskdammen', i: '🎣', c: 'lugn'}, {id: 'klockan', t: 'Klockan', i: '🕒', c: 'lugn'},
+  {id: 'fiskdammen', t: 'Fiskdammen', i: '🎣', c: 'lugn'}, {id: 'klockan', t: 'Klockan', i: '🕒', c: 'lugn'}, {id: 'saga', t: 'Bygg din saga', i: '📖', c: 'lugn'},
   // Husdjuret finns hela resan och ingår inte i turordningen.
   {id: 'husdjuret', t: 'Husdjuret', i: '🐣', c: 'alltid'},
   {id: 'slangbellan', t: 'Slangbellan', i: '🎯', c: 'aktiv'}, {id: 'ballonger', t: 'Ballonger', i: '🎈', c: 'aktiv'},
@@ -1401,11 +1402,11 @@ const GAMES = [
   {id: 'musik', t: 'Musik', i: '🎹', c: 'aktiv'}, {id: 'panelen', t: 'Kontrollpanelen', i: '🎛️', c: 'aktiv'},
   {id: 'masken', t: 'Masken', i: '🐛', c: 'aktiv'}, {id: 'murbrytaren', t: 'Murbrytaren', i: '🧱', c: 'aktiv'},
   {id: 'pip', t: 'Pip', i: '🦊', c: 'aktiv'}, {id: 'fargminnet', t: 'Färgminnet', i: '🔴', c: 'aktiv'},
-  {id: 'papperskorgen', t: 'Papperskorgen', i: '🗑️', c: 'aktiv'}
+  {id: 'papperskorgen', t: 'Papperskorgen', i: '🗑️', c: 'aktiv'}, {id: 'bilskroten', t: 'Bilskroten', i: '🏗️', c: 'aktiv'}
 ];
 const gameById = id => GAMES.find(g => g.id === id);
 // Ändras spellistan ändras ordningen; versionen ingår i fröet och i kontrollkoden.
-const GAMES_VERSION = 11;
+const GAMES_VERSION = 13;
 const GSET_KEY = 'hur-langt-kvar-spel';
 let gset = {level: 'small', sound: true, on: true};
 try{ Object.assign(gset, JSON.parse(localStorage.getItem(GSET_KEY) || '{}')); }catch(e){}
@@ -1462,7 +1463,7 @@ document.addEventListener('pointerdown', () => { try{ if(gAudio && gAudio.state 
 function sayGame(text){
   if(!gset.sound || !window.speechSynthesis) return;
   try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE'; u.rate = 0.95;
-    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
+    const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
 }
 let shelfKey = '', gInfo = null;
 function updateGames(T, S){

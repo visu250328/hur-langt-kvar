@@ -50,7 +50,7 @@
     function speak(text){
       if(!opts.sound || !window.speechSynthesis) return;
       try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE';
-        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
+        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
     }
     let sayTimer = null;
     const say = (t, ms) => { sayEl.textContent = t; sayEl.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), ms || 1200); };
@@ -192,7 +192,8 @@
     let sw = null;
     cv.addEventListener('pointerdown', e => { e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} sw = {x: e.clientX, y: e.clientY, t: performance.now()}; });
     const up = e => {
-      if(!sw) return; const dx = e.clientX - sw.x, dy = sw.y - e.clientY; sw = null;
+      if(!sw) return; const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1);   // k: om sidan visas förminskad
+      const dx = (e.clientX - sw.x) * k, dy = (sw.y - e.clientY) * k; sw = null;
       if(dy < 25) return;
       throwBall(dx / (W * 0.5), dy / (H * 0.6));
     };

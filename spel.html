@@ -27,6 +27,7 @@ button,select{font:inherit;color:inherit}
 <body>
 <div id="root"></div>
 <div id="err" hidden></div>
+<script src="spel/lib/rost.js"></script>
 <script>
 (function(){
   // Vilken fil varje spel ligger i. Slangbellan behöver även fysikbiblioteket.
@@ -36,7 +37,7 @@ button,select{font:inherit;color:inherit}
     ballonger: ['ballonger.js'], helikoptern: ['helikoptern.js'], klapadockan: ['klapadockan.js'], rakna: ['rakna.js'],
     parkera: ['parkera.js'], godis: ['godis.js'], farglagg: ['farglagg.js'], prickar: ['prickar.js'], musik: ['musik.js'],
     byggbilen: ['byggbilen.js'], koppla: ['koppla.js'], panelen: ['panelen.js'],
-    masken: ['masken.js'], murbrytaren: ['murbrytaren.js'], husdjuret: ['husdjuret.js'], hanoi: ['hanoi.js'], pip: ['pip.js'], labyrint: ['labyrint.js'], hittafelen: ['hittafelen.js'], fargminnet: ['fargminnet.js'], tagbanan: ['tagbanan.js'], fiskdammen: ['fiskdammen.js'], klockan: ['klockan.js'], papperskorgen: ['papperskorgen.js']
+    masken: ['masken.js'], murbrytaren: ['murbrytaren.js'], husdjuret: ['husdjuret.js'], hanoi: ['hanoi.js'], pip: ['pip.js'], labyrint: ['labyrint.js'], hittafelen: ['hittafelen.js'], fargminnet: ['fargminnet.js'], tagbanan: ['tagbanan.js'], fiskdammen: ['fiskdammen.js'], klockan: ['klockan.js'], papperskorgen: ['papperskorgen.js'], bilskroten: ['bilskroten.js'], saga: ['saga.js']
   };
   const q = new URLSearchParams(location.search), id = q.get('id');
   const level = q.get('level') === 'big' ? 'big' : 'small', sound = q.get('sound') !== '0';

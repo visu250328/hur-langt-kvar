@@ -236,12 +236,17 @@
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
 
     let raf = 0, last = 0;
+    // Väntar spelet (inget rör sig) ritas bara var fjärde bildruta i stället för varje; spelet fortsätter som vanligt. Sparar batteri.
+    let idleN = 0;
+    let lastPx = null;
     function frame(t){
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
       if(keys.ArrowLeft) px = Math.max(padW() / 2, px - 600 * dt);
       if(keys.ArrowRight) px = Math.min(W - padW() / 2, px + 600 * dt);
-      step(dt); draw();
+      step(dt);
+      const still = (stuck || finished) && px === lastPx && !sparks.length; lastPx = px;
+      if(!still || ++idleN % 4 === 0) draw();
     }
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro) ro.observe(area);
     layout(); load(Math.min(prog.current || 0, BANOR.length - 1)); raf = requestAnimationFrame(frame);
