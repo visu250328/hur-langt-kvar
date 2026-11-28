@@ -87,6 +87,9 @@ input[type=search]{
 .pin.end{width:56px;height:56px;font-size:32px;box-shadow:0 0 0 4px var(--edge)}
 .pin.car{width:64px;height:64px;font-size:38px;box-shadow:0 0 0 5px var(--done)}
 .pin.car.right span{transform:scaleX(-1)}
+.pin.car.plane span,.pin.car.plane.right span{transform:rotate(var(--rot,0deg))}
+.pin.car.plane::before,.pin.car.plane::after{display:none}
+#flightForm input[type="datetime-local"]{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:14px;border:2px solid var(--line,#C6D1DF);background:var(--card,#fff);color:inherit;min-height:48px}
 .pin.car.est{opacity:.55}
 .smooth .pin.car{transition:transform .9s linear}
 .pin.food{width:50px;height:50px;font-size:28px;box-shadow:0 0 0 4px var(--edge)}
@@ -208,6 +211,11 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
 <section id="setup" class="screen on">
   <div class="card">
     <h1>Vart ska vi åka?</h1>
+    <div class="seg" id="kindSeg" role="group" aria-label="Hur ni reser">
+      <button type="button" data-v="bil" aria-pressed="true">🚗 Bil</button>
+      <button type="button" data-v="flyg" aria-pressed="false">✈️ Flyg</button>
+    </div>
+    <div id="carForm">
     <p class="lead">Skriv in resmålet, så räknar appen ut vägen innan ni kör.</p>
 
     <span class="f">Från</span>
@@ -240,8 +248,24 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
     </div>
 
     <button class="go" id="goBtn" type="button">Hämta vägen</button>
-    <p class="msg" id="msg" role="status"></p>
     <button class="link" id="demoBtn" type="button">Prova med en påhittad resa</button>
+    </div>
+    <div id="flightForm" hidden>
+      <p class="lead">Ange flygplatserna och tiderna från biljetten medan ni har uppkoppling. Under flygningen räknar appen bara med klockan.</p>
+      <label class="f" for="fromAir">Från flygplats</label>
+      <input type="search" id="fromAir" placeholder="Kod eller stad, till exempel ARN" autocomplete="off">
+      <ul class="sugg" id="fromAirList"></ul>
+      <label class="f" for="toAir">Till flygplats</label>
+      <input type="search" id="toAir" placeholder="Kod eller stad, till exempel Aten" autocomplete="off">
+      <ul class="sugg" id="toAirList"></ul>
+      <label class="f" for="depTime" id="depLabel">Avgång (lokal tid på flygplatsen)</label>
+      <input type="datetime-local" id="depTime">
+      <label class="f" for="arrTime" id="arrLabel">Landning (lokal tid på flygplatsen)</label>
+      <input type="datetime-local" id="arrTime">
+      <button class="go" id="flyBtn" type="button">Starta flygresan</button>
+      <button class="link" id="demoFlyBtn" type="button">Prova med en påhittad flygresa</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
   </div>
 </section>
 
@@ -274,6 +298,26 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   <div class="seg" id="modeSeg" role="group" aria-label="Positionskälla">
     <button type="button" data-v="gps" aria-pressed="false">GPS</button>
     <button type="button" data-v="sim" aria-pressed="true">Simulera</button>
+  </div>
+
+  <div id="flightBox" hidden>
+    <div class="note" id="flightLabel" aria-live="polite"></div>
+    <div class="quick">
+      <button type="button" id="flyLate">Försenat (+15 min)</button>
+      <button type="button" id="flyEarlier">Landar tidigare (−10 min)</button>
+      <button type="button" id="flyLater">Landar senare (+10 min)</button>
+    </div>
+    <div class="note">Under flygningen räknar appen bara med klockan: planet flyttas längs vägen mellan avgång och landning. Försenat flyttar avgången (och landningen) om planet inte har lyft, annars bara landningen.</div>
+  </div>
+
+  <div id="clockBox" hidden>
+    <div class="note" id="clockLabel" aria-live="polite"></div>
+    <div class="quick">
+      <button type="button" id="clockPause">⏸ Vi har stannat</button>
+      <button type="button" id="clockLess">Lite kortare kvar (−5 min)</button>
+      <button type="button" id="clockMore">Lite längre kvar (+5 min)</button>
+    </div>
+    <div class="note">Ingen platsinfo just nu, så appen räknar hur långt ni har kommit utifrån körtiden och den beräknade farten. Tryck på Vi har stannat vid pauser och matstopp, och på Vi kör igen när ni åker vidare. Står ni i kö eller kör ni fortare än beräknat: rätta med knapparna ovan. När GPS:en hittar en position tar den över av sig själv.</div>
   </div>
 
   <div id="simBox">
@@ -367,8 +411,8 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
 </div>
 
 <div class="arrive" id="arrive" role="dialog" aria-label="Framme">
-  <div class="e">🎉</div>
-  <div class="t">Framme!</div>
+  <div class="e" id="arriveE">🎉</div>
+  <div class="t" id="arriveT">Framme!</div>
 </div>
 
 <script src="spel/lib/rost.js"></script>
@@ -546,13 +590,13 @@ $('#goBtn').addEventListener('click', fetchTrip);
    Allt som behövs för att resan ska överleva en omladdning. Samma form används
    för den riktiga resan (GPS) och för simuleringen, som har en egen klocka. */
 function newTrip(o){
-  return blankState({from: o.from, to: o.to, dest: o.dest, demo: o.demo, food: o.food || null,
+  return blankState({from: o.from, to: o.to, dest: o.dest, demo: o.demo, food: o.food || null, flight: o.flight || null,
                      plan: {coords: o.coords, distance: o.distance, duration: o.duration, stop: o.stop || null}}, Date.now());
 }
 function blankState(base, t){
   const c = base.plan.coords;
   return {
-    from: base.from, to: base.to, dest: base.dest, demo: base.demo, plan: base.plan,
+    from: base.from, to: base.to, dest: base.dest, demo: base.demo, plan: base.plan, flight: base.flight || null,
     food: base.food ? {name: base.food.name, pos: base.food.pos, minutes: base.food.minutes, reached: false, skipped: false} : null,
     startTime: t, startPos: c[0], isSim: false,
     route: {coords: c, distance: base.plan.distance, duration: base.plan.duration, stop: base.plan.stop || null, at: t, version: 0},
@@ -666,7 +710,7 @@ function afterFix(T, p, t){
   if(pr.d > 200){ if(T.offSince == null) T.offSince = t; } else T.offSince = null;
   const off = T.offSince != null && t - T.offSince > 25000;
   const stale = !T.isSim && !isStopped(T) && t - T.route.at > 600000;
-  if((off || stale) && !T.rerouting && t - T.lastTry > 60000) reroute(T, p);
+  if(!T.flight && (off || stale) && !T.rerouting && t - T.lastTry > 60000) reroute(T, p);
 }
 
 async function reroute(T, p){
@@ -743,18 +787,25 @@ function stateOf(T){
 function gpsStatus(t){ $('#gpsStatus').textContent = t; }
 function startGps(){
   if(watchId != null) return;
-  if(!navigator.geolocation){ gpsStatus('Den här webbläsaren ger ingen GPS till sidan. Använd Simulera.'); return; }
-  gpsStatus('Väntar på GPS…');
+  if(!navigator.geolocation){ clockOn('Den här webbläsaren ger ingen platsinfo till sidan. Appen räknar med klockan.'); return; }
+  gpsStatus('Väntar på GPS…'); gpsStartT = Date.now();
   watchId = navigator.geolocation.watchPosition(pos => {
-    const c = pos.coords;
+    const c = pos.coords, good = c.accuracy <= 100;
+    // Positioner sämre än 100 m (till exempel ungefärlig plats via nätet) flyttar inte bilen; efter en minut utan
+    // användbar position tar klockan över.
+    if(good){ lastRealFix = Date.now(); clockOff(); }
+    else { gpsStatus(`Bara ungefärlig plats (±${Math.round(c.accuracy)} m).` + (trip && trip.clock ? ' Appen räknar med klockan.' : ' Väntar på bättre GPS.')); return; }
     processFix(trip, [c.longitude, c.latitude], c.speed, c.accuracy, Date.now());
     gpsStatus(`GPS: noggrannhet ±${Math.round(c.accuracy)} m.`);
     saveSoon();
     render();
   }, err => {
-    gpsStatus(err.code === 1
-      ? 'Platstjänster är avstängda för sidan. Tillåt dem i inställningarna, eller använd Simulera.'
-      : 'Ingen GPS-position just nu. Appen försöker igen.');
+    // Avstängda platstjänster: klockan direkt. Ingen position: bara om ingen användbar position kommit på en minut
+    // (ett tillfälligt fel, till exempel i en tunnel, ska inte byta till klockan när GPS:en nyss fungerade).
+    if(err.code === 1 || (err.code === 2 && Date.now() - Math.max(lastRealFix, gpsStartT) > CLOCK_AFTER)) clockOn(err.code === 1
+      ? 'Platstjänster är avstängda för sidan. Appen räknar med klockan. Tillåt platstjänster i inställningarna för GPS.'
+      : 'Ingen platsinfo i enheten. Appen räknar med klockan.');
+    else if(!(trip && trip.clock)) gpsStatus('Ingen GPS-position just nu. Appen försöker igen.');
   }, {enableHighAccuracy: true, maximumAge: 2000, timeout: 20000});
 }
 function stopGps(){
@@ -764,6 +815,64 @@ function stopGps(){
 setInterval(() => { if(trip && mode === 'gps') render(); }, 5000);
 window.addEventListener('online', () => render());
 window.addEventListener('offline', () => render());
+
+/* ================= Klocka (automatisk när platsinfo saknas) =================
+   Kommer ingen användbar position (noggrannhet högst 100 m) på en minut, eller är platstjänsterna avstängda
+   eller saknas (till exempel en iPad med bara wifi), flyttas bilen längs den beräknade vägen utifrån körtiden,
+   i den beräknade farten, från där den är. Positionerna går genom processFix precis som GPS:ens, så karta,
+   prickar, tid kvar, pauser och spel fungerar som vanligt. Så fort GPS:en ger en användbar position tar den över.
+   Sparas med resan: trip.clock = {t0, pausedMs, pauseAt, adj}. */
+const CLOCK_TICK = 5000, CLOCK_AFTER = 60000;
+let lastRealFix = 0, gpsStartT = 0;
+function clockOn(why){
+  if(!trip || trip.clock || mode !== 'gps') return;
+  initClock();
+  gpsStatus(why || 'Ingen platsinfo. Appen räknar med klockan tills GPS:en hittar en position.');
+  $('#clockBox').hidden = false; clockTick();
+}
+function clockOff(){
+  if(!trip || !trip.clock) return;
+  delete trip.clock; save();
+  $('#clockBox').hidden = true;
+}
+function clockDriveSec(C, now){ return Math.max(0, (now - C.t0 - C.pausedMs - (C.pauseAt ? now - C.pauseAt : 0)) / 1000 + C.adj); }
+function initClock(){
+  if(!trip || trip.clock) return;
+  // Börja där bilen är nu (om man byter till klockan mitt i resan), annars från början.
+  let adj = 0;
+  try{ const S0 = stateOf(trip), done = Math.max(0, 1 - S0.remM / Math.max(1, trip.route.distance)); adj = done * trip.route.duration; }catch(e){}
+  trip.clock = {t0: Date.now(), pausedMs: 0, pauseAt: null, adj};
+  save();
+}
+function clockTick(){
+  // Ingen användbar position på en minut: börja räkna med klockan.
+  if(mode === 'gps' && trip && !trip.clock && Date.now() - Math.max(lastRealFix, gpsStartT) > CLOCK_AFTER) clockOn();
+  if(mode !== 'gps' || !trip || !trip.clock) return;
+  const C = trip.clock, now = Date.now(), R = trip.route, g = geoOf(trip);
+  const frac = Math.min(1, clockDriveSec(C, now) / Math.max(1, R.duration));
+  const pt = pointAlong(g, R.coords, frac * g.len).pt;
+  processFix(trip, pt, C.pauseAt || frac >= 1 ? 0 : R.distance / R.duration, 5, now);
+  paintClock(); saveSoon(); render();
+}
+function paintClock(){
+  if(!trip || !trip.clock) return;
+  const C = trip.clock, sec = clockDriveSec(C, Date.now()), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  const frac = Math.min(1, sec / Math.max(1, trip.route.duration));
+  const dur = h ? `${h} ${h === 1 ? 'timme' : 'timmar'} och ${m} ${m === 1 ? 'minut' : 'minuter'}` : `${m} ${m === 1 ? 'minut' : 'minuter'}`;
+  $('#clockLabel').textContent = `Körtid ${dur} · ${Math.round(frac * 100)} % av vägen${C.pauseAt ? ' · paus' : ''}.`;
+  $('#clockPause').textContent = C.pauseAt ? '▶ Vi kör igen' : '⏸ Vi har stannat';
+}
+$('#clockPause').addEventListener('click', () => {
+  if(!trip || !trip.clock) return;
+  const C = trip.clock, now = Date.now();
+  if(C.pauseAt){ C.pausedMs += now - C.pauseAt; C.pauseAt = null; trip.lastMoveT = now; }
+  else { C.pauseAt = now; if(!isStopped(trip)) trip.stops.push({start: now}); }   // pausskylten visas direkt
+  save(); clockTick();
+});
+$('#clockLess').addEventListener('click', () => { if(!trip || !trip.clock) return; trip.clock.adj += 300; save(); clockTick(); });
+$('#clockMore').addEventListener('click', () => { if(!trip || !trip.clock) return; trip.clock.adj -= 300; save(); clockTick(); });
+setInterval(clockTick, CLOCK_TICK);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') clockTick(); });
 
 /* ================= Simulering =================
    Simuleringen kör en låtsasbil genom exakt samma kod som GPS:en,
@@ -903,6 +1012,211 @@ function demoTrip(){
                      food: {name: 'Matstopp (påhittat)', pos: c[iFood], minutes: 45}}));
 }
 $('#demoBtn').addEventListener('click', demoTrip);
+
+/* ================= Flyg =================
+   Man anger flygplatserna och avgång och landning i lokal tid på respektive flygplats. Planet flyttas längs
+   storcirkeln (kortaste vägen över jordklotet) och framsteget räknas bara från klockslagen: ingen GPS och ingen
+   omräkning av vägen, så det fungerar i flygplansläge. Positionerna går genom processFix som annars, så karta,
+   prickar, spel och dag och natt fungerar som vanligt. Sparas med resan: trip.flight = {dep, arr, from, to}. */
+/* Flygplatser: [kod, namn, latitud, longitud, tidszon]. Andra flygplatser söks via platssökningen (utan tidszon). */
+const AIRPORTS = [
+['ARN','Stockholm Arlanda',59.6519,17.9186,'Europe/Stockholm'],['BMA','Stockholm Bromma',59.3544,17.9417,'Europe/Stockholm'],
+['NYO','Stockholm Skavsta',58.7886,16.9122,'Europe/Stockholm'],['VST','Stockholm Västerås',59.5894,16.6336,'Europe/Stockholm'],
+['GOT','Göteborg Landvetter',57.6628,12.2798,'Europe/Stockholm'],['MMX','Malmö',55.5363,13.3762,'Europe/Stockholm'],
+['LLA','Luleå',65.5438,22.1220,'Europe/Stockholm'],['UME','Umeå',63.7918,20.2828,'Europe/Stockholm'],
+['OSD','Åre Östersund',63.1944,14.5003,'Europe/Stockholm'],['KRN','Kiruna',67.8220,20.3368,'Europe/Stockholm'],
+['VBY','Visby',57.6628,18.3462,'Europe/Stockholm'],['SFT','Skellefteå',64.6248,21.0769,'Europe/Stockholm'],
+['SDL','Sundsvall-Timrå',62.5281,17.4439,'Europe/Stockholm'],['KLR','Kalmar',56.6855,16.2876,'Europe/Stockholm'],
+['RNB','Ronneby',56.2667,15.2650,'Europe/Stockholm'],['VXO','Växjö',56.9291,14.7280,'Europe/Stockholm'],
+['JKG','Jönköping',57.7576,14.0687,'Europe/Stockholm'],['NRK','Norrköping',58.5863,16.2506,'Europe/Stockholm'],
+['HAD','Halmstad',56.6911,12.8202,'Europe/Stockholm'],['ORB','Örebro',59.2237,15.0380,'Europe/Stockholm'],
+['AGH','Ängelholm-Helsingborg',56.2961,12.8471,'Europe/Stockholm'],['KSD','Karlstad',59.4447,13.3374,'Europe/Stockholm'],
+['SCR','Sälen Trysil',61.1591,12.8394,'Europe/Stockholm'],
+['OSL','Oslo Gardermoen',60.1939,11.1004,'Europe/Oslo'],['BGO','Bergen',60.2934,5.2181,'Europe/Oslo'],
+['TRD','Trondheim',63.4578,10.9240,'Europe/Oslo'],['SVG','Stavanger',58.8767,5.6378,'Europe/Oslo'],['TOS','Tromsø',69.6833,18.9189,'Europe/Oslo'],
+['CPH','Köpenhamn Kastrup',55.6180,12.6508,'Europe/Copenhagen'],['BLL','Billund',55.7403,9.1518,'Europe/Copenhagen'],['AAL','Aalborg',57.0928,9.8492,'Europe/Copenhagen'],
+['HEL','Helsingfors',60.3172,24.9633,'Europe/Helsinki'],['RVN','Rovaniemi',66.5648,25.8304,'Europe/Helsinki'],
+['KEF','Reykjavik Keflavík',63.9850,-22.6056,'Atlantic/Reykjavik'],
+['LHR','London Heathrow',51.4700,-0.4543,'Europe/London'],['LGW','London Gatwick',51.1537,-0.1821,'Europe/London'],
+['STN','London Stansted',51.8850,0.2350,'Europe/London'],['MAN','Manchester',53.3537,-2.2750,'Europe/London'],
+['EDI','Edinburgh',55.9500,-3.3725,'Europe/London'],['DUB','Dublin',53.4213,-6.2701,'Europe/Dublin'],
+['AMS','Amsterdam Schiphol',52.3105,4.7683,'Europe/Amsterdam'],['BRU','Bryssel',50.9014,4.4844,'Europe/Brussels'],
+['CDG','Paris Charles de Gaulle',49.0097,2.5479,'Europe/Paris'],['ORY','Paris Orly',48.7262,2.3652,'Europe/Paris'],
+['NCE','Nice',43.6584,7.2159,'Europe/Paris'],['LYS','Lyon',45.7256,5.0811,'Europe/Paris'],['MRS','Marseille',43.4393,5.2214,'Europe/Paris'],
+['FRA','Frankfurt',50.0379,8.5622,'Europe/Berlin'],['MUC','München',48.3538,11.7861,'Europe/Berlin'],
+['BER','Berlin Brandenburg',52.3667,13.5033,'Europe/Berlin'],['HAM','Hamburg',53.6304,9.9882,'Europe/Berlin'],['DUS','Düsseldorf',51.2895,6.7668,'Europe/Berlin'],
+['ZRH','Zürich',47.4582,8.5555,'Europe/Zurich'],['GVA','Genève',46.2381,6.1090,'Europe/Zurich'],
+['VIE','Wien',48.1103,16.5697,'Europe/Vienna'],['SZG','Salzburg',47.7933,13.0043,'Europe/Vienna'],['INN','Innsbruck',47.2602,11.3439,'Europe/Vienna'],
+['PRG','Prag',50.1008,14.2600,'Europe/Prague'],['WAW','Warszawa',52.1657,20.9671,'Europe/Warsaw'],
+['KRK','Kraków',50.0777,19.7848,'Europe/Warsaw'],['GDN','Gdańsk',54.3776,18.4662,'Europe/Warsaw'],
+['BUD','Budapest',47.4298,19.2611,'Europe/Budapest'],['RIX','Riga',56.9236,23.9711,'Europe/Riga'],
+['TLL','Tallinn',59.4133,24.8328,'Europe/Tallinn'],['VNO','Vilnius',54.6341,25.2858,'Europe/Vilnius'],
+['MAD','Madrid',40.4983,-3.5676,'Europe/Madrid'],['BCN','Barcelona',41.2974,2.0833,'Europe/Madrid'],
+['AGP','Málaga',36.6749,-4.4991,'Europe/Madrid'],['ALC','Alicante',38.2822,-0.5582,'Europe/Madrid'],
+['PMI','Palma de Mallorca',39.5517,2.7388,'Europe/Madrid'],['IBZ','Ibiza',38.8729,1.3731,'Europe/Madrid'],['VLC','Valencia',39.4893,-0.4816,'Europe/Madrid'],
+['LPA','Gran Canaria',27.9319,-15.3866,'Atlantic/Canary'],['TFS','Teneriffa Syd',28.0445,-16.5725,'Atlantic/Canary'],
+['ACE','Lanzarote',28.9455,-13.6052,'Atlantic/Canary'],['FUE','Fuerteventura',28.4527,-13.8638,'Atlantic/Canary'],
+['LIS','Lissabon',38.7742,-9.1342,'Europe/Lisbon'],['FAO','Faro',37.0144,-7.9659,'Europe/Lisbon'],
+['OPO','Porto',41.2481,-8.6814,'Europe/Lisbon'],['FNC','Madeira Funchal',32.6979,-16.7745,'Atlantic/Madeira'],
+['FCO','Rom Fiumicino',41.8003,12.2389,'Europe/Rome'],['MXP','Milano Malpensa',45.6306,8.7281,'Europe/Rome'],
+['LIN','Milano Linate',45.4451,9.2767,'Europe/Rome'],['VCE','Venedig',45.5053,12.3519,'Europe/Rome'],
+['NAP','Neapel',40.8860,14.2908,'Europe/Rome'],['PSA','Pisa',43.6839,10.3927,'Europe/Rome'],['BLQ','Bologna',44.5354,11.2887,'Europe/Rome'],
+['CTA','Catania Sicilien',37.4668,15.0664,'Europe/Rome'],['PMO','Palermo Sicilien',38.1759,13.0910,'Europe/Rome'],
+['OLB','Olbia Sardinien',40.8987,9.5176,'Europe/Rome'],['CAG','Cagliari Sardinien',39.2515,9.0543,'Europe/Rome'],
+['MLA','Malta',35.8575,14.4775,'Europe/Malta'],['SPU','Split',43.5389,16.2980,'Europe/Zagreb'],
+['DBV','Dubrovnik',42.5614,18.2682,'Europe/Zagreb'],['ZAG','Zagreb',45.7429,16.0688,'Europe/Zagreb'],['PUY','Pula',44.8935,13.9222,'Europe/Zagreb'],
+['ATH','Aten',37.9364,23.9445,'Europe/Athens'],['SKG','Thessaloniki',40.5197,22.9709,'Europe/Athens'],
+['HER','Heraklion Kreta',35.3397,25.1803,'Europe/Athens'],['CHQ','Chania Kreta',35.5317,24.1497,'Europe/Athens'],
+['RHO','Rhodos',36.4054,28.0862,'Europe/Athens'],['KGS','Kos',36.7933,27.0917,'Europe/Athens'],
+['CFU','Korfu',39.6019,19.9117,'Europe/Athens'],['JTR','Santorini',36.3992,25.4793,'Europe/Athens'],
+['JMK','Mykonos',37.4351,25.3481,'Europe/Athens'],['ZTH','Zakynthos',37.7509,20.8843,'Europe/Athens'],
+['EFL','Kefalonia',38.1201,20.5005,'Europe/Athens'],['PVK','Preveza Lefkada',38.9255,20.7653,'Europe/Athens'],
+['KLX','Kalamata',37.0683,22.0255,'Europe/Athens'],['SMI','Samos',37.6900,26.9117,'Europe/Athens'],['JSI','Skiathos',39.1771,23.5037,'Europe/Athens'],
+['LCA','Larnaca Cypern',34.8751,33.6249,'Asia/Nicosia'],['PFO','Paphos Cypern',34.7180,32.4857,'Asia/Nicosia'],
+['IST','Istanbul',41.2753,28.7519,'Europe/Istanbul'],['SAW','Istanbul Sabiha Gökçen',40.8986,29.3092,'Europe/Istanbul'],
+['AYT','Antalya',36.8987,30.8005,'Europe/Istanbul'],['ADB','Izmir',38.2924,27.1570,'Europe/Istanbul'],
+['BJV','Bodrum',37.2506,27.6643,'Europe/Istanbul'],['DLM','Dalaman',36.7131,28.7925,'Europe/Istanbul'],
+['RAK','Marrakech',31.6069,-8.0363,'Africa/Casablanca'],['HRG','Hurghada',27.1783,33.7994,'Africa/Cairo'],
+['SSH','Sharm el-Sheikh',27.9773,34.3950,'Africa/Cairo'],['CAI','Kairo',30.1219,31.4056,'Africa/Cairo'],
+['DXB','Dubai',25.2532,55.3657,'Asia/Dubai'],['DOH','Doha',25.2731,51.6081,'Asia/Qatar'],['TLV','Tel Aviv',32.0055,34.8854,'Asia/Jerusalem'],
+['BKK','Bangkok',13.6900,100.7501,'Asia/Bangkok'],['HKT','Phuket',8.1132,98.3169,'Asia/Bangkok'],['KBV','Krabi',8.0992,98.9862,'Asia/Bangkok'],
+['SIN','Singapore',1.3644,103.9915,'Asia/Singapore'],['NRT','Tokyo Narita',35.7720,140.3929,'Asia/Tokyo'],['HND','Tokyo Haneda',35.5494,139.7798,'Asia/Tokyo'],
+['JFK','New York JFK',40.6413,-73.7781,'America/New_York'],['EWR','New York Newark',40.6895,-74.1745,'America/New_York'],
+['BOS','Boston',42.3656,-71.0096,'America/New_York'],['MIA','Miami',25.7959,-80.2870,'America/New_York'],
+['MCO','Orlando',28.4312,-81.3081,'America/New_York'],['ORD','Chicago',41.9742,-87.9073,'America/Chicago'],
+['LAX','Los Angeles',33.9416,-118.4085,'America/Los_Angeles'],['SFO','San Francisco',37.6213,-122.3790,'America/Los_Angeles'],
+['YYZ','Toronto',43.6777,-79.6248,'America/Toronto']
+];
+
+let fromAir = null, toAir = null;
+function airportSearch(input, list, onPick){
+  let timer = null, ctrl = null;
+  const show = res => list.replaceChildren(...res.map(r => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.textContent = r.code ? `${r.code} · ${r.name}` : r.name;
+    if(r.detail){ const sm = document.createElement('small'); sm.textContent = r.detail; b.append(sm); }
+    b.addEventListener('click', () => { input.value = b.firstChild.textContent; list.replaceChildren(); onPick(r); });
+    li.append(b); return li;
+  }));
+  input.addEventListener('input', () => {
+    onPick(null); clearTimeout(timer);
+    const q = input.value.trim(), ql = q.toLowerCase();
+    if(q.length < 2){ list.replaceChildren(); return; }
+    const local = AIRPORTS.filter(a => a[0].toLowerCase() === ql).concat(AIRPORTS.filter(a => a[0].toLowerCase() !== ql && (a[0].toLowerCase().startsWith(ql) || a[1].toLowerCase().includes(ql))))
+      .slice(0, 8).map(a => ({code: a[0], name: a[1], lat: a[2], lon: a[3], tz: a[4], detail: a[4].split('/').pop().replace('_', ' ')}));
+    show(local);
+    if(local.length >= 3 || q.length < 3) return;
+    // Färre än tre träffar i listan: sök även flygplatser via platssökningen (utan tidszon).
+    timer = setTimeout(async () => {
+      if(ctrl) ctrl.abort(); ctrl = new AbortController();
+      try{
+        const r = await fetchT(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&osm_tag=aeroway:aerodrome&limit=5`, 10000, ctrl.signal);
+        const j = await r.json();
+        const more = (j.features || []).map(f => { const p = f.properties || {};
+          return {code: null, name: p.name || 'Flygplats', lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], tz: null,
+                  detail: [p.city, p.country].filter(Boolean).join(', ') + ' · tidszon okänd'}; });
+        show(local.concat(more).slice(0, 8));
+      }catch(e){}
+    }, 350);
+  });
+}
+const airName = a => a.code ? `${a.name} (${a.code})` : a.name;
+const tzCity = a => a && a.tz ? a.name.split(' ')[0] : null;
+function paintAirLabels(){
+  $('#depLabel').textContent = fromAir ? `Avgång (lokal tid${fromAir.tz ? ' i ' + tzCity(fromAir) : ', okänd tidszon: ange enhetens tid'})` : 'Avgång (lokal tid på flygplatsen)';
+  $('#arrLabel').textContent = toAir ? `Landning (lokal tid${toAir.tz ? ' i ' + tzCity(toAir) : ', okänd tidszon: ange enhetens tid'})` : 'Landning (lokal tid på flygplatsen)';
+}
+airportSearch($('#fromAir'), $('#fromAirList'), r => { fromAir = r; paintAirLabels(); });
+airportSearch($('#toAir'), $('#toAirList'), r => { toAir = r; paintAirLabels(); });
+
+// Lokal tid i en tidszon ("2027-07-01T14:30" i Europe/Athens) till millisekunder (UTC).
+function tzOffsetMs(tz, t){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'}).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+}
+function zonedToMs(str, tz){
+  if(!str) return NaN;
+  if(!tz) return new Date(str).getTime();            // okänd tidszon: enhetens tid
+  const [d, tm] = str.split('T'), [y, mo, da] = d.split('-').map(Number), [h, mi] = tm.split(':').map(Number);
+  let t = Date.UTC(y, mo - 1, da, h, mi);
+  for(let k = 0; k < 2; k++) t = Date.UTC(y, mo - 1, da, h, mi) - tzOffsetMs(tz, t);
+  return t;
+}
+// Storcirkeln mellan två punkter som en linje med n delar.
+function greatCircle(a, b, n){
+  const rad = Math.PI / 180, v = p => [Math.cos(p[1] * rad) * Math.cos(p[0] * rad), Math.cos(p[1] * rad) * Math.sin(p[0] * rad), Math.sin(p[1] * rad)];
+  const A = v(a), B = v(b), w = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])));
+  const out = [];
+  for(let i = 0; i <= n; i++){
+    const f = i / n, s1 = w ? Math.sin((1 - f) * w) / Math.sin(w) : 1 - f, s2 = w ? Math.sin(f * w) / Math.sin(w) : f;
+    const x = s1 * A[0] + s2 * B[0], y = s1 * A[1] + s2 * B[1], z = s1 * A[2] + s2 * B[2];
+    let lon = Math.atan2(y, x) / rad;
+    if(out.length){ const prev = out[out.length - 1][0]; while(lon - prev > 180) lon -= 360; while(lon - prev < -180) lon += 360; }
+    out.push([lon, Math.atan2(z, Math.hypot(x, y)) / rad]);
+  }
+  return out;
+}
+function makeFlight(from, to, dep, arr, demo){
+  const a = [from.lon, from.lat], b = [to.lon, to.lat], c = greatCircle(a, b, 200);
+  let d = 0; for(let i = 1; i < c.length; i++) d += hav(c[i - 1], c[i]);
+  return newTrip({from: airName(from), to: airName(to), dest: c[c.length - 1], coords: c, distance: d, duration: (arr - dep) / 1000, demo: false,
+                  flight: {dep, arr, from: from.code || from.name, to: to.code || to.name, demo: !!demo}});
+}
+$('#flyBtn').addEventListener('click', () => {
+  const msg = $('#msg');
+  if(!fromAir || !toAir){ msg.textContent = 'Välj flygplats i listan för både Från och Till.'; return; }
+  const dep = zonedToMs($('#depTime').value, fromAir.tz), arr = zonedToMs($('#arrTime').value, toAir.tz);
+  if(!isFinite(dep) || !isFinite(arr)){ msg.textContent = 'Ange avgång och landning.'; return; }
+  const min = (arr - dep) / 60000;
+  if(min < 10){ msg.textContent = 'Landningen måste vara minst 10 minuter efter avgången. Kontrollera datum och tid.'; return; }
+  if(min > 24 * 60){ msg.textContent = 'Flygningen blir längre än 24 timmar. Kontrollera datum och tid.'; return; }
+  if(arr < Date.now()){ msg.textContent = 'Landningstiden har redan passerat. Kontrollera datum och tid.'; return; }
+  msg.textContent = '';
+  startTrip(makeFlight(fromAir, toAir, dep, arr));
+});
+$('#demoFlyBtn').addEventListener('click', () => {
+  const A = AIRPORTS.find(a => a[0] === 'ARN'), B = AIRPORTS.find(a => a[0] === 'ATH'), now = Date.now();
+  const air = x => ({code: x[0], name: x[1], lat: x[2], lon: x[3], tz: x[4]});
+  startTrip(makeFlight(air(A), air(B), now - 40 * 60000, now + 170 * 60000, true));
+});
+function setKind(k){
+  document.querySelectorAll('#kindSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === k)));
+  $('#carForm').hidden = k !== 'bil'; $('#flightForm').hidden = k !== 'flyg'; $('#msg').textContent = '';
+  if(k === 'flyg' && !$('#depTime').value){
+    const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0);
+    const pad = n => String(n).padStart(2, '0'), loc = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
+    $('#depTime').value = loc(d);
+  }
+}
+document.querySelectorAll('#kindSeg button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.v)));
+
+// Planets läge: andel av flygtiden som har gått.
+function flightTick(){
+  if(mode !== 'flyg' || !trip || !trip.flight) return;
+  const F = trip.flight, now = Date.now(), R = trip.route, g = geoOf(trip);
+  const frac = Math.max(0, Math.min(1, (now - F.dep) / Math.max(1, F.arr - F.dep)));
+  processFix(trip, pointAlong(g, R.coords, frac * g.len).pt, frac > 0 && frac < 1 ? R.distance / R.duration : 0, 5, now);
+  paintFlight(); saveSoon(); render();
+}
+function paintFlight(){
+  if(!trip || !trip.flight) return;
+  const F = trip.flight, now = Date.now();
+  const state = now < F.dep ? 'har inte lyft än' : now < F.arr ? 'i luften' : 'har landat';
+  $('#flightLabel').textContent = `${F.from} → ${F.to}: avgång ${clock(F.dep)}, landning ${clock(F.arr)} (enhetens tid). Planet ${state}.`;
+}
+function flightWait(sec){
+  const m = Math.ceil(sec / 60);
+  if(m <= 1) return '✈️ Planet lyfter nu!';
+  if(m <= 20) return `✈️ Planet lyfter om ${m} minuter`;
+  const r = Math.round(m / 5) * 5, h = Math.floor(r / 60), mm = r % 60;
+  return '✈️ Planet lyfter om ungefär ' + (h ? (h === 1 ? '1 timme' : `${h} timmar`) + (mm ? ` och ${mm} minuter` : '') : `${mm} minuter`);
+}
+$('#flyLate').addEventListener('click', () => { const F = trip && trip.flight; if(!F) return; const now = Date.now(); if(now < F.dep) F.dep += 900000; F.arr += 900000; trip.route.duration = trip.plan.duration = (F.arr - F.dep) / 1000; save(); flightTick(); });
+$('#flyEarlier').addEventListener('click', () => { const F = trip && trip.flight; if(!F) return; F.arr = Math.max(F.dep + 600000, F.arr - 600000); trip.route.duration = trip.plan.duration = (F.arr - F.dep) / 1000; save(); flightTick(); });
+$('#flyLater').addEventListener('click', () => { const F = trip && trip.flight; if(!F) return; F.arr += 600000; trip.route.duration = trip.plan.duration = (F.arr - F.dep) / 1000; save(); flightTick(); });
+setInterval(flightTick, 5000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') flightTick(); });
 
 /* ================= Geometri ================= */
 function hav(a, b){
@@ -1216,6 +1530,14 @@ function renderMap(S){
   }else if(foodShown){ foodMarker.remove(); foodShown = false; }
   const look = S.ahead[Math.min(6, S.ahead.length - 1)];
   carEl.classList.toggle('right', look[0] >= S.pos[0]);
+  // Flyg: ett plan som vrids i färdriktningen (emojin pekar snett uppåt höger, 45°).
+  const plane = !!(trip && trip.flight);
+  carEl.classList.toggle('plane', plane);
+  if(plane){
+    const sp = carEl.querySelector('span'); if(sp.textContent !== '✈️') sp.textContent = '✈️';
+    const la = S.pos[1] * Math.PI / 180, brg = Math.atan2((look[0] - S.pos[0]) * Math.cos(la), look[1] - S.pos[1]) * 180 / Math.PI;
+    if(look[0] !== S.pos[0] || look[1] !== S.pos[1]) carEl.style.setProperty('--rot', (brg - 45).toFixed(1) + 'deg');
+  }else{ const sp = carEl.querySelector('span'); if(sp.textContent === '✈️') sp.textContent = carEmoji(); }
   carEl.classList.toggle('est', S.estimated);
   if(fittedVersion !== S.version){ fittedVersion = S.version; fitRoute(); schedulePrefetch(); }
 }
@@ -1266,11 +1588,11 @@ function render(){
   if(!trip) return;
   const T = active(), S = stateOf(T);
   lastS = S;
-  const remSec = S.remM < 100 ? 0 : S.remPlannedSec * S.pace.pace;
+  const remSec = T.flight ? Math.max(0, (T.flight.arr - S.now) / 1000) : S.remM < 100 ? 0 : S.remPlannedSec * S.pace.pace;
   updateNight(S);
   renderMap(S);
 
-  $('#pausePill').hidden = !S.stopped;
+  $('#pausePill').hidden = !S.stopped || !!T.flight;
   $('#pausePill').textContent = S.atFood ? 'Nu äter vi! 🍽️' : 'Vi har stannat en stund';
   const foodSec = S.toFoodSec == null ? null : S.toFoodSec * S.pace.pace;
   $('#foodLine').hidden = foodSec == null;
@@ -1278,7 +1600,7 @@ function render(){
   $('#skipFood').hidden = !S.foodActive;
   $('#addFoodBox').hidden = S.foodActive;
   $('#big').textContent = timeText(remSec, S.remM);
-  $('#small').textContent = `${fmtKm(S.remM / 1000)} kvar`;
+  $('#small').textContent = T.flight && S.now < T.flight.dep ? flightWait((T.flight.dep - S.now) / 1000) : `${fmtKm(S.remM / 1000)} kvar`;
   renderDots(S, remSec, foodSec);
   updateGames(T, S);
 
@@ -1300,6 +1622,7 @@ function render(){
   if(S.gaps) lines.push(`Appen har varit i bakgrunden ${S.gaps === 1 ? '1 gång' : S.gaps + ' gånger'}. Den tiden är ifylld i efterhand.`);
   if(S.noGpsSec != null && S.noGpsSec > 15)
     lines.push(`Ingen GPS sedan ${clock(T.lastFix.t)}.` + (S.estimated ? ' Bilen flyttas uppskattat längs vägen och visas halvgenomskinlig.' : ''));
+  if(!T.isSim && T.clock) lines.push('Ingen platsinfo: bilen flyttas längs vägen utifrån körtiden (klockan).');
   if(S.netDown)
     lines.push('Ingen uppkoppling. Rutten kan inte räknas om just nu' +
       (S.offM > 200 ? ', så tid kvar räknar med vägen tillbaka till rutten.' : '.'));
@@ -1319,9 +1642,13 @@ function setMode(m){
   shownLeft = null; fittedVersion = null;
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === m)));
   $('#simBox').hidden = m !== 'sim';
+  $('#clockBox').hidden = !(m === 'gps' && trip && trip.clock);
+  $('#flightBox').hidden = m !== 'flyg';
+  $('#modeSeg').hidden = m === 'flyg';
   document.body.classList.toggle('smooth', m === 'gps');
   if(m === 'sim') resetSim();
-  if(m === 'gps') startGps(); else stopGps();
+  if(m === 'gps'){ startGps(); if(trip && trip.clock){ paintClock(); clockTick(); } } else stopGps();
+  if(m === 'flyg') flightTick();
   render();
 }
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.v)));
@@ -1593,6 +1920,7 @@ const CARS = [['🚗', 'Röd bil'], ['🚙', 'Blå bil'], ['🏎️', 'Racerbil'
   ['🚒', 'Brandbil'], ['🚐', 'Minibuss'], ['🚌', 'Buss'], ['🛻', 'Pickup'], ['🚚', 'Lastbil'], ['🚜', 'Traktor']];
 const carEmoji = () => CARS.some(c => c[0] === gset.car) ? gset.car : '🚗';
 function openCarPick(){
+  if(trip && trip.flight) return;   // under flyg är det alltid ett plan
   const grid = $('#carGrid'); grid.innerHTML = '';
   CARS.forEach(([e, name]) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = e;
@@ -1623,10 +1951,12 @@ function startTrip(t, restored){
   Object.assign(trip, {rerouting: false, offSince: null});
   arrivedShown = false; lastS = null;
   save();
-  $('#destName').textContent = 'Till ' + t.to;
+  $('#destName').textContent = (t.flight ? '✈️ ' : '') + 'Till ' + t.to;
+  $('#arriveE').textContent = t.flight ? '✈️' : '🎉';
+  $('#arriveT').textContent = t.flight ? 'Vi har landat!' : 'Framme!';
   show('trip');
   mapMsg('');
-  setMode(t.demo ? 'sim' : 'gps');
+  setMode(t.flight ? 'flyg' : t.demo ? 'sim' : 'gps');
   ensureMap().then(() => { if(trip === t){ placeRoute(); render(); } }).catch(() => {});
   keepAwake();
 }
