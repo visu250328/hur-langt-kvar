@@ -179,6 +179,25 @@ select{width:100%;font:inherit;font-size:1.1rem;padding:10px 14px;border:2px sol
 .panel h2{font-size:1.25rem;line-height:1.1;margin-bottom:10px}
 input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--done)}
 .quick{display:flex;gap:6px;margin-top:6px}
+.sharecode{font-size:clamp(1.5rem,7.5vw,2.8rem);white-space:nowrap;font-weight:800;letter-spacing:.04em;text-align:center;margin:18px 0;font-variant-numeric:tabular-nums}
+.sub{font-size:1rem;margin:14px 0 6px}
+.phonerow{display:flex;gap:6px}
+.phoneuse{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.95rem}
+.rcrow{display:flex;gap:6px;align-items:center;margin:8px 0}
+.rcrow label{font-weight:700}
+.rcrow select,.rcrow input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:12px;border:2px solid var(--line,#C6D1DF);background:var(--card,#fff);color:inherit}
+.rcrow button,.rcgrid button,.rcchips button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 12px;background:var(--sky,#DCEAF6);color:inherit;cursor:pointer}
+.rcrow button{background:var(--done,#F2B33D);color:#2B1E00}
+.rcgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rcgrid button:disabled{opacity:.45}
+.rcchips{display:flex;flex-wrap:wrap;gap:6px}
+.rcchips button{font-weight:600;padding:8px 10px}
+.rcmsg{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(14,21,51,.88);color:#fff;text-align:center;padding:24px;font-size:clamp(2rem,7vw,4rem);font-weight:800;line-height:1.2}
+.rcmsg[hidden]{display:none}
+.rcmsg small{font-size:1rem;font-weight:600;opacity:.8}
+.phoneuse input{width:22px;height:22px;flex:none}
+.phonerow input{flex:1;min-width:0;font:inherit;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;padding:10px 12px;border-radius:12px;border:2px solid var(--line,#C6D1DF);background:var(--card,#fff);color:inherit}
+.phonerow button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;background:var(--done,#F2B33D);color:#2B1E00;cursor:pointer}
 .quick button{flex:1;border:2px solid var(--line);background:var(--sky);border-radius:12px;padding:3px 0;font-weight:700;cursor:pointer}
 .sub{display:block;font-weight:700;margin:14px 0 6px}
 .quick + .quick{margin-top:8px}
@@ -266,6 +285,45 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
       <button class="link" id="demoFlyBtn" type="button">Prova med en påhittad flygresa</button>
     </div>
     <p class="msg" id="msg" role="status"></p>
+    <button class="link" id="shareOpen" type="button">📱 Telefonen: dela position och styr iPaderna</button>
+  </div>
+</section>
+
+<!-- Telefonen delar sin position till iPaden (via ntfy.sh, krypterat) -->
+<section id="share" class="screen">
+  <div class="card">
+    <h1>Dela och styr</h1>
+    <p class="lead">Skriv koden i varje iPads vuxenpanel under Position från telefonen. Koden behövs bara en gång.</p>
+    <div class="sharecode" id="shareCode" aria-live="polite"></div>
+    <h2 class="sub">📍 Telefonens position</h2>
+    <button class="go" id="shareGo" type="button">Starta delningen</button>
+    <p class="status" id="shareStatus" role="status"></p>
+    <h2 class="sub">🎛️ Styr iPaderna</h2>
+    <div class="rcrow"><label for="rcTo">Till</label><select id="rcTo"><option value="alla">Alla iPads</option></select></div>
+    <p class="status" id="rcDevs" aria-live="polite"></p>
+    <div class="rcgrid">
+      <button type="button" data-rc="resa">🚗 Skicka resan</button>
+      <button type="button" data-rc="paus">⏸ Vi har stannat</button>
+      <button type="button" data-rc="kor">▶ Vi kör igen</button>
+      <button type="button" data-rc="skipmat">🍽️ Hoppa över matstoppet</button>
+      <button type="button" data-rc="spel">🎮 Lås upp nästa spel</button>
+      <button type="button" data-rc="ljud1">🔊 Ljud på</button>
+      <button type="button" data-rc="ljud0">🔇 Ljud av</button>
+      <button type="button" data-rc="nivsmall">🧸 Liten nivå</button>
+      <button type="button" data-rc="nivbig">🚀 Stor nivå</button>
+      <button type="button" data-rc="avsluta">🏁 Avsluta resan</button>
+    </div>
+    <div class="rcrow"><input type="text" id="rcText" maxlength="120" placeholder="Meddelande på iPadernas skärm"><button type="button" id="rcSend">Skicka</button></div>
+    <div class="rcchips">
+      <button type="button" data-msg="Snart framme! Ta på skorna 👟">Snart framme 👟</button>
+      <button type="button" data-msg="Snart äter vi! 🍽️">Snart äter vi 🍽️</button>
+      <button type="button" data-msg="Vi stannar snart och går på toa 🚻">Toapaus 🚻</button>
+      <button type="button" data-msg="Nu är det dags att vila en stund 😴">Vila 😴</button>
+    </div>
+    <p class="status" id="rcStatus" role="status"></p>
+    <p class="note">För att skicka resan: lägg först in den på den här telefonen (startsidan), sedan Skicka resan. Ha appen öppen med skärmen tänd under resan, till exempel i en hållare med laddning. Positionen och kommandona krypteras med koden innan den skickas via tjänsten ntfy.sh, så att bara era enheter kan läsa den. ntfy.sh tillåter 250 meddelanden per dygn, så telefonen skickar en position var 3:e minut när ni kör och var 6:e minut när ni står still. Det räcker till ungefär 10 timmars körning per dygn.</p>
+    <button class="link" id="shareNew" type="button" style="margin-right:18px">Ny kod</button>
+    <button class="link" id="shareBack" type="button">Tillbaka</button>
   </div>
 </section>
 
@@ -298,6 +356,16 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   <div class="seg" id="modeSeg" role="group" aria-label="Positionskälla">
     <button type="button" data-v="gps" aria-pressed="false">GPS</button>
     <button type="button" data-v="sim" aria-pressed="true">Simulera</button>
+  </div>
+
+  <div id="phoneBox">
+    <h3 class="sub">📱 Position från telefonen</h3>
+    <div class="phonerow"><input type="text" id="phoneCode" placeholder="Koden från telefonen" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
+      <button type="button" id="phoneLink">Koppla</button></div>
+    <label class="phoneuse"><input type="checkbox" id="phoneUse" checked> Använd telefonens position (stäng av på en iPad som har egen GPS)</label>
+    <div class="phonerow" style="margin-top:8px"><input type="text" id="devName" maxlength="24" placeholder="Namn på den här iPaden"></div>
+    <button class="link" id="shareOpen2" type="button">Är det här telefonen? Öppna Dela och styr</button>
+    <p class="status" id="phoneStatus" aria-live="polite"></p>
   </div>
 
   <div id="flightBox" hidden>
@@ -410,6 +478,7 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   </div>
 </div>
 
+<div class="rcmsg" id="rcMsg" role="dialog" aria-live="assertive" hidden><div id="rcMsgT"></div><small>Tryck för att stänga</small></div>
 <div class="arrive" id="arrive" role="dialog" aria-label="Framme">
   <div class="e" id="arriveE">🎉</div>
   <div class="t" id="arriveT">Framme!</div>
@@ -436,11 +505,11 @@ document.querySelectorAll('#fromSeg button').forEach(b => b.addEventListener('cl
 
 // fetch med tidsgräns. En uppkoppling som finns men inte släpper igenom något (vanligt i bilen) ger då samma
 // fel som ingen uppkoppling (TypeError), i stället för att hänga kvar i flera minuter.
-async function fetchT(url, ms, outer){
+async function fetchT(url, ms, outer, init){
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);
   const fwd = () => ctrl.abort();
   if(outer){ if(outer.aborted) ctrl.abort(); else outer.addEventListener('abort', fwd, {once: true}); }
-  try{ return await fetch(url, {signal: ctrl.signal}); }
+  try{ return await fetch(url, Object.assign({}, init || {}, {signal: ctrl.signal})); }
   catch(e){ if(e && e.name === 'AbortError' && !(outer && outer.aborted)) throw new TypeError('Ingen kontakt i tid'); throw e; }
   finally{ clearTimeout(t); if(outer) outer.removeEventListener('abort', fwd); }
 }
@@ -632,12 +701,13 @@ function paceOf(T){
 
 /* ================= En ny position =================
    Gemensam för GPS och simulering. */
-function processFix(T, p, speed, acc, t){
+function processFix(T, p, speed, acc, t, src){
   T.pos = p;
   if(acc > 100) return;                       // för osäker för att bygga spår på
   const prev = T.lastFix;
-  T.lastFix = {p, t};
-  if(prev && t - prev.t > GAP_MS){
+  T.lastFix = {p, t}; T.lastSrc = src || 'gps';
+  // Telefonen skickar en position var 3:e till 6:e minut (ntfy.sh:s gräns), så först efter 13 minuter är det en lucka.
+  if(prev && t - prev.t > (src === 'phone' ? PHONE_FRESH : GAP_MS)){
     T.lastSpeed = (speed != null && speed >= 0) ? speed : null;
     handleGap(T, prev, p, t); afterFix(T, p, t); return;
   }
@@ -648,9 +718,10 @@ function processFix(T, p, speed, acc, t){
   // Takten räknas bara när bilen rullar (även långsamt i kö), inte när vi står vid ett rödljus.
   if(prev && v != null && v > 0.5){ T.obs.sec += (t - prev.t) / 1000; T.obs.m += hav(prev.p, p); }
 
-  // Spåret: en punkt per 50 meter.
+  // Spåret: en punkt per 50 meter. Långt mellan positionerna (telefonen) och båda på rutten: följ vägens form.
   const run = T.runs[T.runs.length - 1], last = run[run.length - 1], d = hav(last, p);
-  if(d >= 50){ run.push(p); T.driven += d; }
+  if(prev && t - prev.t > 20000 && fillAlong(T, prev.p, p)){}
+  else if(d >= 50){ run.push(p); T.driven += d; }
 
   // Stopp: under 7 km/h i mer än två minuter.
   if(v != null && v > 2){
@@ -663,6 +734,13 @@ function processFix(T, p, speed, acc, t){
   afterFix(T, p, t);
 }
 
+function fillAlong(T, a, b){
+  const g = geoOf(T), pa = project(g, a[0], a[1]), pb = project(g, b[0], b[1]);
+  if(!(pa.d < 200 && pb.d < 200 && pb.along >= pa.along)) return false;
+  const run = T.runs[T.runs.length - 1], ia = pointAlong(g, T.route.coords, pa.along), ib = pointAlong(g, T.route.coords, pb.along);
+  for(const q of [ia.pt].concat(T.route.coords.slice(ia.i + 1, ib.i + 1), [b])){ const dd = hav(run[run.length - 1], q); if(dd >= 50){ run.push(q); T.driven += dd; } }
+  return true;
+}
 /* Appen har varit i bakgrunden. Fyll i det vi inte såg. */
 function handleGap(T, prev, p, t){
   const g = geoOf(T), gapSec = (t - prev.t) / 1000;
@@ -744,8 +822,8 @@ function estimateAhead(T, now, g){
   if(dt < EST_AFTER) return null;
   const base = project(g, lf.p[0], lf.p[1]);
   if(base.d > 200) return null;
-  const v = EST_FACTOR * Math.min(T.lastSpeed, avgSpeed(T) / paceOf(T).pace);
-  const along = Math.min(base.along + v * Math.min(dt, EST_MAX), Math.max(base.along, g.len - 200));
+  const v = (T.lastSrc === 'phone' ? 1 : EST_FACTOR) * Math.min(T.lastSpeed, avgSpeed(T) / paceOf(T).pace);
+  const along = Math.min(base.along + v * Math.min(dt, T.lastSrc === 'phone' ? 200 : EST_MAX), Math.max(base.along, g.len - 200));   // telefonen: nästa position kommer inom 3 minuter
   return {pos: pointAlong(g, T.route.coords, along).pt, along};
 }
 
@@ -787,13 +865,14 @@ function stateOf(T){
 function gpsStatus(t){ $('#gpsStatus').textContent = t; }
 function startGps(){
   if(watchId != null) return;
-  if(!navigator.geolocation){ clockOn('Den här webbläsaren ger ingen platsinfo till sidan. Appen räknar med klockan.'); return; }
+  if(!navigator.geolocation){ if(!phoneFresh()) clockOn('Den här webbläsaren ger ingen platsinfo till sidan. Appen räknar med klockan.'); return; }
   gpsStatus('Väntar på GPS…'); gpsStartT = Date.now();
   watchId = navigator.geolocation.watchPosition(pos => {
     const c = pos.coords, good = c.accuracy <= 100;
     // Positioner sämre än 100 m (till exempel ungefärlig plats via nätet) flyttar inte bilen; efter en minut utan
     // användbar position tar klockan över.
     if(good){ lastRealFix = Date.now(); clockOff(); }
+    else if(phoneFresh()) return;
     else { gpsStatus(`Bara ungefärlig plats (±${Math.round(c.accuracy)} m).` + (trip && trip.clock ? ' Appen räknar med klockan.' : ' Väntar på bättre GPS.')); return; }
     processFix(trip, [c.longitude, c.latitude], c.speed, c.accuracy, Date.now());
     gpsStatus(`GPS: noggrannhet ±${Math.round(c.accuracy)} m.`);
@@ -802,6 +881,7 @@ function startGps(){
   }, err => {
     // Avstängda platstjänster: klockan direkt. Ingen position: bara om ingen användbar position kommit på en minut
     // (ett tillfälligt fel, till exempel i en tunnel, ska inte byta till klockan när GPS:en nyss fungerade).
+    if(phoneFresh()) return;   // telefonen ger positionen
     if(err.code === 1 || (err.code === 2 && Date.now() - Math.max(lastRealFix, gpsStartT) > CLOCK_AFTER)) clockOn(err.code === 1
       ? 'Platstjänster är avstängda för sidan. Appen räknar med klockan. Tillåt platstjänster i inställningarna för GPS.'
       : 'Ingen platsinfo i enheten. Appen räknar med klockan.');
@@ -846,7 +926,7 @@ function initClock(){
 }
 function clockTick(){
   // Ingen användbar position på en minut: börja räkna med klockan.
-  if(mode === 'gps' && trip && !trip.clock && Date.now() - Math.max(lastRealFix, gpsStartT) > CLOCK_AFTER) clockOn();
+  if(mode === 'gps' && trip && !trip.clock && Date.now() - Math.max(lastRealFix, gpsStartT) > CLOCK_AFTER && !phoneFresh()) clockOn();
   if(mode !== 'gps' || !trip || !trip.clock) return;
   const C = trip.clock, now = Date.now(), R = trip.route, g = geoOf(trip);
   const frac = Math.min(1, clockDriveSec(C, now) / Math.max(1, R.duration));
@@ -873,6 +953,293 @@ $('#clockLess').addEventListener('click', () => { if(!trip || !trip.clock) retur
 $('#clockMore').addEventListener('click', () => { if(!trip || !trip.clock) return; trip.clock.adj -= 300; save(); clockTick(); });
 setInterval(clockTick, CLOCK_TICK);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') clockTick(); });
+
+/* ================= Position från telefonen (ntfy.sh, krypterat) =================
+   Telefonen (skärmen Dela position) läser sin GPS och skickar positionen krypterad till en kanal på ntfy.sh.
+   iPaden (vuxenpanelen, Position från telefonen) lyssnar på samma kanal och använder positionen som om den
+   kom från en egen GPS. Koden (12 tecken, ungefär 60 bitar) ger både kanalens namn och nyckeln (PBKDF2 och
+   AES-GCM), så ntfy.sh och andra ser bara oläsbar text. Meddelandena sparas inte på servern (cache=no) och
+   går inte via Firebase (firebase=no). ntfy.sh tillåter 250 meddelanden per dygn utan konto: telefonen
+   skickar var 3:e minut när den rör sig (var 4:e efter 180 meddelanden), var 6:e minut när den står still
+   och slutar vid 240, så att 10 timmars körning ryms. Mellan positionerna flyttar iPaden bilen längs vägen
+   (estimateAhead); först efter 13 minuter utan position tar klockan över. */
+const SH_ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', SH_KEY = 'hlk-dela-kod', SH_OWN = 'hlk-dela-egen', SH_COUNT = 'hlk-dela-antal';
+const SH_MOVE = 180000, SH_MOVE_SLOW = 240000, SH_STILL = 360000, SH_MAX = 240, PHONE_FRESH = 780000;
+const shNorm = s => String(s || '').toUpperCase().split('').filter(c => SH_ALPHA.includes(c)).join('');
+const shFmt = c => c.replace(/(.{4})(?=.)/g, '$1-');
+const shNew = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => SH_ALPHA[b % 32]).join('');
+const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const shStore = {get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }};
+async function shDerive(code){
+  const enc = new TextEncoder();
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('hlk-amne|' + code)));
+  const topic = 'hlk' + Array.from(h, b => b.toString(16).padStart(2, '0')).join('').slice(0, 29);
+  const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: enc.encode('hlk-dela-v1'), iterations: 150000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+  return {topic, key};
+}
+async function shEncrypt(key, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64(out);
+}
+async function shDecrypt(key, text){
+  const u = unb64(text), pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: u.slice(0, 12)}, key, u.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const shToday = () => new Date().toISOString().slice(0, 10);
+function shCount(add){
+  let c = {}; try{ c = JSON.parse(shStore.get(SH_COUNT) || '{}'); }catch(e){}
+  if(c.d !== shToday()) c = {d: shToday(), n: 0};
+  if(add){ c.n += add; shStore.set(SH_COUNT, JSON.stringify(c)); }
+  return c.n;
+}
+
+async function shPost(topic, key, obj){
+  const body = await shEncrypt(key, obj);
+  return fetchT(`https://ntfy.sh/${topic}?cache=no&firebase=no`, 10000, null, {method: 'POST', body});
+}
+// ---- Telefonen: dela ----
+let share = null;   // {code, topic, key, watch, timer, latest, sent, wake}
+function shareScreen(){
+  let code = shStore.get(SH_OWN); if(!code){ code = shNew(); shStore.set(SH_OWN, code); }
+  $('#panel').classList.remove('on'); rcOpen(code);
+  $('#shareCode').textContent = shFmt(code);
+  $('#shareGo').textContent = share ? 'Stoppa delningen' : 'Starta delningen';
+  shareStatus(); show('share');
+}
+function shareStatus(t){
+  if(t){ $('#shareStatus').textContent = t; return; }
+  const n = shCount(0);
+  if(!share){ $('#shareStatus').textContent = `Delningen är avstängd. Skickat i dag: ${n} av ${SH_MAX}.`; return; }
+  const L = share.latest, S = share.sent;
+  $('#shareStatus').textContent = (L ? `GPS ±${Math.round(L.a)} m. ` : 'Väntar på GPS… ') +
+    (S ? `Senast skickad ${clock(S.t)}. ` : 'Inget skickat än. ') + `Skickat i dag: ${n} av ${SH_MAX}.`;
+}
+async function shareStart(){
+  if(!navigator.geolocation || !window.crypto || !crypto.subtle){ shareStatus('Den här webbläsaren kan inte dela positionen.'); return; }
+  const code = shStore.get(SH_OWN), {topic, key} = await shDerive(code);
+  share = {code, topic, key, latest: null, sent: null, wake: null};
+  share.watch = navigator.geolocation.watchPosition(pos => {
+    const c = pos.coords; if(!share) return;
+    share.latest = {la: c.latitude, lo: c.longitude, a: c.accuracy, s: c.speed, t: Date.now()};
+    shareTick();
+  }, err => shareStatus(err.code === 1 ? 'Platstjänster är avstängda för sidan. Tillåt dem i inställningarna.' : 'Ingen GPS-position just nu. Försöker igen.'),
+  {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+  share.timer = setInterval(shareTick, 5000);
+  shareWake();
+  $('#shareGo').textContent = 'Stoppa delningen'; shareStatus();
+}
+function shareStop(){
+  if(!share) return;
+  try{ navigator.geolocation.clearWatch(share.watch); }catch(e){}
+  clearInterval(share.timer); try{ share.wake && share.wake.release(); }catch(e){}
+  share = null; $('#shareGo').textContent = 'Starta delningen'; shareStatus();
+}
+async function shareWake(){ try{ if(share && !share.wake && 'wakeLock' in navigator && document.visibilityState === 'visible'){ share.wake = await navigator.wakeLock.request('screen'); share.wake.addEventListener('release', () => { if(share) share.wake = null; }); } }catch(e){} }
+let shareBusy = false;
+async function shareTick(){
+  if(!share || shareBusy) return;
+  const L = share.latest, S = share.sent, now = Date.now();
+  if(!L || L.a > 100 || now - L.t > 30000){ shareStatus(); return; }
+  const n = shCount(0);
+  if(n >= SH_MAX){ shareStatus(`Dagens gräns hos ntfy.sh är nådd (${n} meddelanden). iPaden räknar med klockan resten av dygnet.`); return; }
+  const moving = (L.s != null && L.s > 2) || (S && hav([S.lo, S.la], [L.lo, L.la]) > 150);
+  const wait = !S ? 0 : moving ? (n >= 180 ? SH_MOVE_SLOW : SH_MOVE) : SH_STILL;
+  if(S && now - S.t < wait){ shareStatus(); return; }
+  shareBusy = true;
+  try{
+    const r = await shPost(share.topic, share.key, {la: +L.la.toFixed(6), lo: +L.lo.toFixed(6), a: Math.round(L.a), s: L.s == null ? null : +L.s.toFixed(1), t: L.t});
+    if(r.status === 429){ shareStatus('ntfy.sh säger att gränsen är nådd. Försöker igen senare.'); share.sent = {la: L.la, lo: L.lo, t: now}; }
+    else if(!r.ok) shareStatus('Kunde inte skicka. Försöker igen.');
+    else { shCount(1); share.sent = {la: L.la, lo: L.lo, t: now}; shareStatus(); }
+  }catch(e){ shareStatus('Ingen uppkoppling just nu. Försöker igen.'); }
+  shareBusy = false;
+}
+$('#shareOpen').addEventListener('click', shareScreen);
+$('#shareOpen2').addEventListener('click', shareScreen);
+$('#shareBack').addEventListener('click', () => show(trip ? 'trip' : 'setup'));
+
+/* ---- Telefonen: fjärrkontroll ----
+   Kommandon {c, till, t, ...} krypteras som positionerna. till är 'alla' eller en iPads id. iPaderna svarar med
+   {c: 'hej', id, namn, ljud, niva, resa}, så att telefonen kan visa dem och välja en. */
+let rc = null, rcDevs = {};   // rc = {code, topic, key, es}
+async function rcOpen(code){
+  if(rc && rc.code === code){ rcPaint(); return; }
+  if(rc && rc.es) try{ rc.es.close(); }catch(e){}
+  if(!window.crypto || !crypto.subtle){ $('#rcStatus').textContent = 'Den här webbläsaren kan inte styra iPaderna.'; return; }
+  const {topic, key} = await shDerive(code); rc = {code, topic, key, es: null}; rcDevs = {};
+  try{
+    rc.es = new EventSource(`https://ntfy.sh/${topic}/sse`);
+    rc.es.onmessage = async ev => {
+      let d; try{ d = JSON.parse(ev.data); }catch(e){ return; }
+      if(!d || d.event !== 'message' || !rc) return;
+      let o; try{ o = await shDecrypt(rc.key, d.message); }catch(e){ return; }
+      if(o && o.c === 'hej' && o.id){ rcDevs[o.id] = Object.assign(o, {seen: Date.now()}); rcPaint(); }
+    };
+    rc.es.onopen = () => { if(Date.now() - (rcOpen.vem || 0) > 60000){ rcOpen.vem = Date.now(); rcSend({c: 'vem', till: 'alla'}, true); } };   // be iPaderna presentera sig, högst en gång i minuten
+  }catch(e){}
+  rcPaint();
+}
+function rcPaint(){
+  const sel = $('#rcTo'), cur = sel.value, ids = Object.keys(rcDevs);
+  sel.innerHTML = '<option value="alla">Alla iPads</option>' + ids.map(id => `<option value="${id}">${(rcDevs[id].namn || 'iPad').replace(/[<&]/g, '')}</option>`).join('');
+  if([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  $('#rcDevs').textContent = ids.length ? 'iPads: ' + ids.map(id => { const d = rcDevs[id];
+    return `${d.namn || 'iPad'} (ljud ${d.ljud ? 'på' : 'av'}, ${d.niva === 'big' ? 'stor' : 'liten'} nivå${d.resa ? ', resa till ' + d.resa : ', ingen resa'})`; }).join(' · ')
+    : 'Inga iPads har svarat än. De svarar när de är kopplade och har appen öppen.';
+  $('#shareStatus').textContent || shareStatus();
+  const hasTrip = !!(trip && !trip.isSim);
+  $('[data-rc="resa"]').disabled = !hasTrip;
+  $('[data-rc="resa"]').title = hasTrip ? '' : 'Lägg först in resan på den här telefonen';
+}
+async function rcSend(obj, quiet){
+  if(!rc) return false;
+  const n = shCount(0);
+  if(n >= 248){ $('#rcStatus').textContent = 'Dagens gräns hos ntfy.sh är nådd.'; return false; }
+  try{
+    const r = await shPost(rc.topic, rc.key, Object.assign({till: $('#rcTo').value || 'alla'}, obj, {t: Date.now()}));
+    if(!r.ok){ if(!quiet) $('#rcStatus').textContent = 'Kunde inte skicka. Försök igen.'; return false; }
+    shCount(1); if(!quiet) $('#rcStatus').textContent = `Skickat ${clock(Date.now())}.`; shareStatus(); return true;
+  }catch(e){ if(!quiet) $('#rcStatus').textContent = 'Ingen uppkoppling just nu.'; return false; }
+}
+function tripSpec(T){
+  if(T.flight){ const F = T.flight, a = T.route.coords[0], b = T.dest;
+    return {k: 'flyg', from: {code: F.from, name: T.from.replace(/ \(\w+\)$/, ''), lon: a[0], lat: a[1]}, to: {code: F.to, name: T.to.replace(/ \(\w+\)$/, ''), lon: b[0], lat: b[1]}, dep: F.dep, arr: F.arr}; }
+  const a = T.route.coords[0], food = T.food && !T.food.skipped ? {name: T.food.name, pos: T.food.pos, minutes: T.food.minutes} : null;
+  return {k: 'bil', from: a, fromName: T.from, to: T.dest, toName: T.to, food};
+}
+document.querySelectorAll('[data-rc]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.rc;
+  if(k === 'resa'){ if(!trip || trip.isSim) return; rcSend({c: 'resa', resa: tripSpec(trip)}); return; }
+  if(k === 'avsluta' && !confirm('Avsluta resan på ' + ($('#rcTo').value === 'alla' ? 'alla iPads' : $('#rcTo').selectedOptions[0].textContent) + '?')) return;
+  const map = {paus: {c: 'paus'}, kor: {c: 'kor'}, skipmat: {c: 'skipmat'}, spel: {c: 'spel'}, ljud1: {c: 'ljud', v: 1}, ljud0: {c: 'ljud', v: 0},
+               nivsmall: {c: 'niva', v: 'small'}, nivbig: {c: 'niva', v: 'big'}, avsluta: {c: 'avsluta'}};
+  rcSend(map[k]);
+}));
+$('#rcSend').addEventListener('click', () => { const t = $('#rcText').value.trim(); if(t){ rcSend({c: 'medd', text: t}).then(ok => { if(ok) $('#rcText').value = ''; }); } });
+document.querySelectorAll('[data-msg]').forEach(b => b.addEventListener('click', () => rcSend({c: 'medd', text: b.dataset.msg})));
+$('#shareGo').addEventListener('click', () => share ? shareStop() : shareStart());
+$('#shareNew').addEventListener('click', () => {
+  if(!confirm('En ny kod gör att iPaden måste kopplas igen. Vill du ha en ny kod?')) return;
+  shareStop(); shStore.set(SH_OWN, shNew()); shareScreen();
+});
+document.addEventListener('visibilitychange', () => { if(share && document.visibilityState === 'visible'){ shareWake(); shareTick(); } });
+
+// ---- iPaden: ta emot ----
+let phone = null, phoneLast = 0, phoneLastFix = null;   // phone = {code, topic, key, es}
+// Per iPad: används telefonens position? (Av på en iPad med SIM-kort och egen GPS; kopplingen finns kvar.)
+let phoneUse = shStore.get('hlk-dela-pos') !== '0';
+const phoneFresh = () => phoneUse && !!phone && phoneLast > 0 && Date.now() - phoneLast < PHONE_FRESH;
+function phoneStatus(){
+  const el = $('#phoneStatus'); if(!el) return;
+  if(!phone){ el.textContent = 'Inte kopplad. Öppna appen på telefonen, välj Dela den här telefonens position och skriv koden här.'; return; }
+  const ago = phoneLast ? Math.round((Date.now() - phoneLast) / 60000) : null;
+  if(!phoneUse){ el.textContent = `Kopplad till ${shFmt(phone.code)}. Telefonens position används inte på den här iPaden; den använder sin egen GPS.`; return; }
+  el.textContent = `Kopplad till ${shFmt(phone.code)}. ` + (phoneLastFix ? `Senaste position ${clock(phoneLast)}${ago ? ` (för ${ago} ${ago === 1 ? 'minut' : 'minuter'} sedan)` : ''}, ±${phoneLastFix.a} m.` : 'Väntar på position från telefonen…') +
+    (phoneLast && !phoneFresh() ? ' Ingen position på över 13 minuter: appen räknar med klockan.' : '');
+}
+async function phoneConnect(code){
+  phoneDisconnect(true);
+  const {topic, key} = await shDerive(code);
+  phone = {code, topic, key, es: null};
+  try{
+    phone.es = new EventSource(`https://ntfy.sh/${topic}/sse`);
+    phone.es.onmessage = async ev => {
+      let d; try{ d = JSON.parse(ev.data); }catch(e){ return; }
+      if(!d || d.event !== 'message' || !phone) return;
+      let o; try{ o = await shDecrypt(phone.key, d.message); }catch(e){ return; }   // fel nyckel eller trasigt: strunta i det
+      if(o && o.c){ phoneCmd(o); return; }
+      if(!o || typeof o.la !== 'number' || typeof o.lo !== 'number') return;
+      if(Math.abs(Date.now() - o.t) > 300000) return;   // för gammal (eller klockorna går mycket olika)
+      phoneFix(o);
+    };
+  }catch(e){}
+  shStore.set(SH_KEY, code); phoneStatus();
+  phone.es && (phone.es.onopen = () => hello());
+}
+// iPadens namn och id, så att telefonen kan styra en iPad i taget.
+let devId = shStore.get('hlk-enhet'); if(!devId){ devId = shNew().slice(0, 6); shStore.set('hlk-enhet', devId); }
+let devName = shStore.get('hlk-enhet-namn') || '';
+let helloT = null, helloLast = 0;
+function hello(){
+  if(!phone || helloT) return;   // redan planerad: den skickar det senaste läget
+  // Högst en presentation per 8 sekunder (ntfy.sh:s gräns gäller hela bilens uppkoppling); flera ändringar i rad blir en.
+  const wait = Math.max(1500, 8000 - (Date.now() - helloLast));
+  helloT = setTimeout(() => { helloT = null; if(!phone) return; helloLast = Date.now();
+    shPost(phone.topic, phone.key, {c: 'hej', id: devId, namn: devName || 'iPad', ljud: !!gset.sound, niva: gset.level, resa: trip && !trip.isSim ? trip.to : null, t: Date.now()}).catch(() => {}); }, wait);
+}
+function rcMessage(text){
+  $('#rcMsgT').textContent = text; $('#rcMsg').hidden = false;
+  try{ sayGame(text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, '')); }catch(e){}
+  clearTimeout(rcMessage.t); rcMessage.t = setTimeout(() => { $('#rcMsg').hidden = true; }, 60000);
+}
+$('#rcMsg').addEventListener('click', () => { $('#rcMsg').hidden = true; });
+async function phoneCmd(o){
+  if(o.c === 'hej') return;
+  if(o.till && o.till !== 'alla' && o.till !== devId) return;
+  if(Math.abs(Date.now() - (o.t || 0)) > 120000) return;   // gammalt kommando: strunta i det
+  if(o.c === 'vem'){ hello(); return; }
+  const T = trip && active();
+  try{
+    if(o.c === 'resa') return await remoteTrip(o.resa);
+    if(o.c === 'medd') return rcMessage(String(o.text || '').slice(0, 120));
+    if(o.c === 'ljud'){ gset.sound = !!o.v; saveGset(); paintGameSegs(); hello(); return; }
+    if(o.c === 'niva'){ gset.level = o.v === 'big' ? 'big' : 'small'; saveGset(); paintGameSegs(); hello(); return; }
+    if(!T || T.isSim) return;
+    if(o.c === 'spel'){ gmOf(T).bonus++; shelfKey = ''; render(); return; }
+    if(o.c === 'skipmat'){ $('#skipFood').click(); return; }
+    if(o.c === 'avsluta'){ endTrip(); hello(); return; }
+    if(T.flight) return;
+    if(o.c === 'paus' || o.c === 'kor') return remotePause(o.c === 'paus');
+  }catch(e){}
+}
+function remotePause(on){
+  const T = trip, now = Date.now();
+  if(T.clock){ if(!!T.clock.pauseAt !== on) $('#clockPause').click(); return; }
+  const s = lastStop(T);
+  if(on){ if(!isStopped(T)) T.stops.push({start: now}); }
+  else { if(s && !s.end) s.end = now; T.lastMoveT = now; }
+  save(); render();
+}
+async function remoteTrip(R){
+  if(!R) return;
+  if(trip) endTrip();
+  if(R.k === 'flyg'){ const now = Date.now(); if(R.arr < now) return; startTrip(makeFlight(R.from, R.to, R.dep, R.arr)); hello(); return; }
+  $('#msg').className = 'msg'; $('#msg').textContent = 'Telefonen skickade en resa. Hämtar vägen…';
+  try{
+    const r = await osrm(R.from, R.to, R.food ? R.food.pos : null);
+    $('#msg').textContent = '';
+    startTrip(newTrip({from: R.fromName, to: R.toName, dest: R.to, ...r, food: R.food || null, demo: false})); hello();
+  }catch(e){ $('#msg').className = 'msg err'; $('#msg').textContent = 'Telefonen skickade en resa, men vägen gick inte att hämta. Kontrollera uppkopplingen.'; }
+}
+function phoneDisconnect(keep){
+  if(phone && phone.es) try{ phone.es.close(); }catch(e){}
+  phone = null; phoneLast = 0; phoneLastFix = null;
+  if(!keep) shStore.set(SH_KEY, null);
+  phoneStatus();
+}
+function phoneFix(o){
+  if(!phoneUse) return;
+  phoneLast = Date.now(); phoneLastFix = o; phoneStatus();
+  if(!trip || trip.isSim || mode !== 'gps' || trip.flight) return;
+  lastRealFix = phoneLast; clockOff();
+  processFix(trip, [o.lo, o.la], o.s, o.a, phoneLast, 'phone');
+  gpsStatus(`Position från telefonen: noggrannhet ±${o.a} m (${clock(phoneLast)}).`);
+  saveSoon(); render();
+}
+$('#phoneLink').addEventListener('click', () => {
+  if(phone){ phoneDisconnect(); $('#phoneLink').textContent = 'Koppla'; $('#phoneCode').value = ''; return; }
+  const c = shNorm($('#phoneCode').value);
+  if(c.length !== 12){ $('#phoneStatus').textContent = 'Koden har 12 tecken, till exempel 7KQ4-M9XP-2HTR.'; return; }
+  phoneConnect(c).then(() => { $('#phoneLink').textContent = 'Koppla bort'; $('#phoneCode').value = shFmt(c); });
+});
+$('#phoneUse').checked = phoneUse;
+$('#devName').value = devName;
+$('#devName').addEventListener('change', e => { devName = e.target.value.trim(); shStore.set('hlk-enhet-namn', devName); hello(); });
+$('#phoneUse').addEventListener('change', e => { phoneUse = e.target.checked; shStore.set('hlk-dela-pos', phoneUse ? '1' : '0'); if(!phoneUse){ phoneLast = 0; phoneLastFix = null; } phoneStatus(); });
+setInterval(phoneStatus, 15000);
+(() => { const c = shStore.get(SH_KEY); if(c && window.crypto && crypto.subtle){ $('#phoneCode').value = shFmt(c); $('#phoneLink').textContent = 'Koppla bort'; phoneConnect(c); } else phoneStatus(); })();
 
 /* ================= Simulering =================
    Simuleringen kör en låtsasbil genom exakt samma kod som GPS:en,
@@ -1721,6 +2088,10 @@ const GAMES = [
   {id: 'hanoi', t: 'Tornet', i: '🗼', c: 'lugn'}, {id: 'labyrint', t: 'Labyrinten', i: '🐭', c: 'lugn'},
   {id: 'hittafelen', t: 'Hitta felen', i: '🔍', c: 'lugn'}, {id: 'tagbanan', t: 'Tågbanan', i: '🚂', c: 'lugn'},
   {id: 'fiskdammen', t: 'Fiskdammen', i: '🎣', c: 'lugn'}, {id: 'klockan', t: 'Klockan', i: '🕒', c: 'lugn'}, {id: 'saga', t: 'Bygg din saga', i: '📖', c: 'lugn'},
+  {id: 'brandkaren', t: 'Brandkåren', i: '🚒', c: 'aktiv'},
+  {id: 'pizzabagaren', t: 'Pizzabagaren', i: '🍕', c: 'lugn'},
+  {id: 'dinosaurie', t: 'Dinosauriegrävningen', i: '🦕', c: 'lugn'},
+  {id: 'skuggspelet', t: 'Skuggspelet', i: '👤', c: 'lugn'},
   // Husdjuret finns hela resan och ingår inte i turordningen.
   {id: 'husdjuret', t: 'Husdjuret', i: '🐣', c: 'alltid'},
   {id: 'slangbellan', t: 'Slangbellan', i: '🎯', c: 'aktiv'}, {id: 'ballonger', t: 'Ballonger', i: '🎈', c: 'aktiv'},
@@ -1733,7 +2104,7 @@ const GAMES = [
 ];
 const gameById = id => GAMES.find(g => g.id === id);
 // Ändras spellistan ändras ordningen; versionen ingår i fröet och i kontrollkoden.
-const GAMES_VERSION = 13;
+const GAMES_VERSION = 17;
 const GSET_KEY = 'hur-langt-kvar-spel';
 let gset = {level: 'small', sound: true, on: true};
 try{ Object.assign(gset, JSON.parse(localStorage.getItem(GSET_KEY) || '{}')); }catch(e){}
@@ -1907,8 +2278,8 @@ function paintGameSegs(){
   document.querySelectorAll('#gonSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (gset.on ? '1' : '0'))));
   $('#unlockBtn').hidden = !gset.on;
 }
-document.querySelectorAll('#lvlSeg button').forEach(b => b.addEventListener('click', () => { gset.level = b.dataset.v; saveGset(); paintGameSegs(); }));
-document.querySelectorAll('#gsoundSeg button').forEach(b => b.addEventListener('click', () => { gset.sound = b.dataset.v === '1'; saveGset(); paintGameSegs(); }));
+document.querySelectorAll('#lvlSeg button').forEach(b => b.addEventListener('click', () => { gset.level = b.dataset.v; saveGset(); paintGameSegs(); try{ hello(); }catch(e){} }));
+document.querySelectorAll('#gsoundSeg button').forEach(b => b.addEventListener('click', () => { gset.sound = b.dataset.v === '1'; saveGset(); paintGameSegs(); try{ hello(); }catch(e){} }));
 document.querySelectorAll('#gonSeg button').forEach(b => b.addEventListener('click', () => { gset.on = b.dataset.v === '1'; saveGset(); paintGameSegs(); shelfKey = ''; render(); }));
 $('#unlockBtn').addEventListener('click', () => { if(!trip) return; gmOf(active()).bonus++; shelfKey = ''; render(); });
 paintGameSegs();

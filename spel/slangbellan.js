@@ -103,7 +103,40 @@
        {x: 800, y: 341, w: 120, h: 16},
        {x: 1040, y: 610, w: 60, h: 60}, {x: 1040, y: 550, w: 60, h: 60}, {x: 1040, y: 490, w: 60, h: 60}
      ],
-     stars: [{x: 800, y: 311}, {x: 1040, y: 438}, {x: 790, y: 618}]}
+     stars: [{x: 800, y: 311}, {x: 1040, y: 438}, {x: 790, y: 618}]},
+    {name: 'Gungbrädan',
+     blocks: [
+       {x: 900, y: 610, w: 30, h: 60, fast: true}, {x: 900, y: 572, w: 300, h: 16},
+       {x: 775, y: 539, w: 40, h: 50}, {x: 1025, y: 539, w: 40, h: 50},
+       {x: 1080, y: 600, w: 24, h: 80}
+     ],
+     stars: [{x: 775, y: 492}, {x: 1025, y: 492}, {x: 1130, y: 618}]},
+    {name: 'Två hyllor',
+     blocks: [
+       {x: 760, y: 500, w: 160, h: 20, fast: true}, {x: 760, y: 575, w: 24, h: 130, fast: true},
+       {x: 715, y: 460, w: 20, h: 60}, {x: 805, y: 460, w: 20, h: 60}, {x: 760, y: 422, w: 130, h: 16},
+       {x: 1020, y: 340, w: 160, h: 20, fast: true}, {x: 1020, y: 495, w: 24, h: 290, fast: true},
+       {x: 1020, y: 305, w: 50, h: 50}
+     ],
+     stars: [{x: 760, y: 468}, {x: 1020, y: 258}, {x: 1150, y: 618}]},
+    {name: 'Slottet',
+     blocks: [
+       {x: 760, y: 620, w: 40, h: 40}, {x: 760, y: 580, w: 40, h: 40}, {x: 760, y: 540, w: 40, h: 40},
+       {x: 1060, y: 620, w: 40, h: 40}, {x: 1060, y: 580, w: 40, h: 40}, {x: 1060, y: 540, w: 40, h: 40},
+       {x: 850, y: 590, w: 24, h: 100}, {x: 970, y: 590, w: 24, h: 100},
+       {x: 910, y: 530, w: 170, h: 20},
+       {x: 870, y: 480, w: 22, h: 80}, {x: 950, y: 480, w: 22, h: 80},
+       {x: 910, y: 431, w: 130, h: 18},
+       {x: 910, y: 397, w: 40, h: 50}
+     ],
+     stars: [{x: 910, y: 618}, {x: 910, y: 498}, {x: 910, y: 350}]},
+    {name: 'Bakom muren',
+     blocks: [
+       {x: 760, y: 540, w: 40, h: 200, fast: true},
+       {x: 950, y: 600, w: 24, h: 80}, {x: 1030, y: 600, w: 24, h: 80},
+       {x: 990, y: 551, w: 120, h: 18}
+     ],
+     stars: [{x: 990, y: 618}, {x: 990, y: 520}, {x: 1120, y: 618}]}
   ];
   const LEVELS = {small: {ballR: 28, dots: 40}, big: {ballR: 22, dots: 12}};
 
@@ -473,7 +506,7 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'slangbellan', title: 'Slangbellan', icon: '🎯',
-    about: 'Dra bollen bakåt i slangbellan och släpp. Få loss alla tre stjärnorna på varje bana. 8 banor, hur många skott som helst. Liten: större boll och hel siktlinje. Stor: mindre boll och kort siktlinje.',
+    about: 'Dra bollen bakåt i slangbellan och släpp. Få loss alla tre stjärnorna på varje bana. 12 banor, hur många skott som helst. Liten: större boll och hel siktlinje. Stor: mindre boll och kort siktlinje.',
     start,
     _test: {BANOR, buildWorld, makeBall, launch, W, H, GROUND, SLING, MAX_PULL, POWER, STAR_MOVE}
   });

@@ -112,6 +112,43 @@ Knappen Vuxen uppe till höger öppnar och stänger panelen. Den är tänkt för
 
 **Klockan när platsinfo saknas.** Appen går själv över till att räkna med klockan när den inte har någon användbar platsinfo: direkt om platstjänsterna är avstängda för sidan eller webbläsaren inte ger någon platsinfo, och annars när ingen position med noggrannhet på högst 100 m har kommit på 1 minut (till exempel på en iPad med bara wifi, som bara får en ungefärlig plats via nätet). Ett tillfälligt fel, som i en tunnel, byter inte till klockan om GPS:en fungerade under den senaste minuten. Positioner som är sämre än 100 m flyttar aldrig bilen. Med klockan flyttas bilen var femte sekund längs den beräknade vägen utifrån körtiden och den beräknade farten, från där den var, och positionen går samma väg genom appen som en GPS-position, så att kartan, prickarna, tid och sträcka kvar, matstoppet, pausskylten, framme och spelen fungerar som vanligt. Så fort GPS:en ger en användbar position tar den över igen. Medan klockan räknar visar vuxenpanelen körtid, hur stor andel av vägen ni har kört och om ni har paus, samt tre knappar: ⏸ Vi har stannat (pausskylten visas direkt och bilen står still tills man trycker ▶ Vi kör igen), Lite kortare kvar (−5 min) och Lite längre kvar (+5 min), för att rätta när ni står i kö eller kör fortare än beräknat. Statusraden visar att appen räknar med klockan. Klockan sparas med resan och fortsätter om sidan laddas om. Den kan inte räkna om vägen om ni kör fel, och den blir ungefärlig i kö. Kontroll (med framspolad klocka i testmiljön): med avstängda platstjänster tog klockan över direkt; med fungerande GPS användes ingen klocka; med bara ungefärlig plats (±3 000 m) stod bilen kvar och klockan tog över efter 1 minut; efter 30 minuter med klockan hade tid kvar minskat med 30 minuter; när GPS:en kom tillbaka tog den över; klockan fortsatte efter omladdning.
 
+## Position från telefonen
+
+En iPad utan GPS kan få telefonens position, till exempel när telefonen ändå delar sin uppkoppling till iPaden.
+
+**På telefonen.** Öppna appen, tryck 📱 Telefonen: dela position och styr iPaderna längst ned på startsidan (sidan Dela och styr) och sedan Starta delningen. Skärmen visar en kod med 12 tecken, till exempel 7KQ4-M9XP-2HTR, och status: GPS-noggrannhet, när positionen senast skickades och hur många meddelanden som skickats i dag. Telefonen behåller sin kod; Ny kod gör en ny (då måste iPaderna kopplas igen). Under resan måste appen vara öppen med skärmen tänd, till exempel i en hållare med laddning; appen försöker hålla skärmen tänd, och en webbsida kan inte läsa positionen i bakgrunden.
+
+**På iPaden.** Öppna vuxenpanelen och skriv koden under 📱 Position från telefonen, med eller utan bindestreck, och tryck Koppla. Det behövs bara en gång per iPad; kopplingen sparas. Flera iPads kan kopplas till samma telefon. Ge varje iPad ett namn i rutan Namn på den här iPaden (till exempel Stora och Lilla), så att telefonen kan styra dem var för sig. Statusen visar när den senaste positionen kom. Koppla bort tar bort kopplingen. Rutan Använd telefonens position väljs per iPad och sparas: på en iPad med SIM-kort och egen GPS stänger man av den, så att iPaden använder sin egen position men är fortsatt kopplad till telefonen (för styrning från telefonen).
+
+**Hur det fungerar.** Positionen skickas via tjänsten ntfy.sh, en gratis tjänst med öppen källkod som drivs av utvecklaren Philipp C. Heckel. Koden ger både en kanal (ett långt namn som inte går att gissa) och en nyckel: positionen krypteras på telefonen (AES-GCM, med nyckeln framtagen ur koden med PBKDF2) och kan bara läsas av enheter som har koden. ntfy.sh ser bara oläsbar text och telefonens IP-adress. Meddelandena sparas inte på servern och skickas inte vidare via Google Firebase. Ett meddelande som inte går att läsa, eller som är äldre än 5 minuter, används inte.
+
+**Hur ofta.** ntfy.sh tillåter 250 meddelanden per dygn utan konto. Telefonen skickar därför en position var 3:e minut när den rör sig (var 4:e minut efter 180 meddelanden samma dag), var 6:e minut när den står still, och slutar vid 240 meddelanden. Det räcker till ungefär 10 timmars körning per dygn (till exempel resan till Åre): 10 timmar var 3:e minut blir 200 meddelanden, och stopp kostar bara ett meddelande per 6 minuter. Mellan positionerna flyttar iPaden bilen längs vägen i den senaste farten, i högst drygt 3 minuter, och det gula spåret följer vägens form.
+
+**Tillsammans med klockan.** Så länge en position från telefonen har kommit de senaste 13 minuterna räknar iPaden inte med klockan, och iPadens egna ungefärliga positioner används inte. Kommer ingen position på 13 minuter (telefonen ligger med skärmen släckt, ingen täckning eller dagens gräns nådd) tar klockan över, och nästa position från telefonen tar tillbaka. Under flygresa används inte telefonens position.
+
+Kontroll (med en låtsasserver i testmiljön, eftersom ntfy.sh inte nås därifrån): telefonen skickade krypterat utan koordinater i klartext och inte oftare än tillåtet; iPaden tog emot positionen och flyttade bilen dit; ett meddelande med fel nyckel ignorerades; klockan tog inte över medan telefonen skickade men gjorde det efter 14 minuters tystnad; kopplingen fanns kvar efter omladdning. Det riktiga ntfy.sh har inte kunnat provas härifrån: prova en gång hemma innan resan.
+
+## Styra iPaderna från telefonen
+
+På sidan Dela och styr på telefonen finns 🎛️ Styr iPaderna. Styrningen går via samma kod och samma krypterade kanal som positionen, och fungerar även om telefonens position inte delas (Starta delningen behövs inte för styrningen). Varje iPad som är kopplad till koden fungerar, även en iPad som använder sin egen GPS.
+
+**Vilka iPads som svarar.** Under Till visas iPaderna som har svarat, med namn, ljud, nivå och resa (till exempel Lilla (ljud av, stor nivå, resa till Göteborg)). En iPad svarar när den kopplas, när den får ett kommando och när telefonen öppnar sidan. Välj Alla iPads eller en enskild iPad i listan Till; kommandona gäller bara den som är vald.
+
+**Knapparna.**
+
+- 🚗 Skicka resan: lägg först in resan på telefonen (bil eller flyg) och tryck sedan Skicka resan. iPaderna avslutar en pågående resa och startar samma resa; för bil räknar varje iPad ut vägen själv, med samma matstopp.
+- ⏸ Vi har stannat och ▶ Vi kör igen: visar och tar bort pausskylten, på samma sätt som knapparna i vuxenpanelen. Används inte under flygresa.
+- 🍽️ Hoppa över matstoppet.
+- 🎮 Lås upp nästa spel: ger ett extra spel på hyllan.
+- 🔊 Ljud på, 🔇 Ljud av, 🧸 Liten nivå och 🚀 Stor nivå: ändrar spelens ljud och nivå på den valda iPaden, till exempel stor nivå för det äldre barnet och liten för det yngre.
+- 🏁 Avsluta resan.
+
+**Meddelande på skärmen.** Skriv ett meddelande (högst 120 tecken) och tryck Skicka, eller välj ett färdigt: Snart framme 👟, Snart äter vi 🍽️, Toapaus 🚻 eller Vila 😴. Meddelandet visas stort över hela iPadens skärm och läses upp med appens röst. Det försvinner när barnet trycker på det, eller efter 1 minut.
+
+**Säkerhet och gränser.** Kommandona krypteras som positionen, och en iPad gör bara det som går att läsa med koden och som är högst 2 minuter gammalt. Varje kommando och varje svar räknas mot ntfy.sh:s 250 meddelanden per dygn; telefonen slutar skicka vid 248 i dag, och iPaderna svarar högst en gång per 8 sekunder.
+
+Kontroll (med låtsasserver, en telefon och två iPads, Stora utan GPS och Lilla med egen GPS): telefonen såg båda iPaderna med namn; resan skickades och startade på båda; stor nivå och ljud av till bara Lilla ändrade bara Lilla; paus, kör igen, lås upp spel, meddelande och avsluta fungerade på båda; allt som skickades var krypterat.
+
 ## Flygresa
 
 Överst på startsidan väljer man 🚗 Bil eller ✈️ Flyg. För flyg anger man, medan man har uppkoppling, Från flygplats, Till flygplats, Avgång och Landning. Tiderna anges i lokal tid på respektive flygplats, så som de står på biljetten; etiketterna visar vilken stad tiden gäller (till exempel Avgång (lokal tid i Stockholm) och Landning (lokal tid i Chania)). Avgången föreslås till nästa hela timme. Starta flygresan startar resan. Prova med en påhittad flygresa startar en flygning Stockholm Arlanda–Aten som lyfte för 40 minuter sedan och landar om 2 timmar och 50 minuter.
@@ -377,7 +414,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v19). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v29). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -423,10 +460,10 @@ Spelen låses upp längs vägen. Vid start finns inga spel; efter en stund komme
 | Kategori | Spel |
 | --- | --- |
 | Titta ut | Bilbingo |
-| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga |
-| Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen, Bilskroten |
+| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet |
+| Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen, Bilskroten, Brandkåren |
 
-Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 13 sedan Bygg din saga lades till bland de lugna spelen (version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
+Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 17 sedan Brandkåren (aktiv), Pizzabagaren, Dinosauriegrävningen och Skuggspelet (lugna) lades till (version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
 
 Det första spelet är alltid Bilbingo, det andra ett lugnt spel, och sedan varvas aktiva och lugna spel, så att hyllan oftast har ett av varje. De sista 30 minuterna före resmålet och när spelet låses upp klockan 19 eller senare kommer bara lugna spel, för att varva ner.
 
@@ -473,7 +510,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 33 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v19), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v29), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -505,7 +542,7 @@ Service workern har version hlk-app-v16, så att iPadarna hämtar de nya spelfil
 
 ## Spelbiblioteket och spellabbet
 
-Spelen byggs som ett bibliotek av fristående spel. Alla 33 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
+Spelen byggs som ett bibliotek av fristående spel. Alla 37 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
 
 **Röst i hela appen.** Appen och alla spel som läser upp något använder en gemensam röstväljare, spel/lib/rost.js. Den väljer den bästa svenska rösten på enheten: först en röst märkt Premium, sedan Förbättrad, sist den vanliga (den enkla, komprimerade rösten bara om inget annat finns). En röst som väljs i Bygg din saga (🗣️ Röst) sparas i webbläsarens lagring (nyckeln hlk-rost) och gäller sedan överallt på den enheten: i alla spel, i spellabbet och när appen säger Nu finns ett nytt spel. Saknas filen använder spelen den första svenska rösten som förut. För den mest mänskliga rösten: ladda ned en röst märkt Förbättrad eller Premium på iPaden (se Bygg din saga) och starta om appen. Kontroll (med låtsasröster i testmiljön): utan val användes Premium-rösten i alla spel; efter att en annan röst valts i sagan användes den i Bilskroten, Klockan och appen; alla 33 spel startade utan fel på båda nivåerna med ljud på.
 
@@ -516,6 +553,7 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 33 spel är inkopplade 
 | spellabb.html | Testsidan som listar och startar spelen |
 | spellabb-fristaende.html | Spellabbet med alla spel inbakade i en enda fil, för snabb test. Skapas på nytt från spellabb.html och spelfilerna när ett spel ändras. |
 | spel.html | Spelvärden: huvudappen visar ett spel i en ram med den här sidan, som laddar bara det spelets filer |
+| spel/lib/rost.js | Gemensam röstväljare för appen och alla spel |
 | spel/bilbingo.js | Bilbingo |
 | spel/memory.js | Memory |
 | spel/monster.js | Vad kommer sen? |
@@ -550,6 +588,10 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 33 spel är inkopplade 
 | spel/papperskorgen.js | Papperskorgen (paper toss) |
 | spel/bilskroten.js | Bilskroten |
 | spel/saga.js | Bygg din saga |
+| spel/brandkaren.js | Brandkåren |
+| spel/pizzabagaren.js | Pizzabagaren |
+| spel/dinosaurie.js | Dinosauriegrävningen |
+| spel/skuggspelet.js | Skuggspelet |
 
 spellabb.html ligger bredvid hur-langt-kvar.html, och spelen i undermappen spel. Spellabbet går att öppna direkt som fil i webbläsaren, utan server. Den fristående versionen kräver ingen mapp alls och är enklast att testa med. Den finns också publicerad som sida på claude.ai, [Spellabb – Hur långt är det kvar](https://claude.ai/artifact/1mTQ6xhbM57vBdVUmPa22y), som går att öppna direkt på datorn eller iPaden och uppdateras när spelen ändras.
 
@@ -741,7 +783,7 @@ Tre bilder visas på saker som börjar på samma bokstav, med ordet under. Förs
 
 En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella och släpper, och bollen flyger mot ett torn av träklossar. Målet är att få loss alla tre stjärnorna. Det finns obegränsat antal skott, så det går inte att misslyckas. Kameran står still och hela banan syns hela tiden, så att ingen blir åksjuk. Figurerna är egna: en röd boll med glatt ansikte, träklossar och stjärnor.
 
-**Banor.** Spelet har 8 banor med stigande svårighet. Varje bana har tre stjärnor.
+**Banor.** Spelet har 12 banor med stigande svårighet. Varje bana har tre stjärnor.
 
 | Bana | Namn | Upplägg |
 | --- | --- | --- |
@@ -753,8 +795,12 @@ En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella oc
 | 6 | Pyramiden | En pyramid av tio lådor med en stjärna högst upp, en stjärna på marken bakom och en högst upp på en smal stolpe längst till höger. |
 | 7 | Borgen | Två murar av lådor med ett tak emellan. En stjärna på vänstra muren, en på taket mellan två lådor och en skyddad på marken inne i borgen. |
 | 8 | Stenhyllan | En hög stenhylla på en stenstolpe med ett litet torn och en stjärna på, ett lådtorn till höger med en stjärna överst och en stjärna gömd på marken under hyllan. Kräver minst två skott. |
+| 9 | Gungbrädan | En lång planka balanserar på en liten sten, med en låda och en stjärna i varje ände. En tredje stjärna ligger på marken bakom en stolpe. |
+| 10 | Två hyllor | Två stenhyllor på stenstolpar, en låg och en hög. På den låga hyllan står en stjärna under ett litet tak, på den höga en låda med en stjärna. Den tredje stjärnan ligger på marken längst till höger. Kräver två till tre skott. |
+| 11 | Slottet | Ett slott i två våningar mellan två torn av lådor, med en stjärna på varje våning: på marken, på första våningen och högst upp. |
+| 12 | Bakom muren | En hög stenmur står framför ett litet bord med två stjärnor, och en tredje stjärna ligger längre bort. Bollen måste skjutas i en hög båge över muren. |
 
-**Välja bana.** Uppe finns en knapp per bana, numrerade 1–8. Klara banor är gula, och den valda har en blå ring. Ett tryck på en knapp byter bana direkt. När en bana är klar leder Nästa bana till nästa, och efter bana 8 börjar man om från bana 1.
+**Välja bana.** Uppe finns en knapp per bana, numrerade 1–12. Klara banor är gula, och den valda har en blå ring. Ett tryck på en knapp byter bana direkt. När en bana är klar leder Nästa bana till nästa, och efter bana 12 börjar man om från bana 1.
 
 **Sten.** Grå block är sten som sitter fast och inte påverkas av bollen. Övriga block är trä.
 
@@ -779,7 +825,7 @@ Banorna är desamma på båda nivåerna.
 
 **Fysiken** sköts av Matter.js: tyngdkraft, friktion, studs och att klossar välter och rasar. Stillastående klossar vilar tills något stöter till dem, så att tornet står stadigt innan det träffas.
 
-**Kontroll av banorna.** Varje bana provas med samma fysik som spelet, på båda nivåerna. Först körs banan i 8 sekunder utan skott, och ingen stjärna får röra sig: tornet ska stå stadigt av sig självt. Sedan provas 70 olika skott, med vinklar från 5 till 70 grader och dragstyrka från 60 till 100 procent, och det bästa skottet väljs i tur och ordning tills alla stjärnor är loss. Alla 8 banor går att klara: bana 1–4 och 7 med ett skott, bana 6 med ett skott på liten nivå och två på stor, och bana 5 och 8 med två.
+**Kontroll av banorna.** Varje bana provas med samma fysik som spelet, på båda nivåerna. Först körs banan i 8 sekunder utan skott, och ingen stjärna får röra sig: tornet ska stå stadigt av sig självt. Sedan provas 70 olika skott, med vinklar från 5 till 70 grader och dragstyrka från 60 till 100 procent, och det bästa skottet väljs i tur och ordning tills alla stjärnor är loss. Alla 8 banor går att klara: bana 1–4 och 7 med ett skott, bana 6 med ett skott på liten nivå och två på stor, och bana 5 och 8 med två. De fyra banorna som lades till i december 2026 kontrollerades på samma sätt (även här står allt still i 5 sekunder utan skott): Gungbrädan och Slottet går att klara med ett skott på båda nivåerna, Bakom muren med ett på liten nivå och två på stor, och Två hyllor med två på liten nivå och tre på stor.
 
 ## Spel: Ballonger
 
@@ -1494,6 +1540,65 @@ Ett kastspel i stil med Paper Toss. Ett rum med fönster och trägolv i perspekt
 | Hjälp att sikta | 65 % av vägen mot ett träffande kast | 45 % (vinden räknas inte med) |
 
 **Träffsäkerhet** (mätt med simulerade kast): på liten nivå träffar cirka 80 % av ungefär rätt svep och cirka 40 % av helt slumpade; sex riktiga svep i webbläsaren gav sex träffar. På stor nivå går det alltid att träffa, oavsett korgens läge och vind; svepet får avvika cirka 230 punkter i sidled och 70 punkter i längd och ändå träffa (snävast längst bort med motvind). Spelet anropar att det är klart vid 5 i korgen på liten nivå och 10 på stor.
+
+## Spel: Brandkåren
+
+Ett hus brinner, och till vänster står brandbilen med en vattenkanon och en stege. Mellan dem står ett träd med en katt i. Barnet håller fingret där vattnet ska landa: kanonen vrids dit och sprutar vatten i en båge, med vattenljud. Varje eld krymper när vattnet träffar (fräs) och slocknar med ett större fräs, lite rök och ett plingande ljud; i fönstret visas sedan ett glatt ansikte. Uppe står hur många bränder som är kvar och hur många omgångar man klarat (🚒). Spelet börjar med en siren och Det brinner! Spruta vatten på elden!. Ett kort tryck sprutar en halv sekund.
+
+**Katten.** När alla bränder är släckta säger rösten att katten måste räddas, och katten får en pulserande gul ring. Ett tryck på katten fäller ut stegen till trädet, katten klättrar ned och hoppar in i brandbilen, och slutrutan Alla bränder är släckta! 🚒 visas med knappen En gång till. Spelet anropar att det är klart, och antalet omgångar sparas per nivå. Varje omgång har ett hus i ny färg och bränder i andra fönster.
+
+|  | Liten nivå | Stor nivå |
+| --- | --- | --- |
+| Bränder | 4 | 7 |
+| Vind | Ingen: vattnet landar där man håller fingret | Vind som för vattnet åt sidan och ändrar sig ibland; vindstrumpan och texten vind ➡ eller ⬅ vind visar åt vilket håll, så man får sikta mot vinden |
+| Elden | Släcks på ungefär 1,5 sekund | Tar lite längre tid och växer sakta tillbaka om man låter den vara (aldrig mer än full storlek) |
+| Ledtråd efter | 8 sekunder utan vatten: en blå ring runt en eld | 14 sekunder |
+
+På dator: mellanslag eller Enter sprutar på nästa eld och räddar katten. Spelet ritar varannan bildruta när inget rör sig. Kontroll: hela omgångar spelades på båda nivåerna med riktiga tryck (liten nivå på cirka 10 sekunders sprutande, stor nivå med vind på cirka 20 sekunder), och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+
+## Spel: Pizzabagaren
+
+Ett djur kommer in i pizzerian och beställer i en pratbubbla, med text i versaler som läses upp, till exempel EN PIZZA MED 3 OLIVER OCH 2 SVAMPAR, TACK!. Under kunden ligger pizzan (deg, tomatsås och ost) och bredvid den ugnen. Barnet trycker på burkarna med pålägg (svampar, oliver, tomater, ananasbitar, baconbitar, paprikabitar och räkor) så landar en bit på pizzan med ett ploppljud; ett tryck på en bit på pizzan tar bort den. Knappen 🔥 Grädda kontrollerar pizzan.
+
+**Rätt pizza** åker in i ugnen, ugnen glöder, pizzan kommer ut gyllene och serveras, och kunden säger till exempel Mums! Tack så mycket!. Sedan kommer nästa kund. **Fel pizza** är inget misslyckande: bagaren säger vänligt vad som inte stämmer, till exempel Det ska vara 3 oliver, men det är 2. Lägg på en till! eller Kunden ville inte ha tomater. Tryck på dem på pizzan för att ta bort dem., och man rättar.
+
+|  | Liten nivå | Stor nivå |
+| --- | --- | --- |
+| Kunder per omgång | 4 | 5 |
+| Pålägg i en beställning | 1 eller 2 sorter, högst 5 av varje | 2 eller 3 sorter, upp till 7 av varje |
+| Beställningen visas | Med text och bilder (3 × 🫒) | Med text; ibland som tal: 3 plus 2 svampar eller 2 gånger 3 tomater (högst 8). Knappen 💡 visar bilderna |
+| Burkar | De beställda och två till | Alla sju |
+
+När alla kunder har fått sin pizza visas Pizzerian stänger för idag! Du bakade 4 pizzor 🍕 (5 på stor nivå), spelet anropar att det är klart, och Öppna pizzerian igen börjar om. Antalet bakade pizzor sparas per nivå. Spelet ritar bara när något händer. Kontroll: hela omgångar spelades på båda nivåerna med fel antal, extra pålägg och rätt pizzor, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+
+## Spel: Dinosauriegrävningen
+
+Till vänster (nederst i stående läge) finns en sandlåda, och till höger (överst) ett museum där skelettet ska byggas, med de delar som saknas streckade. Barnet borstar bort sanden med fingret, med ett borstljud. När ungefär 70 % av ett ben syns säger rösten till exempel Du hittade ryggen!, och benet flyger i en båge till sin plats i skelettet; i sandlådan ligger bara avtrycket kvar. När alla delar är på plats fylls skelettet i med färg, dinosaurien vrålar och hoppar bredvid, och rösten säger vilken art det är. Slutrutan visar till exempel Du har grävt fram en Triceratops! 🦕 och samlingen (de arter man hittat, övriga som ❔), och spelet anropar att det är klart. Gräv efter en till börjar om med en ny art; arter man inte har hittat kommer först.
+
+**Arterna** är Stegosaurus, Tyrannosaurus, Triceratops och Brachiosaurus. Alla har skalle, hals, rygg, svans och ben; på stor nivå tillkommer artens kännetecken: ryggplattor och svanstaggar (Stegosaurus), de små armarna och höften (Tyrannosaurus), nacksköld och horn (Triceratops) och revbenen (Brachiosaurus). Samlingen sparas per nivå (🏛️ uppe visar hur många av de fyra arterna man hittat).
+
+|  | Liten nivå | Stor nivå |
+| --- | --- | --- |
+| Ben att hitta | 5 | 6–7 |
+| Borste | Stor, och sanden är tunn | Mindre, och sanden tjockare (varje ställe behöver borstas ungefär dubbelt så mycket) |
+| Start | En liten bit av varje ben sticker upp ur sanden | Allt är täckt |
+| Ledtråd efter | 10 sekunder utan nytt fynd: ✨ glittrar över ett ben | 16 sekunder |
+
+Benen placeras slumpvis i sandlådan, åt olika håll och utan att täcka varandra. På dator borstar mellanslag eller Enter fram nästa ben. Spelet ritar bara när man borstar eller något rör sig. Kontroll: hela dinosaurier grävdes fram på båda nivåerna och i stående läge, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+
+## Spel: Skuggspelet
+
+En lampa lyser på en vägg och visar en svart skugga. Under väggen finns stora knappar med saker, och frågan VEMS SKUGGA ÄR DET? står i versaler och läses upp. Skuggan är själva bilden svärtad, så formen stämmer alltid exakt. Ett tryck på rätt sak får den att flyga upp och fylla skuggan med färg, och rösten säger till exempel Rätt! Det var en gitarr!. Fel sak är inget misslyckande: knappen vickar och rösten säger till exempel Det där är en majskolv. Titta på formen igen!.
+
+Sakerna finns i fyra grupper: djur, fordon, mat och saker (till exempel giraff, elefant, krabba, buss, traktor, raket, banan, broccoli, glass, paraply, nyckel och kaktus). Samma sak kommer inte två gånger i en omgång. Prickarna uppe visar hur många av de 8 skuggorna man hittat. Efter 8 skuggor visas Du hittade alla skuggor! 🌟 och spelet anropar att det är klart.
+
+|  | Liten nivå | Stor nivå |
+| --- | --- | --- |
+| Saker att välja bland | 3, av helt olika slag (till exempel ett djur, ett fordon och en frukt) | 4, av samma slag (till exempel fyra fordon) |
+| Skuggan | Rättvänd | Ibland spegelvänd (frågan säger det) |
+| Ledtråd efter | 8 sekunder: rätt sak studsar | 15 sekunder |
+
+På dator väljer siffertangenterna 1–4. Spelet ritar bara när något händer. Kontroll: hela omgångar spelades på båda nivåerna, med fel och rätt svar, och ett stresstest med 600 slumpvisa åtgärder gav inga fel.
 
 ## Spel: Bilskroten
 
