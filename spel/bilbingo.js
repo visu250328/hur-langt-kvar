@@ -28,7 +28,7 @@
 .bb-cell.line{box-shadow:inset 0 0 0 6px #2B1E00}
 .bb-cell:focus-visible,.bb-new:focus-visible,.bb-banner button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
 .bb-banner{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 88%,transparent);border-radius:inherit;cursor:pointer}
+  background:rgba(220,234,246,0.88);background:color-mix(in srgb,var(--sky,#DCEAF6) 88%,transparent);border-radius:inherit;cursor:pointer}
 .bb-banner.on{display:flex}
 .bb-banner .big{font-size:clamp(2.6rem,9vmin,5rem);font-weight:800;line-height:1}
 .bb-banner .stars{font-size:clamp(2.4rem,8vmin,4.5rem);line-height:1}

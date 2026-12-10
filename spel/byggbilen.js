@@ -8,10 +8,20 @@
 .bg-title{font-size:1.7rem;font-weight:800;line-height:1;margin-right:auto}
 .bg-btn{border:2px solid var(--line,#C6D1DF);background:var(--card,#fff);color:inherit;font:inherit;font-weight:700;border-radius:999px;padding:5px 14px;cursor:pointer}
 .bg-btn.done{border:0;background:var(--done,#F2B33D);color:#2B1E00;font-weight:800}
-.bg-types{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-content:center}
+.bg-home{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.bg-h2{font-size:1.2rem;font-weight:800;margin:2px 4px 0}
+.bg-garage{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bg-slot{position:relative;border:0;background:var(--card,#fff);border-radius:18px;cursor:pointer;padding:6px 6px 8px;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:inherit;min-height:96px}
+.bg-slot svg{width:100%;height:auto;pointer-events:none}
+.bg-slot .nm{font-weight:800;font-size:.95rem}
+.bg-slot.empty{background:transparent;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);border:0;cursor:default;justify-content:center;opacity:.7;font-weight:700}
+.bg-slot.empty span{font-size:.9rem}
+.bg-del{position:absolute;top:4px;right:4px;border:0;border-radius:999px;background:#eef1f5;font:inherit;font-size:.85rem;font-weight:800;padding:4px 8px;cursor:pointer;color:#1D2842}
+.bg-del.sure{background:#e8473c;color:#fff}
+.bg-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-content:start}
 .bg-type{border:0;background:var(--card,#fff);border-radius:24px;cursor:pointer;padding:12px;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;color:inherit}
 .bg-type svg{width:100%;height:auto}
-.bg-type .nm{font-weight:800;font-size:1.3rem}
+.bg-type .nm{font-weight:800;font-size:1.2rem}
 .bg-main{flex:1;min-height:0;display:flex;gap:12px}
 .bg-main.port{flex-direction:column}
 .bg-stage{flex:1 1 58%;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
@@ -71,9 +81,26 @@
 .bg-step .lv i.on{background:var(--done,#F2B33D)}
 .bg-step .lv i.zero{box-shadow:0 0 0 2px #1D2842}
 .bg-reset{grid-column:1/-1;justify-self:start}
+.bg-gh{grid-column:1/-1;font-weight:800;font-size:1rem;margin:6px 2px 0;display:flex;align-items:baseline;gap:8px}
+.bg-gh small{font-weight:600;opacity:.65;font-size:.8rem}
+.bg-tab.sp:not([aria-pressed="true"]){box-shadow:inset 0 0 0 3px var(--done,#F2B33D)}
 .bg-sw{border:0;border-radius:50%;width:58px;height:58px;cursor:pointer;justify-self:center;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
 .bg-sw[aria-pressed="true"]{box-shadow:0 0 0 4px var(--card,#fff),0 0 0 8px var(--accent,#2F6FD6)}
 .bg button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
+.bg-hud{position:absolute;top:10px;right:12px;display:none;background:rgba(255,255,255,.92);border-radius:999px;padding:6px 14px;font-weight:900;font-size:1.3rem;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.bg.driving .bg-hud{display:block}
+.bg-hud.bump{animation:bg-bump .35s ease}
+@keyframes bg-bump{50%{transform:scale(1.25)}}
+.bg-washbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:none;gap:10px;z-index:3}
+.bg.washing .bg-washbar{display:flex}
+.bg.washing .bg-panel,.bg.washing .bg-ctrl,.bg.washing [data-a="drive"],.bg.washing [data-a="types"],.bg.washing [data-a="done"],.bg.washing [data-a="wash"]{display:none}
+.bg.washing .bg-car{cursor:crosshair;touch-action:none}
+.bg-tool{border:0;border-radius:18px;padding:10px 16px;font:inherit;font-weight:800;font-size:1.1rem;background:var(--card,#fff);box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);cursor:pointer;display:flex;align-items:center;gap:6px}
+.bg-tool[aria-pressed="true"]{box-shadow:inset 0 0 0 5px var(--done,#F2B33D)}
+.bg-tool .ic{font-size:1.6rem}
+.bg-tool.ok{background:var(--done,#F2B33D);color:#2B1E00;box-shadow:none}
+.bg:not(.dirty) [data-a="wash"],.bg.driving [data-a="wash"],.bg.driving [data-a="reset"],.bg.washing [data-a="reset"]{display:none}
+.bg-btn.sure{background:#e8473c;color:#fff}
 .bg-yay{position:absolute;left:0;right:0;top:6%;display:none;flex-direction:column;align-items:center;pointer-events:none}
 .bg-yay.on{display:flex}
 .bg-yay .big{font-size:clamp(2rem,6vmin,3.4rem);font-weight:800;line-height:1;text-shadow:0 0 14px #fff,0 0 4px #fff}
@@ -238,12 +265,12 @@
       hq: {open: true, grad: [106, 206], badge: [146, 176], glass: null,
         housing: 'M-22 -4 L2 -1 Q4 1 2 3 L-20 2 Z',
         under: (P, c, id) => {
-          const hc = c === '#e8473c' ? '#2f6fd6' : '#e8473c';
+          const hj = (CURC && CURC.sp_hjalm) || '#f5c02e', hc = hj === '#e8473c' ? '#2f6fd6' : '#e8473c';
           return `<g stroke="#1b1d21" stroke-width="3" stroke-linecap="round"><path d="M142 182 L100 196 M142 198 L100 206"/><path d="M356 188 L400 200 M356 200 L400 210"/></g>
           <g stroke="#4a4e55" stroke-width=".8" stroke-linecap="round"><path d="M142 181 L100 195 M356 187 L400 199"/></g>
           <path d="M110 204 L384 204 L380 211 L114 211 Z" fill="url(#${id}cf)"/><path d="M114 210 L380 210" stroke="#c9a46a" stroke-width="1.6"/>
-          <defs><radialGradient id="${id}hm" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#f5c02e"/><stop offset="1" stop-color="#8a6406"/></radialGradient></defs>
-          <circle cx="252" cy="126" r="13.5" fill="url(#${id}hm)" stroke="#5a4204" stroke-width="1"/>
+          <defs><radialGradient id="${id}hm" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${mix(hj, 0.85)}"/><stop offset=".35" stop-color="${hj}"/><stop offset="1" stop-color="${mix(hj, -0.55)}"/></radialGradient></defs>
+          <circle cx="252" cy="126" r="13.5" fill="url(#${id}hm)" stroke="${mix(hj, -0.65)}" stroke-width="1"/>
           <path d="M240 119 Q252 109 265 116" stroke="${hc}" stroke-width="3" fill="none"/>
           <path d="M252 119 Q267 118 266 128 L254 130 Z" fill="#14161a"/><path d="M256 121 Q263 120.5 264 124" stroke="#8fb4ff" stroke-width="1.2" fill="none" opacity=".8"/>
           <ellipse cx="246" cy="120" rx="3.5" ry="2" fill="#fff" opacity=".8" transform="rotate(-30 246 120)"/>`; },
@@ -329,7 +356,7 @@
   const LIVERIES = {
     ingen:  {name: 'Ingen', svg: () => ''},
     racing: {name: 'Racing', svg: T => `<rect x="0" y="${T.mid - 12}" width="500" height="7" fill="#fff"/><rect x="0" y="${T.mid - 2}" width="500" height="7" fill="#fff"/>
-              <circle cx="${T.doorX}" cy="${T.mid + 16}" r="17" fill="#fff" stroke="#222" stroke-width="3"/><text x="${T.doorX}" y="${T.mid + 17}" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="900" font-size="20" fill="#222">7</text>`},
+              <circle cx="${T.doorX}" cy="${T.mid + 16}" r="17" fill="#fff" stroke="#222" stroke-width="3"/><text x="${T.doorX}" y="${T.mid + 17}" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="900" font-size="20" fill="#222">${(CURC && CURC.sp_nr && CURC.sp_nr !== 'ingen') ? CURC.sp_nr : '7'}</text>`},
     polis:  {name: 'Polis', svg: T => `<g>${Array.from({length: 26}, (_, i) => `<rect x="${i * 20}" y="${T.band - 4}" width="20" height="11" fill="${i % 2 ? '#f5c02e' : '#1f4e8c'}"/><rect x="${i * 20}" y="${T.band + 7}" width="20" height="11" fill="${i % 2 ? '#1f4e8c' : '#f5c02e'}"/>`).join('')}</g>
               <text x="${T.doorX}" y="${T.band - 14}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="20" fill="#fff" stroke="#1f4e8c" stroke-width="3" paint-order="stroke">POLIS</text>`},
     flammor:{name: 'Flammor', svg: T => { const F = T.front, y = T.mid;
@@ -370,9 +397,10 @@
   };
   const WINGS = {
     ingen: {name: 'Ingen', svg: () => ''},
-    // Läpp: en spoilerkant i karossfärg som fortsätter bakdelen.
-    lapp:  {name: 'Läpp', svg: c => { const g = pg(c, -10, 3); return `${g.defs}<path d="M-22 3 L30 2 Q38 -2 42 -9 Q30 -7 18 -3 L-22 0 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="M20 -2.5 Q32 -5 40 -8" stroke="#fff" stroke-width="1.2" opacity=".7" fill="none"/>`; }},
+    // Läpp: en spoilerkant i karossfärg som fortsätter bakdelen. Bilen kör åt höger, så läppen
+    // reser sig i bakkanten (åt vänster).
+    lapp:  {name: 'Läpp', svg: c => { const g = pg(c, -10, 3); return `${g.defs}<path d="M34 3 L-12 2 Q-19 -1 -23 -9 Q-12 -7 0 -3 L34 0 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M-2 -2.5 Q-13 -5 -21 -8" stroke="#fff" stroke-width="1.2" opacity=".7" fill="none"/>`; }},
     // Hög vinge: svarta pyloner och ett vingprofilblad i karossfärg.
     hog:   {name: 'Hög vinge', svg: c => { const g = pg(c, -46, -34); return `${g.defs}<path d="M0 0 L-3 -36 M26 0 L23 -36" stroke="${CF}" stroke-width="4"/><path d="M1 0 L-2 -36 M27 0 L24 -36" stroke="${CFH}" stroke-width="1"/>
       <path d="M-24 -38 Q-20 -47 10 -47 Q40 -47 46 -41 Q30 -36 -24 -35 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1"/><path d="M-18 -43 Q0 -46 36 -44" stroke="#fff" stroke-width="1.2" opacity=".6" fill="none"/>`; }},
@@ -399,13 +427,25 @@
     smal:    {name: 'Smala LED', svg: on => `<path d="M-34 -2 L2 -9 L2 -2 L-32 3 Z" fill="${on ? '#f4fdff' : '#c8d6de'}" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>`},
     dubbel:  {name: 'Dubbla', svg: on => `<circle cx="-8" cy="0" r="6.5" fill="${on ? '#fffef0' : '#dcd8c8'}" stroke="#222" stroke-width="2.2"/><circle cx="-24" cy="0" r="6.5" fill="${on ? '#fffef0' : '#dcd8c8'}" stroke="#222" stroke-width="2.2"/>`},
     fyrkant: {name: 'Fyrkantiga', svg: on => `<rect x="-26" y="-8" width="24" height="15" rx="3" fill="${on ? '#fffef0' : '#dcd8c8'}" stroke="#222" stroke-width="2.5"/>`},
-    ogon:    {name: 'Arga ögon', svg: on => `<path d="M-34 -1 Q-16 -14 3 -9 L1 3 Q-16 1 -34 -1 Z" fill="${on ? '#fffef0' : '#dcd8c8'}" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>`}
+    ogon:    {name: 'Arga ögon', svg: on => `<path d="M-34 -1 Q-16 -14 3 -9 L1 3 Q-16 1 -34 -1 Z" fill="${on ? '#fffef0' : '#dcd8c8'}" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>`},
+    matris:  {name: 'Matris-LED', svg: () => ''},
+    pop:     {name: 'Pop-up', sub: 'Fälls upp när de tänds', svg: () => ''},
+    retro:   {name: 'Retro med krom', svg: () => ''},
+    kvadrat: {name: 'Dubbla fyrkantiga', svg: () => ''},
+    offroad: {name: 'Med extraljus', svg: () => ''},
+    stav:    {name: 'LED-stav', svg: () => ''},
+    ingen:   {name: 'Inga', sub: 'Som på en riktig formelbil', svg: () => ''}
   };
   const TAILS = {
     rund:    {name: 'Runda', svg: on => `<circle cx="9" cy="0" r="8" fill="${on ? '#ff4d3f' : '#9c2f27'}" stroke="#222" stroke-width="2.5"/>`},
     list:    {name: 'LED-list', svg: on => `<rect x="-2" y="-3" width="38" height="7" rx="3" fill="${on ? '#ff3a2e' : '#9c2f27'}" stroke="#222" stroke-width="2"/>`},
     fyrkant: {name: 'Fyrkantiga', svg: on => `<rect x="-1" y="-10" width="16" height="20" rx="2" fill="${on ? '#ff4d3f' : '#9c2f27'}" stroke="#222" stroke-width="2.5"/><rect x="2" y="2" width="10" height="5" fill="${on ? '#ffb04a' : '#a8682a'}"/>`},
     trekant: {name: 'Trekantiga', svg: on => `<path d="M-1 -11 L24 0 L-1 11 Z" fill="${on ? '#ff4d3f' : '#9c2f27'}" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>`},
+    stav:    {name: 'Genomgående LED', svg: () => ''},
+    cirklar: {name: 'Fyra runda', svg: () => ''},
+    stack:   {name: 'Lodräta', svg: () => ''},
+    torn:    {name: 'Busslampor', sub: 'Rött, orange och vitt', svg: () => ''},
+    regn:    {name: 'Regnljus', sub: 'Ett starkt rött LED-ljus', svg: () => ''},
     dubbel:  {name: 'Dubbla', svg: on => `<circle cx="7" cy="0" r="6" fill="${on ? '#ff4d3f' : '#9c2f27'}" stroke="#222" stroke-width="2.2"/><circle cx="21" cy="0" r="6" fill="${on ? '#ff4d3f' : '#9c2f27'}" stroke="#222" stroke-width="2.2"/>`}
   };
   const spokes = (r, n, c, w) => Array.from({length: n}, (_, i) => { const a = i / n * Math.PI * 2; return `<line x1="0" y1="0" x2="${(Math.cos(a) * r).toFixed(1)}" y2="${(Math.sin(a) * r).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; }).join('');
@@ -511,8 +551,30 @@
   const KMH = 0.32, CAR_SCALE = 0.4, REV = 94;
   const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   // Vägens höjd: platt vid start, sedan lugna kullar. Lutningen är högst cirka 15 grader.
-  const groundY = x => 300 + smooth(x / 900) * (26 * Math.sin(x / 380) + 14 * Math.sin(x / 150 + 1.3) + 8 * Math.sin(x / 77 + 0.4));
+  const baseGround = x => 300 + smooth(x / 900) * (26 * Math.sin(x / 380) + 14 * Math.sin(x / 150 + 1.3) + 8 * Math.sin(x / 77 + 0.4));
   const hash = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  // Saker längs vägen, på samma ställen varje gång: stjärnor att samla, ramper att hoppa (med en stjärna högt
+  // upp efter rampen), vattenpölar, lerpölar som gör bilen smutsig och djupa vattenpölar (som bara SUV:n med
+  // snorkel kör rakt igenom). Första saken ligger en bit fram så att man hinner komma igång.
+  const ITEM_X0 = 900, ITEM_SP = 560;
+  const ITEM_KINDS = ['star', 'mud', 'ramp', 'star', 'water', 'star', 'deep', 'mud', 'ramp', 'star', 'water', 'ramp'];
+  const itemCache = new Map();
+  function itemAt(k){
+    if(k < 0) return null;
+    let it = itemCache.get(k); if(it) return it;
+    it = {k, kind: ITEM_KINDS[k % ITEM_KINDS.length], x: ITEM_X0 + k * ITEM_SP + Math.round((hash(k + 40) - 0.5) * 120)};
+    itemCache.set(k, it); return it;
+  }
+  // Rampen: upp på 60, plant i 20 och ned på 90. Den är en del av vägen, så bilen kör uppför och nedför den.
+  const RAMP_H = 30;
+  function rampH(x){
+    const k0 = Math.floor((x - ITEM_X0) / ITEM_SP);
+    for(let k = k0 - 1; k <= k0 + 1; k++){ const it = itemAt(k); if(!it || it.kind !== 'ramp') continue;
+      const u = x - it.x; if(u < 0 || u > 170) continue;
+      return u < 60 ? RAMP_H * u / 60 : u < 80 ? RAMP_H : RAMP_H * (1 - (u - 80) / 90); }
+    return 0;
+  }
+  const groundY = x => baseGround(x) - rampH(x);
   // Hjulens mitt och markkontakt i bilens egna mått, samma räkning som i carSvg.
   function wheelGeo(type, c){
     const T = TYPES[type], grow = WHEELS[c.wheels].grow || 0, ws = 1 + (c.wsize || 0) * WSIZE.step;
@@ -530,9 +592,10 @@
       <rect width="800" height="400" fill="url(#wsky)"/>
       <g class="w-sky"></g><path class="w-far"/><g class="w-mid"></g><g class="w-posts"></g>
       <path class="w-ground"/><path class="w-road" fill="none" stroke-width="24"/><path class="w-line" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="18 22"/>
+      <g class="w-items"></g>
       <rect class="w-dark" width="800" height="400" fill="#0a1236" opacity="0"/>
-      <g class="w-glow"></g><g class="w-beam"></g>
-      <g class="w-car"></g>
+      <g class="w-glow"></g><g class="w-stars"></g><g class="w-beam"></g>
+      <g class="w-car"></g><g class="w-fx"></g>
     </svg>`;
   }
 
@@ -603,7 +666,21 @@
   // Framlampor i ny stil (relativt T.head, lampans främre spets). Samma mörka lamphus för alla, med olika
   // innehåll. on = tänd. Blinkersen (bg-ind) sitter under lampan.
   const HQ_HOUSING = 'M-36 -13 Q-12 -12 2 -2 Q8 4 4 8 Q-16 5 -32 -5 Q-38 -9 -36 -13 Z';
+  // Lampor per biltyp: vissa finns på flera bilar, andra bara på en (pop-up på sportbilen, busslampor på
+  // bussen, regnljus på formelbilen …). Första i listan är standard.
+  const LAMPS = {
+    sport:   {head: ['smal', 'ogon', 'matris', 'pop', 'dubbel', 'rund'], tail: ['list', 'stav', 'cirklar', 'trekant', 'rund']},
+    suv:     {head: ['fyrkant', 'matris', 'smal', 'offroad', 'rund'], tail: ['fyrkant', 'stack', 'stav', 'list']},
+    lastbil: {head: ['rund', 'fyrkant', 'retro', 'offroad', 'kvadrat'], tail: ['fyrkant', 'stack', 'rund', 'dubbel']},
+    buss:    {head: ['fyrkant', 'kvadrat', 'retro', 'rund', 'smal'], tail: ['fyrkant', 'torn', 'rund', 'dubbel']},
+    formel:  {head: ['smal', 'stav', 'ingen'], tail: ['list', 'regn', 'trekant']}
+  };
   function hqHead(kind, on, xd, id, housing){
+    if(kind === 'ingen') return '';
+    // Pop-up: lampan ligger dold i huven och fälls upp när den tänds.
+    if(kind === 'pop') return on
+      ? `<g transform="translate(-14 -10)"><path d="M-14 0 L-12 -11 L12 -11 L14 0 Z" fill="#0d1014" stroke="${xd}" stroke-width="1.2"/><rect x="-11" y="-9.5" width="22" height="8" rx="2" fill="#fffbe8" stroke="#6b7580" stroke-width=".8"/><circle cx="-4" cy="-5.5" r="2.4" fill="#fff"/><circle cx="5" cy="-5.5" r="2.4" fill="#fff"/></g>`
+      : `<path d="M-30 -10 L0 -6" stroke="${xd}" stroke-width="1.4" opacity=".8"/><path d="M-28 -8 L-2 -4.5" stroke="#000" stroke-width=".8" opacity=".35"/>`;
     housing = housing || HQ_HOUSING;
     const lens = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${on ? '#fffbe8' : '#cfd6de'}" stroke="#6b7580" stroke-width=".8"/><circle cx="${x - r * 0.25}" cy="${y - r * 0.25}" r="${r * 0.35}" fill="#fff"/>`;
     const led = d => `<path d="${d}" stroke="${on ? '#f4feff' : '#b9c6cf'}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
@@ -612,7 +689,12 @@
       rund: lens(-12, -2, 5.5) + `<circle cx="-12" cy="-2" r="7" fill="none" stroke="#9aa3ad" stroke-width="1.2"/>` + led('M-30 -10 Q-26 -9 -21 -7'),
       dubbel: lens(-22, -6, 3.6) + lens(-8, 0, 3.6),
       fyrkant: `<rect x="-26" y="-9" width="20" height="9" rx="2" fill="none" stroke="${on ? '#f4feff' : '#b9c6cf'}" stroke-width="1.8" transform="rotate(14 -16 -4)"/>` + lens(-16, -4, 2.8),
-      ogon: `<path d="M-34 -11 L2 -2 L-1 2 L-30 -5 Z" fill="${on ? '#f4feff' : '#b9c6cf'}"/>` + lens(-8, 2, 2.6)
+      ogon: `<path d="M-34 -11 L2 -2 L-1 2 L-30 -5 Z" fill="${on ? '#f4feff' : '#b9c6cf'}"/>` + lens(-8, 2, 2.6),
+      matris: [-28, -22, -16, -10, -4].map((x, i) => `<rect x="${x}" y="${-8 + i * 1.6}" width="4.2" height="4.2" rx="1" fill="${on ? '#f4feff' : '#b9c6cf'}" stroke="#6b7580" stroke-width=".5"/>`).join('') + led('M-30 -11 Q-12 -9 2 -2'),
+      retro: `<circle cx="-12" cy="-1" r="6.5" fill="#e9ecef" stroke="#7d848d" stroke-width="1.2"/>` + lens(-12, -1, 4.6),
+      kvadrat: `<rect x="-27" y="-5" width="10" height="9" rx="1.5" fill="${on ? '#fffbe8' : '#cfd6de'}" stroke="#6b7580" stroke-width=".8"/><rect x="-14" y="-5" width="10" height="9" rx="1.5" fill="${on ? '#fffbe8' : '#cfd6de'}" stroke="#6b7580" stroke-width=".8"/><path d="M-25 -3 L-21 -3 M-12 -3 L-8 -3" stroke="#fff" stroke-width="1.2"/>`,
+      offroad: lens(-18, -1, 4.6) + `<circle cx="-5" cy="1" r="3.2" fill="${on ? '#fff3b0' : '#d6cfa8'}" stroke="#6b7580" stroke-width=".8"/><circle cx="-27" cy="1" r="3.2" fill="${on ? '#fff3b0' : '#d6cfa8'}" stroke="#6b7580" stroke-width=".8"/>`,
+      stav: led('M-20 -1.5 L1 1')
     }[kind] || '';
     return `<path d="${housing}" fill="#0d1014" stroke="${xd}" stroke-width="1.2"/><g clip-path="url(#${id}hh)">${inner}</g>
       <path d="M-30 -8 Q-12 -6 0 2" stroke="#3b4048" stroke-width=".8" fill="none"/>`;
@@ -625,7 +707,12 @@
       rund: `<circle cx="9" cy="1" r="5.5" fill="${red}" stroke="${edge}" stroke-width="1"/><circle cx="9" cy="1" r="2.6" fill="${lite}" opacity=".8"/>`,
       fyrkant: `<rect x="0" y="-4" width="16" height="10" rx="1.5" fill="${red}" stroke="${edge}" stroke-width="1"/><rect x="2" y="2" width="12" height="2.4" fill="${on ? '#ffb04a' : '#a8682a'}"/>`,
       trekant: `<path d="M0 -5 L24 0 L0 6 Z" fill="${red}" stroke="${edge}" stroke-width="1" stroke-linejoin="round"/><path d="M2 -1 L14 0.5" stroke="${lite}" stroke-width="1"/>`,
-      dubbel: `<circle cx="5" cy="1" r="3.8" fill="${red}" stroke="${edge}" stroke-width="1"/><circle cx="15" cy="0" r="3.8" fill="${red}" stroke="${edge}" stroke-width="1"/>`
+      dubbel: `<circle cx="5" cy="1" r="3.8" fill="${red}" stroke="${edge}" stroke-width="1"/><circle cx="15" cy="0" r="3.8" fill="${red}" stroke="${edge}" stroke-width="1"/>`,
+      stav: `<rect x="0" y="-1" width="36" height="3.4" rx="1.7" fill="${red}" stroke="${edge}" stroke-width=".8"/><path d="M2 0.6 L34 0.6" stroke="${lite}" stroke-width=".8"/>`,
+      cirklar: [[4, -2.5], [12, -2.5], [4, 4.5], [12, 4.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${red}" stroke="${edge}" stroke-width=".9"/><circle cx="${x - 0.8}" cy="${y - 0.8}" r="1" fill="${lite}"/>`).join(''),
+      stack: `<rect x="0" y="-4" width="30" height="10" rx="2" fill="#2a0c0a" stroke="${edge}" stroke-width="1"/><rect x="1.5" y="-2.5" width="12" height="7" rx="1" fill="${red}"/><rect x="15" y="-2.5" width="6" height="7" rx="1" fill="${on ? '#ffb04a' : '#a8682a'}"/><rect x="22.5" y="-2.5" width="6" height="7" rx="1" fill="${red}"/>`,
+      torn: `<rect x="0" y="-5" width="36" height="12" rx="2" fill="#1b1d21" stroke="#000" stroke-width="1"/><circle cx="6.5" cy="1" r="4" fill="${red}"/><circle cx="18" cy="1" r="4" fill="${on ? '#ffb04a' : '#a8682a'}"/><circle cx="29.5" cy="1" r="4" fill="${on ? '#ffffff' : '#c9ced4'}"/>`,
+      regn: `<rect x="0" y="-3" width="9" height="8" rx="1.5" fill="${on ? '#ff2a1a' : '#6a1e1a'}" stroke="${edge}" stroke-width="1"/>${[[2.2, -1], [5, -1], [7.6, -1], [2.2, 2], [5, 2], [7.6, 2]].map(([x, y]) => `<circle cx="${x}" cy="${y + 0.5}" r=".9" fill="${on ? '#ffd0c8' : '#a8483e'}"/>`).join('')}`
     }[kind] || '';
   }
   // Avgasrör i polerat stål, ett eller flera beroende på motorn.
@@ -642,6 +729,248 @@
   }
 
   // Hela bilen i ny stil. Samma gränssnitt som carSvg: state = {lights, fogF, fogR, neon}, view = viewBox.
+  // ---------- Egna delar per biltyp ----------
+  // Varje biltyp har en egen flik med delar som bara finns på just den bilen. Valen sparas i bilen som sp_…
+  // Krokar som hqCarSvg anropar:
+  //   behind: ritas före karossen (last på flaket, släpvagn, takbox …), inside: i rutorna (passagerare),
+  //   paint: på lacken (klipps mot karossen), over: ovanpå karossen, clip: tar bort en del av karossen (cabriolet),
+  //   roofDy: flyttar takdelen (dubbeldäckare), view: vidare bild när bilen blir längre (släp, ledbuss),
+  //   wheels: extra hjul som snurrar (släpvagn, ledbuss).
+  let CURC = null;
+  const SWATCH = [['Röd', '#e8473c'], ['Gul', '#f5c02e'], ['Grön', '#43b55a'], ['Blå', '#2f6fd6'], ['Lila', '#9a5bd6'], ['Vit', '#f4f6f8'], ['Svart', '#22252b'], ['Rosa', '#ff7ab0']];
+  const PASS_ANIMALS = (x, y, i) => {
+    const k = i % 6, f = ['#e8a45c', '#8a5a2b', '#f4f1ec', '#7bd05a', '#ffb6c1', '#a8a8b8'][k];
+    const ears = [
+      `<path d="M${x - 9} ${y - 4} L${x - 7} ${y - 15} L${x - 1} ${y - 8} Z M${x + 9} ${y - 4} L${x + 7} ${y - 15} L${x + 1} ${y - 8} Z" fill="${f}"/>`,                       // katt
+      `<circle cx="${x - 8}" cy="${y - 8}" r="4.5" fill="${f}"/><circle cx="${x + 8}" cy="${y - 8}" r="4.5" fill="${f}"/>`,                                                    // björn
+      `<ellipse cx="${x - 4}" cy="${y - 15}" rx="3" ry="9" fill="${f}"/><ellipse cx="${x + 4}" cy="${y - 15}" rx="3" ry="9" fill="${f}"/>`,                                   // kanin
+      `<circle cx="${x - 5}" cy="${y - 9}" r="4" fill="${f}"/><circle cx="${x + 5}" cy="${y - 9}" r="4" fill="${f}"/>`,                                                       // groda
+      `<path d="M${x - 9} ${y - 5} L${x - 10} ${y - 12} L${x - 3} ${y - 8} Z M${x + 9} ${y - 5} L${x + 10} ${y - 12} L${x + 3} ${y - 8} Z" fill="${f}"/>`,                 // gris
+      `<ellipse cx="${x - 9}" cy="${y - 2}" rx="3" ry="6" fill="#6e6e80"/><ellipse cx="${x + 9}" cy="${y - 2}" rx="3" ry="6" fill="#6e6e80"/>`][k];                           // hund
+    const nose = k === 4 ? `<ellipse cx="${x}" cy="${y + 2}" rx="3.5" ry="2.5" fill="#f08aa0"/>` : `<circle cx="${x}" cy="${y + 1.5}" r="1.6" fill="#3a2418"/>`;
+    return `${ears}<circle cx="${x}" cy="${y}" r="9" fill="${f}"/>${k === 3 ? `<circle cx="${x - 5}" cy="${y - 9}" r="2" fill="#fff"/><circle cx="${x + 5}" cy="${y - 9}" r="2" fill="#fff"/><circle cx="${x - 5}" cy="${y - 9}" r="1" fill="#000"/><circle cx="${x + 5}" cy="${y - 9}" r="1" fill="#000"/>`
+      : `<circle cx="${x - 3.2}" cy="${y - 1.5}" r="1.3" fill="#1d1d24"/><circle cx="${x + 3.2}" cy="${y - 1.5}" r="1.3" fill="#1d1d24"/>`}${nose}<path d="M${x - 3} ${y + 4} Q${x} ${y + 6.5} ${x + 3} ${y + 4}" stroke="#3a2418" stroke-width="1" fill="none"/>`;
+  };
+  const PASS_PEOPLE = (x, y, i) => {
+    const skin = ['#f3d2b3', '#c68e64', '#8d5a3b', '#f6dcc4', '#e0ac7e', '#a86f48'][i % 6], hair = ['#3a2418', '#f2c04a', '#c8642a', '#222', '#8a5a2b', '#d9d9d9'][(i * 5) % 6];
+    const style = i % 3;
+    return `${style === 1 ? `<ellipse cx="${x}" cy="${y + 2}" rx="11" ry="12" fill="${hair}"/>` : ''}<circle cx="${x}" cy="${y}" r="8.5" fill="${skin}"/>
+      <path d="M${x - 9} ${y - 1} Q${x - 9} ${y - 11} ${x} ${y - 11} Q${x + 9} ${y - 11} ${x + 9} ${y - 1} Q${x + 3} ${y - 7} ${x - 9} ${y - 1} Z" fill="${hair}"/>
+      ${style === 2 ? `<path d="M${x - 10} ${y - 6} Q${x} ${y - 16} ${x + 10} ${y - 6} Z" fill="#e8473c"/><rect x="${x - 2}" y="${y - 15}" width="4" height="4" rx="2" fill="#fff"/>` : ''}
+      <circle cx="${x - 3}" cy="${y}" r="1.2" fill="#1d1d24"/><circle cx="${x + 3}" cy="${y}" r="1.2" fill="#1d1d24"/><path d="M${x - 3} ${y + 3.5} Q${x} ${y + 6} ${x + 3} ${y + 3.5}" stroke="#7a2a2a" stroke-width="1" fill="none"/>
+      <path d="M${x - 10} ${y + 16} Q${x} ${y + 8} ${x + 10} ${y + 16} Z" fill="${['#2f6fd6', '#e8473c', '#43b55a', '#f5c02e', '#9a5bd6', '#2bb3b1'][(i * 3) % 6]}"/>`;
+  };
+  // Ett hjul utanför bilen (släpvagn, ledbuss). Delarna har samma klasser som bilens hjul, så de snurrar i körläget.
+  const extraWheel = (x, y, R, kind, id) => { const p = hqWheel(kind, R, id), t = `translate(${x} ${y})`;
+    return `<ellipse cx="${x}" cy="${y + R}" rx="${R * 1.2}" ry="5" fill="#000" opacity=".4"/><g class="bg-wh" data-t="${t}" transform="${t}">${p.back}</g><g transform="${t}">${p.cal}</g><g class="bg-wh" data-t="${t}" transform="${t}">${p.front}</g><g transform="${t}">${p.glare}</g>`; };
+
+  const SPECIAL = {
+    sport: {name: 'Racing', icon: '🏎️',
+      defaults: {sp_tak: 'fast', sp_dorr: 'vanlig', sp_kjol: 'kol'},
+      groups: [
+        {key: 'sp_tak', label: 'Tak', view: '170 80 220 110', opts: {fast: 'Fast tak', glas: 'Glastak', cab: 'Cabriolet'}},
+        {key: 'sp_dorr', label: 'Dörrar', view: '170 30 250 210', opts: {vanlig: 'Vanliga', sax: 'Saxdörrar'}},
+        {key: 'sp_kjol', label: 'Sidokjolar', view: '30 150 470 100', opts: {kol: 'Kolfiber', farg: 'I bilens färg', race: 'Racing'}}],
+      // Cabriolet: taket och rutorna ovanför dörrkanten tas bort.
+      clip: c => c.sp_tak === 'cab' ? 'M-400 -100 H900 V400 H-400 Z M186 80 L362 80 L362 152 L186 152 Z' : null,
+      roofDy: c => c.sp_tak === 'cab' ? [-30, 14] : null,
+      over: (c, P, col, id, s) => {
+        let o = '';
+        if(c.sp_kjol === 'farg'){ const g = pg(col, 205, 236);
+          o += `${g.defs}<g fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1"><path d="M188 219 L343 219 L343 229 L188 230 Z"/><path d="M50 211 L104 212 L104 231 L50 231 Z"/><path d="M425 211 L476 205 L476 223 L425 223 Z"/></g>
+            <path d="M190 220.5 L341 220.5" stroke="#fff" stroke-width="1" opacity=".55"/>`; }
+        if(c.sp_kjol === 'race') o += `<g fill="url(#${id}cf)" stroke="#000" stroke-width="1" stroke-linejoin="round"><path d="M184 219 L346 219 L348 236 L182 237 Z"/><path d="M44 212 L104 212 L104 236 L40 240 Z"/><path d="M424 214 L486 208 L490 222 L424 229 Z"/></g>
+            <g stroke="#4a4e55" stroke-width="1.4">${[52, 64, 76, 88].map(x => `<path d="M${x} 214 L${x - 3} 240"/>`).join('')}<path d="M186 228 L346 227"/><path d="M428 223 L488 217"/></g>`;
+        if(c.sp_tak === 'glas') o += `<path d="M232 125 Q262 116 296 119 Q304 120 308 124 Q270 121 236 130 Z" fill="#141a22" stroke="#0b0d10" stroke-width="1"/><path d="M246 123 Q268 119 290 120" stroke="#9fc4ff" stroke-width="1.4" fill="none" opacity=".7"/>`;
+        // Saxdörrar: när bilen står i verkstan är dörren uppfälld kring det främre gångjärnet.
+        const open = c.sp_dorr === 'sax' && s.open;
+        if(c.sp_tak === 'cab' || open){
+          // Kupén: säten och föraren syns.
+          o += `<path d="M236 152 Q238 132 250 130 L262 130 Q268 132 268 152 Z" fill="#26292f"/><path d="M240 150 Q242 136 250 134" stroke="#4a4e55" stroke-width="2" fill="none"/>
+            <circle cx="282" cy="${open && c.sp_tak !== 'cab' ? 140 : 134}" r="9" fill="#f3d2b3"/><path d="M273 ${open && c.sp_tak !== 'cab' ? 138 : 132} Q274 ${open && c.sp_tak !== 'cab' ? 128 : 122} 284 ${open && c.sp_tak !== 'cab' ? 128 : 122} Q292 ${open && c.sp_tak !== 'cab' ? 129 : 123} 291 ${open && c.sp_tak !== 'cab' ? 137 : 131} Z" fill="#3a2418"/>
+            <rect x="282" y="${open && c.sp_tak !== 'cab' ? 136 : 130}" width="10" height="4" rx="2" fill="#111"/>`;
+        }
+        if(c.sp_tak === 'cab'){
+          o += `<path d="M196 152 Q270 148 346 155" stroke="${P.xd}" stroke-width="1.6" fill="none"/>
+            <path d="M344 155 L318 130 L323 129 L350 154 Z" fill="#cfe8ff" opacity=".55" stroke="#0b0d10" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M226 152 Q228 126 244 124 L250 124" stroke="#1b1d21" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+        }
+        if(open){
+          o += `<path d="M234 156 L340 158 Q344 186 340 214 L232 214 Q226 186 234 156 Z" fill="#14161a"/><path d="M250 214 L250 176 L270 176 L270 214" fill="#26292f"/>
+            <g transform="rotate(72 342 158)"><path d="M232 156 Q232 136 240 128 L306 130 Q318 134 340 156 Q344 186 340 214 L232 214 Q226 186 232 156 Z" fill="url(#${id}p)" stroke="${P.xd}" stroke-width="1.4"/>
+            <path d="M240 134 L304 133 Q314 137 334 154 L240 154 Z" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="2"/><path d="M262 154 L292 133" stroke="#fff" stroke-width="3" opacity=".15"/>
+            <rect x="278" y="177" width="16" height="3.2" rx="1.6" fill="${P.dd}"/></g>`;
+        }
+        return o;
+      }},
+    suv: {name: 'Äventyr', icon: '🏕️',
+      defaults: {sp_last: 'ingen', sp_bak: 'ingen', sp_front: 'ingen', sp_snorkel: 'nej'},
+      groups: [
+        {key: 'sp_last', label: 'På taket', view: '60 10 300 120', opts: {ingen: 'Inget', box: 'Takbox', cyklar: 'Cyklar'}},
+        {key: 'sp_bak', label: 'Bak', view: '20 110 140 120', opts: {ingen: 'Inget', hjul: 'Reservhjul', skydd: 'Med skydd'}},
+        {key: 'sp_front', label: 'Fram', view: '380 110 130 120', opts: {ingen: 'Inget', bullbar: 'Bullbar', vinsch: 'Vinsch'}},
+        {key: 'sp_snorkel', label: 'Snorkel', sub: 'Klarar djupa vattenpölar', view: '300 60 200 140', opts: {nej: 'Ingen', ja: 'Snorkel'}}],
+      behind: (c, P, col, id) => {
+        let o = '';
+        if(c.sp_bak === 'hjul' || c.sp_bak === 'skydd'){
+          o += `<rect x="40" y="136" width="20" height="66" rx="8" fill="#1a1c20" stroke="#000" stroke-width="1"/><g stroke="#33363c" stroke-width="2">${[146, 156, 166, 176, 186, 196].map(y => `<path d="M41 ${y} L59 ${y}"/>`).join('')}</g>`;
+          if(c.sp_bak === 'skydd'){ const g = pg(col, 136, 202); o += `${g.defs}<rect x="37" y="140" width="22" height="58" rx="7" fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1.2"/><rect x="40" y="144" width="3" height="50" rx="1.5" fill="#fff" opacity=".5"/>`; }
+          else o += `<rect x="38" y="150" width="8" height="38" rx="3" fill="#c9ced4" stroke="#6b7580" stroke-width="1"/>`;
+        }
+        return o;
+      },
+      over: (c, P, col, id) => {
+        let o = '';
+        if(c.sp_last === 'box') o += `<defs><linearGradient id="${id}tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a616b"/><stop offset=".4" stop-color="#25292f"/><stop offset="1" stop-color="#0e1013"/></linearGradient></defs>
+            <path d="M112 72 Q112 54 140 52 L250 50 Q280 52 284 72 Z" fill="url(#${id}tb)" stroke="#000" stroke-width="1.2"/><path d="M130 58 Q190 52 266 55" stroke="#fff" stroke-width="2" opacity=".35" fill="none"/>
+            <rect x="120" y="70" width="10" height="5" fill="#111"/><rect x="262" y="70" width="10" height="5" fill="#111"/>`;
+        if(c.sp_last === 'cyklar'){
+          const bike = (x, col2) => `<g stroke="#1b1d21" stroke-width="2.2" fill="none"><circle cx="${x}" cy="58" r="13"/><circle cx="${x + 46}" cy="58" r="13"/></g>
+            <g stroke="${col2}" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${x} 58 L${x + 16} 40 L${x + 36} 40 L${x + 46} 58 M${x + 16} 40 L${x + 22} 58 L${x + 36} 40 M${x + 22} 58 L${x} 58"/></g>
+            <path d="M${x + 14} 36 L${x + 20} 36 M${x + 36} 40 L${x + 38} 32 L${x + 44} 31" stroke="#1b1d21" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <path d="M${x - 6} 72 L${x + 52} 72" stroke="#1b1d21" stroke-width="3"/>`;
+          o += bike(118, '#f28a2e') + bike(206, '#2bb3b1');
+        }
+        if(c.sp_front === 'bullbar' || c.sp_front === 'vinsch'){
+          o += `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M470 148 L486 152 L488 206 L470 210" stroke="#14161a" stroke-width="6"/><path d="M486 160 L470 160 M487 184 L470 186" stroke="#14161a" stroke-width="4.5"/>
+            <path d="M471 147 L485 151 L487 205" stroke="#6b7580" stroke-width="1.4"/></g>`;
+          if(c.sp_front === 'vinsch') o += `<rect x="472" y="192" width="18" height="12" rx="3" fill="#2a2d33" stroke="#000" stroke-width="1"/><circle cx="481" cy="198" r="4" fill="#c9ced4" stroke="#555" stroke-width="1"/>
+            <path d="M490 198 L496 198 L496 206" stroke="#c9ced4" stroke-width="1.6" fill="none"/><path d="M493 206 Q496 212 499 206" stroke="#e8473c" stroke-width="2" fill="none"/>`;
+        }
+        if(c.sp_snorkel === 'ja') o += `<path d="M380 134 L380 124 Q380 118 372 112 L336 84 L336 70" stroke="#14161a" stroke-width="8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M378 128 L378 124 Q378 119 371 114 L335 86" stroke="#4a4e55" stroke-width="1.6" fill="none"/><path d="M330 64 L348 64 Q352 66 350 72 L330 72 Z" fill="#14161a"/><path d="M342 66 L350 67" stroke="#4a4e55" stroke-width="1.4"/>`;
+        return o;
+      }},
+    lastbil: {name: 'Flaket', icon: '🪵',
+      defaults: {sp_flak: 'ingen', sp_kapa: 'ingen', sp_slap: 'ingen'},
+      groups: [
+        {key: 'sp_flak', label: 'På flaket', view: '10 60 250 120', opts: {ingen: 'Tomt', timmer: 'Timmer', hund: 'Hund', surf: 'Surfbräda', cross: 'Motocross', gran: 'Julgran'}},
+        {key: 'sp_kapa', label: 'Kåpa', view: '10 60 270 120', opts: {ingen: 'Ingen', kapa: 'Flakkåpa', bage: 'Störtbåge'}},
+        {key: 'sp_slap', label: 'Släpvagn', view: '-250 40 330 220', opts: {ingen: 'Inget', bat: 'Båt', hast: 'Häst'}}],
+      view: c => c.sp_slap && c.sp_slap !== 'ingen' ? '-250 -30 750 290' : null,
+      behind: (c, P, col, id) => {
+        let o = '';
+        const L = c.sp_flak;
+        if(L === 'timmer'){ const log = (x0, x1, y) => `<rect x="${x0}" y="${y - 8}" width="${x1 - x0}" height="16" rx="8" fill="url(#${id}lg)" stroke="#4a2c14" stroke-width="1"/><ellipse cx="${x0 + 6}" cy="${y}" rx="6" ry="8" fill="#e8c48e" stroke="#4a2c14" stroke-width="1"/><ellipse cx="${x0 + 6}" cy="${y}" rx="3" ry="4" fill="none" stroke="#c49a62" stroke-width="1"/>`;
+          o += `<defs><linearGradient id="${id}lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b07a44"/><stop offset=".5" stop-color="#8a5a2b"/><stop offset="1" stop-color="#5a381c"/></linearGradient></defs>${log(30, 234, 132)}${log(36, 230, 117)}${log(60, 224, 102)}`; }
+        if(L === 'hund') o += `<g><ellipse cx="150" cy="128" rx="24" ry="14" fill="#c8864a"/><circle cx="168" cy="106" r="15" fill="#d9975a"/><ellipse cx="180" cy="111" rx="8" ry="6" fill="#e8b48a"/>
+            <ellipse cx="156" cy="104" rx="6" ry="12" fill="#8a5a2b" transform="rotate(20 156 104)"/><circle cx="168" cy="102" r="2.2" fill="#1d1d24"/><circle cx="175" cy="101" r="2.2" fill="#1d1d24"/><circle cx="186" cy="109" r="3" fill="#1d1d24"/>
+            <path d="M180 116 Q184 124 179 126 Q175 124 177 116 Z" fill="#f07a8a"/><path d="M120 124 Q110 110 118 102" stroke="#c8864a" stroke-width="6" fill="none" stroke-linecap="round"/></g>`;
+        if(L === 'surf') o += `<path d="M14 132 Q30 120 120 114 Q200 108 232 110 Q236 114 232 118 Q200 120 120 126 Q40 134 14 132 Z" fill="#2bb3b1" stroke="#0f5e5d" stroke-width="1.4"/>
+            <path d="M40 128 Q120 118 228 113" stroke="#fff" stroke-width="3" fill="none"/><path d="M60 126 Q130 118 210 114" stroke="#f5c02e" stroke-width="2" fill="none"/><path d="M26 134 L20 144 L34 132 Z" fill="#0f5e5d"/>`;
+        if(L === 'cross') o += `<g stroke="#1b1d21" stroke-width="5" fill="none"><circle cx="96" cy="124" r="17"/><circle cx="186" cy="124" r="17"/></g>
+            <path d="M96 124 L124 104 L160 102 L186 124 M124 104 L134 124 L160 102" stroke="#f28a2e" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M112 100 L150 96 L162 100 L140 108 Z" fill="#f28a2e" stroke="#7a3a10" stroke-width="1"/><path d="M110 98 L132 96" stroke="#1b1d21" stroke-width="5" stroke-linecap="round"/>
+            <path d="M160 102 L170 86 L178 86" stroke="#1b1d21" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M164 98 L192 108 L194 114 L168 106 Z" fill="#fff" stroke="#999" stroke-width="1"/>`;
+        if(L === 'gran') o += `<rect x="22" y="122" width="22" height="8" rx="2" fill="#6b4226"/><path d="M42 132 L236 118 L42 104 Z M70 136 L200 122 L70 100 Z" fill="#2f7d2a" stroke="#1d5a1a" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M60 110 L200 120 M60 126 L190 118" stroke="#f5c02e" stroke-width="1.4" fill="none" opacity=".9"/>
+            <g>${[[80, 112, '#e8473c'], [120, 124, '#2f6fd6'], [150, 114, '#f5c02e'], [180, 121, '#e8473c'], [100, 120, '#f5c02e']].map(([x, y, cc]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="${cc}" stroke="#000" stroke-width=".6"/>`).join('')}</g>
+            <path d="M240 118 l3 -6 l3 6 l6 1 l-5 4 l2 6 l-6 -3 l-6 3 l2 -6 l-5 -4 Z" fill="#f5c02e" stroke="#9a6414" stroke-width=".8"/>`;
+        // Släpvagnen: dragstång från bilens drag, en axel och lasten.
+        if(c.sp_slap && c.sp_slap !== 'ingen'){
+          o += `<path d="M-14 206 L44 206" stroke="#2a2d33" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="206" r="4.5" fill="#9aa3ad" stroke="#333" stroke-width="1"/>`;
+          if(c.sp_slap === 'bat') o += `<rect x="-228" y="196" width="216" height="10" rx="3" fill="#4a525d" stroke="#222" stroke-width="1"/>
+              <path d="M-232 150 L-14 150 Q-14 168 -40 190 L-206 194 Q-232 180 -232 150 Z" fill="#f4f6f8" stroke="#6b7580" stroke-width="1.4"/><path d="M-230 162 L-24 162" stroke="#2f6fd6" stroke-width="5"/>
+              <path d="M-214 150 L-214 136 L-170 136" stroke="#9aa3ad" stroke-width="2.5" fill="none"/><path d="M-120 150 L-96 128 L-66 128 L-70 150 Z" fill="#cfe8ff" stroke="#6b7580" stroke-width="1.4"/>
+              <rect x="-248" y="148" width="18" height="26" rx="4" fill="#22252b"/><path d="M-240 174 L-240 196" stroke="#22252b" stroke-width="4"/>`;
+          if(c.sp_slap === 'hast'){ const g = pg('#f4f6f8', 100, 214);
+            o += `${g.defs}<path d="M-228 214 L-228 118 Q-228 100 -208 98 L-30 96 Q-12 98 -12 118 L-12 214 Z" fill="url(#${g.id})" stroke="#6b7580" stroke-width="1.6"/>
+              <path d="M-226 170 L-14 170" stroke="${col}" stroke-width="10"/><rect x="-120" y="112" width="92" height="40" rx="8" fill="#1e2733" stroke="#0b0d10" stroke-width="2"/>
+              <g><path d="M-60 152 Q-64 130 -50 118 Q-40 112 -34 122 L-30 136 Q-34 140 -40 138 L-46 130 Q-50 140 -48 152 Z" fill="#8a5a2b"/><path d="M-58 122 Q-54 110 -46 116" stroke="#3a2418" stroke-width="5" fill="none"/><circle cx="-42" cy="124" r="1.8" fill="#111"/><path d="M-52 118 L-50 110 L-46 117 Z" fill="#8a5a2b"/></g>
+              <rect x="-200" y="112" width="60" height="40" rx="8" fill="#1e2733" stroke="#0b0d10" stroke-width="2"/>`; }
+        }
+        return o;
+      },
+      over: (c, P, col, id) => {
+        let o = '';
+        if(c.sp_kapa === 'kapa'){ const g = pg(col, 86, 134);
+          o += `${g.defs}<path d="M44 134 L44 98 Q44 90 52 90 L226 88 Q236 88 236 96 L236 134 Z" fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1.4"/>
+            <path d="M58 98 L222 96 L222 124 L58 126 Z" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="2"/><path d="M90 124 L120 98 M150 123 L176 97" stroke="#fff" stroke-width="5" opacity=".12"/>
+            <path d="M48 93 L232 91" stroke="#fff" stroke-width="1.4" opacity=".5"/>`; }
+        if(c.sp_kapa === 'bage') o += `<path d="M200 134 L206 102 Q207 96 214 96 L236 96" stroke="#14161a" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M201 132 L207 102" stroke="#6b7580" stroke-width="1.4"/>
+            <g>${[212, 226].map(x => `<rect x="${x - 6}" y="86" width="12" height="9" rx="2" fill="#22252b"/><rect x="${x - 4.5}" y="87.5" width="9" height="6" rx="1.5" fill="#fffbe0"/>`).join('')}</g>`;
+        return o;
+      },
+      wheels: c => c.sp_slap && c.sp_slap !== 'ingen' ? [[-120, 214, 30]] : []},
+    buss: {name: 'Linjen', icon: '🚏',
+      defaults: {sp_skylt: '4', sp_pass: 'tom', sp_modell: 'vanlig'},
+      groups: [
+        {key: 'sp_skylt', label: 'Linjeskylt', view: '250 30 240 70', opts: {'1': '1 Centrum', '4': '4 Stranden', '7': '7 Zoo', '12': '12 Lekparken', '23': '23 Flygplatsen', '99': 'Specialtur'}},
+        {key: 'sp_pass', label: 'Passagerare', view: '30 50 380 90', opts: {tom: 'Inga', djur: 'Djur', folk: 'Figurer'}},
+        {key: 'sp_modell', label: 'Bussen', view: '-320 -40 820 290', opts: {vanlig: 'Vanlig', dubbel: 'Dubbeldäckare', led: 'Ledbuss'}}],
+      view: c => c.sp_modell === 'led' ? '-320 -30 820 290' : c.sp_modell === 'dubbel' ? '0 -60 500 320' : null,
+      roofDy: c => c.sp_modell === 'dubbel' ? [0, -66] : null,
+      topDy: c => c.sp_modell === 'dubbel' ? -66 : 0,
+      inside: (c, P, col, id) => {
+        if(c.sp_pass === 'tom') return '';
+        const xs = [73, 126, 178, 230, 282, 334, 382];
+        return xs.map((x, i) => (c.sp_pass === 'djur' ? PASS_ANIMALS : PASS_PEOPLE)(x, 104 + (i % 2) * 3, i + 1)).join('');
+      },
+      over: (c, P, col, id, s) => {
+        let o = '';
+        const SK = {'1': 'Centrum', '4': 'Stranden', '7': 'Zoo', '12': 'Lekparken', '23': 'Flygplatsen', '99': 'Specialtur'}, nr = c.sp_skylt || '4';
+        const led = (x, y, w, txt, size) => `<rect x="${x}" y="${y}" width="${w}" height="12" rx="2" fill="#111" stroke="#000" stroke-width="1"/><text x="${x + w / 2}" y="${y + 9.2}" text-anchor="middle" font-size="${size || 9}" font-weight="800" fill="#ffae1a" font-family="ui-monospace,Menlo,monospace" letter-spacing=".5">${txt}</text>`;
+        if(c.sp_modell === 'dubbel'){ const g = pg(col, -8, 62), xs = [42, 94, 146, 198, 250, 302, 354, 402];
+          o += `${g.defs}<path d="M30 62 L30 4 Q30 -8 46 -8 L436 -8 Q454 -8 458 6 L462 62 Z" fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1.6"/>
+            ${xs.map(x => `<rect x="${x}" y="4" width="46" height="40" rx="4" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="2.4"/><path d="M${x + 10} 44 L${x + 30} 4" stroke="#fff" stroke-width="5" opacity=".1"/>`).join('')}
+            ${c.sp_pass !== 'tom' ? xs.slice(1, 7).map((x, i) => (c.sp_pass === 'djur' ? PASS_ANIMALS : PASS_PEOPLE)(x + 23, 32, i + 4)).join('') : ''}
+            <path d="M32 -2 Q240 -6 452 -2" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/><path d="M30 56 L462 56" stroke="${P.xd}" stroke-width="1.2"/>`; }
+        if(c.sp_modell === 'led'){ const g = pg(col, 58, 228), xs = [-298, -246, -194, -142, -90, -38];
+          o += `${g.defs}<path d="M-316 228 L-320 220 L-320 72 Q-320 58 -304 58 L20 58 L20 228 Z" fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1.6"/>
+            ${xs.map(x => `<rect x="${x}" y="72" width="46" height="46" rx="4" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="2.4"/><path d="M${x + 10} 118 L${x + 32} 72" stroke="#fff" stroke-width="5" opacity=".1"/>`).join('')}
+            ${c.sp_pass !== 'tom' ? xs.map((x, i) => (c.sp_pass === 'djur' ? PASS_ANIMALS : PASS_PEOPLE)(x + 23, 104, i + 2)).join('') : ''}
+            <rect x="-318" y="121" width="338" height="5" fill="#fff" opacity=".9"/><rect x="-318" y="212" width="338" height="16" fill="#1b1d21"/>
+            <path d="M-316 150 L20 150" stroke="${P.xd}" stroke-width="1" opacity=".5"/><path d="M-318 66 L18 66" stroke="#fff" stroke-width="2" opacity=".45"/>
+            <rect x="16" y="62" width="22" height="160" rx="4" fill="#2a2d33"/><g stroke="#4a4e55" stroke-width="2">${[20, 25, 30, 35].map(x => `<path d="M${x} 64 L${x} 220"/>`).join('')}</g>
+            <rect x="-320" y="186" width="10" height="20" rx="2" fill="#7d1a14" stroke="#3a0d0a" stroke-width="1"/><rect x="-320" y="188" width="10" height="8" rx="2" fill="${s.on ? '#ff3a28' : '#a12a20'}"/>`; }
+        // Linjeskylten: på sidan ovanför de främre rutorna och längst fram med bara numret. Lyser orange.
+        o += led(262, c.sp_modell === 'dubbel' ? -22 : 60, 134, nr + ' ' + SK[nr]) + led(438, c.sp_modell === 'dubbel' ? -22 : 60, 22, nr, 10);
+        return o;
+      },
+      wheels: c => c.sp_modell === 'led' ? [[-200, 208, 36]] : []},
+    formel: {name: 'Stallet', icon: '🏁',
+      defaults: {sp_monster: 'ingen', sp_farg2: '#f4f6f8', sp_nr: '7', sp_dack: 'mjuk', sp_hjalm: '#f5c02e', sp_kamera: 'nej'},
+      groups: [
+        {key: 'sp_monster', label: 'Stallfärger', view: '40 90 460 140', opts: {ingen: 'Enfärgad', pil: 'Pilen', halv: 'Tvåfärgad', rand: 'Ränder'}},
+        {key: 'sp_farg2', label: 'Andra färgen', swatch: true},
+        {key: 'sp_nr', label: 'Startnummer', view: '286 150 100 70', opts: {ingen: 'Inget', '1': '1', '7': '7', '11': '11', '44': '44', '77': '77'}},
+        {key: 'sp_dack', label: 'Däck', view: '350 150 100 100', opts: {mjuk: 'Mjuka', medium: 'Medium', hard: 'Hårda', regn: 'Regn'}},
+        {key: 'sp_hjalm', label: 'Hjälm', swatch: true},
+        {key: 'sp_kamera', label: 'Kamera', view: '180 80 110 70', opts: {nej: 'Ingen', ja: 'Kamera'}}],
+      paint: (c, P, col, id) => {
+        const f2 = c.sp_farg2 || '#f4f6f8';
+        if(c.sp_monster === 'pil') return `<path d="M60 186 L300 160 L470 186 L470 194 L300 172 L60 196 Z" fill="${f2}" opacity=".95"/>`;
+        if(c.sp_monster === 'halv') return `<path d="M40 100 L250 100 L300 230 L40 230 Z" fill="${f2}" opacity=".95"/><path d="M250 100 L300 230" stroke="#000" stroke-width="1" opacity=".3"/>`;
+        if(c.sp_monster === 'rand') return `<path d="M40 176 Q260 150 480 186 L480 192 Q260 158 40 184 Z M40 190 Q260 166 480 198 L480 203 Q260 172 40 196 Z" fill="${f2}"/>`;
+        return '';
+      },
+      over: (c, P, col, id) => {
+        let o = '';
+        // Startnumret: med dekoren Racing står det i dekorens rundel, annars i en egen rundel på samma ställe.
+        if(c.sp_nr && c.sp_nr !== 'ingen' && c.livery !== 'racing') o += `<circle cx="336" cy="186" r="15" fill="#fff" stroke="#222" stroke-width="2.6"/><text x="336" y="191.5" text-anchor="middle" font-size="${c.sp_nr.length > 1 ? 15 : 18}" font-weight="900" fill="#222" font-family="system-ui,sans-serif">${c.sp_nr}</text>`;
+        if(c.sp_kamera === 'ja') o += `<path d="M214 108 L214 100" stroke="#1b1d21" stroke-width="3"/><rect x="204" y="94" width="22" height="7" rx="2" fill="#1b1d21"/><rect x="206" y="95.5" width="9" height="4" rx="1" fill="#f5c02e"/><circle cx="224" cy="97.5" r="1.8" fill="#8fb4ff"/>`;
+        return o;
+      },
+      // Däckens färgring, som i riktig formelracing: röd = mjuka, gul = medium, vit = hårda, blå = regn.
+      tyre: (c, R) => { const col = {mjuk: '#e8302a', medium: '#f5c02e', hard: '#f4f6f8', regn: '#2f8fe8'}[c.sp_dack || 'mjuk'];
+        return `<circle r="${(R * 0.86).toFixed(1)}" fill="none" stroke="${col}" stroke-width="${(R * 0.06).toFixed(1)}"/>${c.sp_dack === 'regn' ? Array.from({length: 10}, (_, i) => { const a = i / 10 * Math.PI * 2; return `<path d="M${(Math.cos(a) * R * 0.92).toFixed(1)} ${(Math.sin(a) * R * 0.92).toFixed(1)} L${(Math.cos(a + 0.18) * R).toFixed(1)} ${(Math.sin(a + 0.18) * R).toFixed(1)}" stroke="#4a4e55" stroke-width="1.4"/>`; }).join('') : ''}`; }}
+  };
+  Object.keys(SPECIAL).forEach(t => { const S = SPECIAL[t]; S.groups.forEach(g => { if(g.swatch) g.opts = Object.fromEntries(SWATCH.map(([n, h]) => [h, n])); }); });
+
+  // Smuts på bilen: tolv fläckar längs karossens nedre del. dirt[i] går från 0 (ren) till 1 (lerig).
+  const DIRT_N = 12;
+  function dirtSpots(type){
+    const T = TYPES[type], x0 = T.wheels[0][0] - T.wheels[0][2] - 10, x1 = T.wheels[1][0] + T.wheels[1][2] + 20, bot = BOTTOM[type];
+    return Array.from({length: DIRT_N}, (_, i) => ({x: x0 + (i + 0.5) * (x1 - x0) / DIRT_N + (hash(i + 3) - 0.5) * 12, y: bot - 10 - hash(i + 9) * (bot - T.mid) * 0.9, r: 12 + hash(i + 17) * 8}));
+  }
+  function mudSvg(type, c){
+    const d = c.dirt || [];
+    if(!d.some(v => v > 0.02)) return '<g class="bg-mud"></g>';
+    return `<g class="bg-mud">${dirtSpots(type).map((p, i) => { const v = d[i] || 0; return `<g data-i="${i}" opacity="${Math.min(1, v).toFixed(2)}" fill="#6b4a2a">
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}"/><circle cx="${(p.x + p.r * 0.8).toFixed(1)}" cy="${(p.y + 4).toFixed(1)}" r="${(p.r * 0.6).toFixed(1)}"/><circle cx="${(p.x - p.r * 0.7).toFixed(1)}" cy="${(p.y + 6).toFixed(1)}" r="${(p.r * 0.5).toFixed(1)}"/>
+      <circle cx="${(p.x + 3).toFixed(1)}" cy="${(p.y - p.r * 0.9).toFixed(1)}" r="2.5"/><circle cx="${(p.x - p.r).toFixed(1)}" cy="${(p.y - p.r * 0.5).toFixed(1)}" r="2"/></g>`; }).join('')}</g>`;
+  }
+
   function hqCarSvg(type, c, state, view){
     const T = TYPES[type], H = T.hq, id = 'bgc' + (uid++), mode = state && state.lights || 'av', on = mode !== 'av', high = mode === 'hel';
     const fogF = !!(state && state.fogF), fogR = !!(state && state.fogR), FG = FOG[type];
@@ -651,14 +980,19 @@
     const ground = T.wheels[0][1] + T.wheels[0][2] + grow;
     const wh = T.wheels.map(([x, y, r]) => { const R = (r + grow) * ws; return {x, y: y + r + grow - R, R}; });
     const col = c.color, P = tone(col), A = H.arch || [0, 0], [G0, G1] = H.grad || [110, 225];
+    CURC = c;
+    const SPX = SPECIAL[type] || {}, sx = {open: !state || !state.drive, on}, cab = SPX.clip ? SPX.clip(c) : null, [rdx, rdy] = (SPX.roofDy && SPX.roofDy(c)) || [0, 0];
+    // Dubbeldäckaren: vinge och huv sitter på övervåningens tak och ritas efter den.
+    const tdy = SPX.topDy ? SPX.topDy(c) : 0, wingSvg = `<g transform="translate(${T.wing[0]} ${T.wing[1] + tdy})">${WINGS[c.wing].svg(col)}</g>`;
     const hy = T.head[1] - lift;
     const beam = !on ? '' : high
       ? `<path d="M${T.head[0] - 6} ${hy - 10} L560 ${hy - 48} L560 ${hy + 56} L${T.head[0] - 6} ${hy + 10} Z" fill="url(#${id}b)"/><path d="M${T.head[0] - 6} ${hy - 6} L560 ${hy - 24} L560 ${hy + 30} L${T.head[0] - 6} ${hy + 6} Z" fill="url(#${id}b)"/>`
       : `<path d="M${T.head[0] - 6} ${hy - 4} L520 ${hy + 2} L520 ${hy + 46} L${T.head[0] - 6} ${hy + 8} Z" fill="url(#${id}b)"/>`;
     const wheelParts = wh.map((w, i) => hqWheel(c.wheels, w.R, id + 'w' + i));
+    if(SPX.tyre) wheelParts.forEach((p, i) => { p.cal += SPX.tyre(c, wh[i].R); });
     const bottom = BOTTOM[type];
-    return `<svg viewBox="${view || '0 -30 500 290'}" aria-hidden="true">
-      <defs><clipPath id="${id}"><path d="${T.body}"/></clipPath><clipPath id="${id}w"><path d="${T.win}"/></clipPath>
+    return `<svg viewBox="${view || (SPX.view && SPX.view(c)) || '0 -30 500 290'}" aria-hidden="true">
+      <defs>${cab ? `<clipPath id="${id}cab"><path clip-rule="evenodd" d="${cab}"/></clipPath>` : ''}<clipPath id="${id}"><path d="${T.body}"/></clipPath><clipPath id="${id}w"><path d="${T.win}"/></clipPath>
         <clipPath id="${id}hh"><path d="${H.housing || HQ_HOUSING}"/></clipPath><clipPath id="${id}a"><rect x="0" y="0" width="520" height="${H.wellBottom || 0}"/></clipPath>
         <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#fff6b0" stop-opacity=".95"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></linearGradient>
         <radialGradient id="${id}h"><stop offset="0" stop-color="#fffbe0" stop-opacity="1"/><stop offset=".45" stop-color="#fff3a0" stop-opacity=".7"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/></radialGradient>
@@ -694,28 +1028,34 @@
           <ellipse cx="${mid}" cy="${ground}" rx="${(x1 - x0) / 2 + 80}" ry="16" fill="url(#${id}m)"/>
           <rect x="${x0}" y="${top}" width="${x1 - x0}" height="${Math.max(4, ground - top)}" fill="url(#${id}n)"/>`; })() : ''}${beam}${fogF ? `<path d="M${FG.f[0] - 4} ${FG.f[1] - lift - 4} L${FG.f[0] + 70} ${FG.f[1] - lift + 4} L${FG.f[0] + 70} ${FG.f[1] - lift + 34} L${FG.f[0] - 4} ${FG.f[1] - lift + 4} Z" fill="url(#${id}b)"/>` : ''}
       <g class="bg-shake"><g transform="translate(0 ${-lift})">
-        <g transform="translate(${T.wing[0]} ${T.wing[1]})">${WINGS[c.wing].svg(col)}</g>
+        ${tdy ? '' : wingSvg}
+        ${SPX.behind ? SPX.behind(c, P, col, id) : ''}
         ${neonOn ? `<path d="M${T.wheels[0][0] + 10} ${bottom - 2} L${T.wheels[1][0] - 10} ${bottom - 2}" stroke="${NE.col}" stroke-width="6" stroke-linecap="round"/><path d="M${T.wheels[0][0] + 10} ${bottom - 2} L${T.wheels[1][0] - 10} ${bottom - 2}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>` : ''}
         ${H.under ? H.under(P, col, id) : ''}
+        <g${cab ? ` clip-path="url(#${id}cab)"` : ''}>
         <g clip-path="url(#${id}a)">${H.open ? '' : T.wheels.map(([x], i) => `<circle cx="${x}" cy="${H.archY}" r="${A[i]}" fill="#0c0d10"/><rect x="${x - A[i]}" y="${H.archY}" width="${2 * A[i]}" height="20" fill="#0c0d10"/><circle cx="${x}" cy="${H.archY - 1}" r="${A[i] - 4}" fill="#1b1d22"/>`).join('')}</g>
         <path d="${T.body}" fill="url(#${id}p)"/>
         <g clip-path="url(#${id})">
+          ${SPX.paint ? SPX.paint(c, P, col, id) : ''}
           ${LIVERIES[c.livery].svg(T)}${c.livery !== 'ingen' ? `<rect x="0" y="100" width="520" height="140" fill="url(#${id}gl)"/>` : ''}
           <rect x="0" y="100" width="520" height="140" fill="url(#${id}sd)"/>
           ${H.paint(P, col, id)}
           ${H.open ? '' : T.wheels.map(([x], i) => `<path d="M${x - A[i] - 1} ${H.archY} A${A[i] + 1} ${A[i] + 1} 0 0 1 ${x + A[i] + 1} ${H.archY}" stroke="${P.hi}" stroke-width="1.3" fill="none" opacity=".65"/>`).join('')}
           ${H.open ? '' : T.wheels.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 17}" fill="url(#${id}ao)"/>`).join('')}
           ${H.carbon(id, col)}
+          ${mudSvg(type, c)}
         </g>
         ${hqPipes(E, T.exhaust[0], T.exhaust[1])}
         <path d="${T.body}" fill="none" stroke="${P.xd}" stroke-width="1.6" stroke-linejoin="round"/>
         ${H.seams(P)}
         ${H.glass === null ? '' : `<path d="${T.win}" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="3" stroke-linejoin="round"/>
-        <g clip-path="url(#${id}w)">${H.glass}</g>
+        <g clip-path="url(#${id}w)">${SPX.inside ? SPX.inside(c, P, col, id) : ''}${H.glass}</g>
         <path d="${T.win}" fill="none" stroke="#6b7580" stroke-width=".9" stroke-linejoin="round" opacity=".8"/>`}
+        </g>
         ${H.mirror ? H.mirror(P, col) : ''}${H.extra ? H.extra(P, col, id) : ''}
-        <g transform="translate(${T.hood[0]} ${T.hood[1]})">${HOODS[c.hood].svg(col)}</g>
-        <g transform="translate(${T.roof[0]} ${T.roof[1]})" class="bg-roof">${ROOFS[c.roof].svg()}</g>
+        ${SPX.over ? SPX.over(c, P, col, id, sx) : ''}${tdy ? wingSvg : ''}
+        <g transform="translate(${T.hood[0]} ${T.hood[1] + tdy})">${HOODS[c.hood].svg(col)}</g>
+        <g transform="translate(${T.roof[0] + rdx} ${T.roof[1] + rdy})" class="bg-roof">${ROOFS[c.roof].svg()}</g>
         <g transform="translate(${T.head[0]} ${T.head[1]})${H.headT ? ' ' + H.headT : ''}">${hqHead(c.head, on, P.xd, id, H.housing)}${on ? `<ellipse cx="-10" cy="-2" rx="${high ? 52 : 38}" ry="${high ? 30 : 22}" fill="url(#${id}h)" style="mix-blend-mode:screen"/>` : ''}
           <rect class="bg-ind" x="-14" y="5.5" width="11" height="3" rx="1.5" fill="#9a6a20" stroke="#3a2a0a" stroke-width=".8"/><ellipse class="bg-indg" cx="-8" cy="7" rx="20" ry="12" fill="url(#${id}i)" opacity="0"/></g>
         <g transform="translate(${H.badge[0]} ${H.badge[1]}) scale(.7)">${engineBadge(c.engine)}</g>
@@ -725,6 +1065,7 @@
         <g transform="translate(${FG.f[0]} ${FG.f[1]})"><rect x="-11" y="-3" width="10" height="6" rx="3" fill="#1a1d22" stroke="#0b0d10" stroke-width="1"/><ellipse cx="-4" cy="0" rx="2.4" ry="2.4" fill="${fogF ? '#fffbe0' : '#9a9584'}"/>${fogF ? `<ellipse cx="0" cy="0" rx="20" ry="11" fill="url(#${id}h)" style="mix-blend-mode:screen"/>` : ''}</g>
         <g transform="translate(${FG.r[0]} ${FG.r[1]})"><rect x="0" y="-2.5" width="10" height="5" rx="2" fill="${fogR ? '#ff2a1a' : '#6a1e1a'}" stroke="#3a0d0a" stroke-width="1"/>${fogR ? `<ellipse cx="2" cy="0" rx="24" ry="13" fill="url(#${id}t)" style="mix-blend-mode:screen"/><ellipse cx="2" cy="0" rx="12" ry="7" fill="#ff5a3a" opacity=".55" style="mix-blend-mode:screen"/>` : ''}</g>
       </g></g>
+      ${(SPX.wheels ? SPX.wheels(c) : []).map(([x, y, R], i) => extraWheel(x, y, R, c.wheels, id + 'x' + i)).join('')}
       ${wh.map((w, i) => { const t = `translate(${w.x} ${w.y.toFixed(1)})`, p = wheelParts[i];
         return `<g class="bg-wh" data-t="${t}" transform="${t}">${p.back}</g><g transform="${t}">${p.cal}</g><g class="bg-wh" data-t="${t}" transform="${t}">${p.front}</g><g transform="${t}">${p.glare}</g>`; }).join('')}
       <g class="bg-smoke"></g>
@@ -808,8 +1149,18 @@
     let st = null;
     try{ st = JSON.parse(store.get('bil') || 'null'); }catch(e){}
     if(!st || !st.cars) st = {type: null, cars: {}};
-    Object.keys(TYPES).forEach(t => { st.cars[t] = Object.assign({}, STD, DEFAULTS[t], st.cars[t] || {}); });
-    const save = () => { try{ store.set('bil', JSON.stringify(st)); }catch(e){} };
+    if(!Array.isArray(st.garage)) st.garage = [];
+    if(typeof st.slot !== 'number' || !st.garage[st.slot]) st.slot = null;
+    const fixLamps = (t, car) => { if(!LAMPS[t].head.includes(car.head)) car.head = LAMPS[t].head[0]; if(!LAMPS[t].tail.includes(car.tail)) car.tail = LAMPS[t].tail[0]; return car; };
+    Object.keys(TYPES).forEach(t => { st.cars[t] = fixLamps(t, Object.assign({}, STD, DEFAULTS[t], SPECIAL[t] ? SPECIAL[t].defaults : {}, st.cars[t] || {})); });
+    // Garaget: upp till sex sparade bilar. En bil som hämtats från garaget hålls i synk med sin plats.
+    const GARAGE_MAX = 6;
+    // syncSlot: efter ↺ Grundbil uppdateras garageplatsen först när man trycker Klar!.
+    let syncSlot = true;
+    const save = () => {
+      if(syncSlot && st.slot !== null && st.garage[st.slot] && st.garage[st.slot].type === st.type) st.garage[st.slot].car = JSON.parse(JSON.stringify(st.cars[st.type]));
+      try{ store.set('bil', JSON.stringify(st)); }catch(e){}
+    };
 
     if(!document.getElementById('bg-css')){
       const s = document.createElement('style'); s.id = 'bg-css'; s.textContent = CSS; document.head.append(s);
@@ -923,13 +1274,35 @@
     let cleanup = null;
     function showTypes(){
       if(cleanup){ cleanup(); cleanup = null; }
-      el.innerHTML = `<div class="bg-top"><div class="bg-title">Bygg bilen</div></div><div class="bg-types" role="group" aria-label="Välj bil"></div>`;
+      el.innerHTML = `<div class="bg-top"><div class="bg-title">Bygg bilen</div></div>
+        <div class="bg-home"><div class="bg-h2">🏠 Garaget</div><div class="bg-garage" role="group" aria-label="Garaget"></div>
+        <div class="bg-h2">🔧 Bygg en ny bil</div><div class="bg-types" role="group" aria-label="Välj bil"></div></div>`;
+      const gar = el.querySelector('.bg-garage');
+      for(let i = 0; i < GARAGE_MAX; i++){
+        const g = st.garage[i];
+        if(!g){ const d = document.createElement('div'); d.className = 'bg-slot empty'; d.innerHTML = `<span>Plats ${i + 1}</span><span>Tom</span>`; gar.append(d); continue; }
+        const b = document.createElement('div'); b.className = 'bg-slot'; b.setAttribute('role', 'button'); b.tabIndex = 0;
+        b.setAttribute('aria-label', `Plats ${i + 1}: ${TYPES[g.type].name}`);
+        b.innerHTML = carSvg(g.type, Object.assign({}, STD, DEFAULTS[g.type], SPECIAL[g.type].defaults, g.car)) + `<span class="nm">${i + 1}. ${TYPES[g.type].name}</span><button type="button" class="bg-del" aria-label="Ta bort bilen på plats ${i + 1}">🗑</button>`;
+        const open = () => { st.type = g.type; st.cars[g.type] = fixLamps(g.type, Object.assign({}, STD, DEFAULTS[g.type], SPECIAL[g.type].defaults, JSON.parse(JSON.stringify(g.car)))); st.slot = i; syncSlot = true; save(); blip([523, 659]); say(TYPES[g.type].name); build(); };
+        b.addEventListener('click', e => { if(e.target.closest('.bg-del')) return; open(); });
+        b.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && !e.target.closest('.bg-del')){ e.preventDefault(); open(); } });
+        // Ta bort: första trycket frågar, andra tar bort.
+        const del = b.querySelector('.bg-del');
+        del.addEventListener('click', () => {
+          if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent = 'Ta bort?'; setTimeout(() => { if(del.isConnected){ del.classList.remove('sure'); del.textContent = '🗑'; } }, 3000); return; }
+          st.garage.splice(i, 1);
+          if(st.slot === i) st.slot = null; else if(st.slot !== null && st.slot > i) st.slot--;
+          save(); blip([500, 330]); showTypes();
+        });
+        gar.append(b);
+      }
       const box = el.querySelector('.bg-types');
       Object.entries(TYPES).forEach(([t, T]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-type';
         b.innerHTML = carSvg(t, st.cars[t]) + `<span class="nm">${T.name}</span>`;
-        b.setAttribute('aria-label', 'Välj ' + T.name.toLowerCase());
-        b.addEventListener('click', () => { st.type = t; save(); blip([523, 659]); say(T.name); build(); });
+        b.setAttribute('aria-label', 'Bygg en ny ' + T.name.toLowerCase());
+        b.addEventListener('click', () => { st.type = t; st.slot = null; syncSlot = true; save(); blip([523, 659]); say(T.name); build(); });
         box.append(b);
       });
     }
@@ -942,15 +1315,20 @@
     ];
     let dbg = null;   // bara för test: läser fart och lutning i körläget
     function build(){
-      const type = st.type, T = TYPES[type];
-      dbg = () => ({v, slope, carX, drive, running, gas, brake});
+      const type = st.type, T = TYPES[type], SPX = SPECIAL[type];
+      // Bilens egen flik ligger direkt efter Färg.
+      const TABS_T = [TABS[0], {id: 'special', name: SPX.name, icon: SPX.icon}].concat(TABS.slice(1));
+      let air = null, drops = [], got = new Set(), distAcc = 0, dirtNote = false, washing = false, tool = 'skum', foam = [], washFx = [];
+      dbg = () => ({v, slope, carX, drive, running, gas, brake, air: !!air, stars: st.stars || 0, dirt: (c.dirt || []).slice()});
       let c = st.cars[type], tab = 'color', running = false, idleT = 0, drive = false, v = 0, carX = 0, wheelA = 0, brake = false, slope = 0, gear = 1, stillT = 0, sel = 'P', lamps = 'av', fogF = false, fogR = false, neonLit = false, blinker = 'off', indT = 0, indOn = null, rpm = 0, gas = false, lights = false, raf = 0, last = 0, puffT = 0, blinkT = 0, yayTimer = null;
       el.innerHTML = `
-        <div class="bg-top"><button type="button" class="bg-btn" data-a="types">← Byt bil</button><button type="button" class="bg-btn" data-a="garage">← Verkstan</button><div class="bg-title">${T.name}</div>
-          <button type="button" class="bg-btn" data-a="night"></button><button type="button" class="bg-btn" data-a="drive">🏁 Kör!</button><button type="button" class="bg-btn done" data-a="done">Klar!</button></div>
+        <div class="bg-top"><button type="button" class="bg-btn" data-a="types">← Garaget</button><button type="button" class="bg-btn" data-a="garage">← Verkstan</button><div class="bg-title">${T.name}</div>
+          <button type="button" class="bg-btn" data-a="night"></button><button type="button" class="bg-btn" data-a="reset">↺ Grundbil</button><button type="button" class="bg-btn" data-a="wash">🧽 Tvätta</button><button type="button" class="bg-btn" data-a="drive">🏁 Kör!</button><button type="button" class="bg-btn done" data-a="done">Klar!</button></div>
         <div class="bg-main">
           <div class="bg-stage">
-            <div class="bg-car"><div class="bg-yay" aria-live="polite"><div class="big">Vilken bil!</div></div><div class="bg-note" role="status"></div></div>
+            <div class="bg-car"><div class="bg-yay" aria-live="polite"><div class="big">Vilken bil!</div></div><div class="bg-note" role="status"></div>
+              <div class="bg-hud" aria-live="polite">⭐ <b>0</b></div>
+              <div class="bg-washbar" role="group" aria-label="Biltvätt"><button type="button" class="bg-tool" data-tool="skum" aria-pressed="true"><span class="ic">🧽</span>Skum</button><button type="button" class="bg-tool" data-tool="vatten" aria-pressed="false"><span class="ic">🚿</span>Vatten</button><button type="button" class="bg-tool ok" data-tool="klar">Klar</button></div></div>
             <div class="bg-ctrl">
               <svg class="bg-tach" viewBox="0 0 200 120" aria-hidden="true"></svg>
               <svg class="bg-tach bg-speedo" viewBox="0 0 200 120" role="img" aria-label="Hastighetsmätare"></svg>
@@ -1041,7 +1419,7 @@
       function drawCar(){
         if(drive){
           const g = carEl.querySelector('.w-car');
-          g.innerHTML = carSvg(type, c, {lights: lamps, fogF, fogR, neon: neonLit}).replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+          g.innerHTML = carSvg(type, c, {lights: lamps, fogF, fogR, neon: neonLit, drive: true}).replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
           worldKey = '';
           const wsv = carEl.querySelector('svg'); if(wsv){ wsv.__ind = undefined; wsv.__rev = undefined; }
         }else{
@@ -1087,15 +1465,34 @@
       }
       function drawTabs(){
         tabsEl.innerHTML = '';
-        TABS.forEach(t => {
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-tab'; b.setAttribute('aria-pressed', String(tab === t.id));
+        TABS_T.forEach(t => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-tab' + (t.id === 'special' ? ' sp' : ''); b.setAttribute('aria-pressed', String(tab === t.id));
           b.innerHTML = `<span class="ic">${t.icon}</span>${t.name}`;
           b.addEventListener('click', () => { tab = t.id; drawTabs(); drawOpts(); });
           tabsEl.append(b);
         });
       }
-      function drawOpts(){
+      // Listan ritas om när man väljer något; om man står kvar i samma flik behålls var man har scrollat.
+      let lastTab = null;
+      function drawOpts(){ const y = optsEl.scrollTop, same = lastTab === tab; drawOptsInner(); lastTab = tab; if(same) optsEl.scrollTop = y; }
+      function drawOptsInner(){
         optsEl.innerHTML = '';
+        if(tab === 'special'){
+          SPX.groups.forEach(g => {
+            const h = document.createElement('div'); h.className = 'bg-gh'; h.textContent = g.label;
+            if(g.sub){ const sm = document.createElement('small'); sm.textContent = g.sub; h.append(sm); }
+            optsEl.append(h);
+            Object.entries(g.opts).forEach(([key, name]) => {
+              const b = document.createElement('button'); b.type = 'button';
+              b.setAttribute('aria-pressed', String(c[g.key] === key));
+              if(g.swatch){ b.className = 'bg-sw'; b.style.background = key; b.setAttribute('aria-label', g.label + ': ' + name); }
+              else { b.className = 'bg-opt'; b.innerHTML = carSvg(type, Object.assign({}, c, {[g.key]: key}), null, g.view) + '<span class="lb"></span>'; b.querySelector(':scope > .lb').textContent = name; }
+              b.addEventListener('click', () => { set(g.key, key); say(name); });
+              optsEl.append(b);
+            });
+          });
+          return;
+        }
         if(tab === 'chassi'){
           // Två reglage med minus och plus, och staplar som visar steget. Den markerade stapeln är normal höjd eller storlek.
           const row = (label, key, R, more, less) => {
@@ -1126,7 +1523,7 @@
           COLORS.forEach(([name, hex]) => {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-sw'; b.style.background = hex;
             b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(c.color === hex));
-            b.addEventListener('click', () => { set('color', hex); say(name); });
+            b.dataset.key = hex; b.addEventListener('click', () => { set('color', hex); say(name); });
             optsEl.append(b);
           });
           return;
@@ -1136,21 +1533,24 @@
         // Följer med när bilen är höjd eller har större hjul.
         const L = (c.height || 0) * HEIGHT.step, [wx, wy0, wr] = T.wheels[1], wsc = 1 + (c.wsize || 0) * WSIZE.step;
         const wy = wy0 + wr - wr * wsc, wv = 56 * wsc + 4;
+        // Delar som flyttats av bilens egna val (cabriolet, dubbeldäckare) följs också.
+        const [rdx, rdy] = (SPX.roofDy && SPX.roofDy(c)) || [0, 0], tdy = SPX.topDy ? SPX.topDy(c) : 0;
         const v = {
           head: `${T.head[0] - 70} ${T.head[1] - L - 42} 110 72`, tail: `${T.tail[0] - 30} ${T.tail[1] - L - 42} 110 72`,
-          hood: `${T.hood[0] - 80} ${T.hood[1] - L - 50} 160 86`, roof: `${T.roof[0] - 90} ${T.roof[1] - L - 60} 180 96`,
-          wing: `${T.wing[0] - 60} ${T.wing[1] - L - 86} 170 120`, wheels: `${wx - wv} ${wy - wv} ${wv * 2} ${wv * 2}`
+          hood: `${T.hood[0] - 80} ${T.hood[1] + tdy - L - 50} 160 86`, roof: `${T.roof[0] + rdx - 90} ${T.roof[1] + rdy - L - 60} 180 96`,
+          wing: `${T.wing[0] - 60} ${T.wing[1] + tdy - L - 86} 170 120`, wheels: `${wx - wv} ${wy - wv} ${wv * 2} ${wv * 2}`
         }[tab];
-        Object.entries(t.set).forEach(([key, part]) => {
+        const keys = tab === 'head' || tab === 'tail' ? LAMPS[type][tab] : Object.keys(t.set);
+        keys.map(k => [k, t.set[k]]).forEach(([key, part]) => {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-opt';
           b.setAttribute('aria-pressed', String(c[tab] === key));
           const pic = tab === 'engine'
             ? `<div class="eng">${engineIcon(key)}</div>`
-            : carSvg(type, Object.assign({}, c, {[tab]: key}), null, v);
+            : carSvg(type, Object.assign({}, c, {[tab]: key}), key === 'pop' ? {lights: 'halv'} : null, v);
           b.innerHTML = pic + `<span class="lb"></span>` + (part.sub ? `<span class="sub"></span>` : '');
-          b.querySelector('.lb').textContent = part.name;
-          if(part.sub) b.querySelector('.sub').textContent = part.sub;
-          b.addEventListener('click', () => { set(tab, key); say(part.name); });
+          b.querySelector(':scope > .lb').textContent = part.name;
+          if(part.sub) b.querySelector(':scope > .sub').textContent = part.sub;
+          b.dataset.key = key; b.addEventListener('click', () => { set(tab, key); say(part.name); });
           optsEl.append(b);
         });
       }
@@ -1160,7 +1560,11 @@
         if(k === 'engine'){ if(running) stopEngine(); if(filling) stopFill(); }
         c[k] = v; save(); blip([660, 880], 0.08);
         if(k === 'neon'){ neonLit = v !== 'ingen'; paintNeon(); }
-        drawCar(); drawOpts(); drawTach(); paintFillBtn();
+        // I fliken man står i skiljer sig miniatyrerna bara i den del man just valt, så de behöver inte ritas om:
+        // bara markeringen flyttas (förut ritades alla miniatyrer om vid varje val, vilket tog tid på iPaden).
+        if(k === (tab === 'color' ? 'color' : tab) && tab !== 'special') optsEl.querySelectorAll('[data-key]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.key === v)));
+        else drawOpts();
+        drawCar(); drawTach(); paintFillBtn();
       }
 
       // ---------- Bränsle och batteri ----------
@@ -1262,6 +1666,7 @@
         const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
         const e = E(), svg = carEl.querySelector('svg');
         if(drive) driveStep(dt);
+        if(washFx.length) washStep(dt);
         if(running){
           if(drive && SHIFT && (sel === 'P' || sel === 'N')){
             const target = gas ? e.max : e.idle;
@@ -1380,7 +1785,7 @@
       // stannar bilen. Håller man inne bromsen när bilen står och motorn går backar den sakta.
       function driveStep(dt){
         const dp = DRIVE[c.engine], canGo = running && tank() > 0;
-        if(SHIFT){ shiftStep(dt, dp, canGo); carX += v * dt; updateWorld(dt); return; }
+        if(SHIFT){ shiftStep(dt, dp, canGo); const x0 = carX; carX += v * dt; worldStep(dt, x0); updateWorld(dt); return; }
         let a = 0;
         if(gas && canGo) a += dp.acc * Math.max(0, 1 - Math.max(0, v) / dp.vmax);
         a -= 0.22 * v;
@@ -1396,8 +1801,74 @@
         }else stillT = 0;
         if(!gas && !brake && Math.abs(v) < 8 && Math.abs(slope) < 0.04) v = 0;
         v = Math.max(-REV, Math.min(dp.vmax * 1.05, v));
+        const x0 = carX;
         carX += v * dt;
+        worldStep(dt, x0);
         updateWorld(dt);
+      }
+
+      // ---------- Saker längs vägen ----------
+      const hud = el.querySelector('.bg-hud');
+      const paintHud = () => { hud.querySelector('b').textContent = st.stars || 0; };
+      paintHud();
+      function addDirt(n, amount){
+        c.dirt = (c.dirt && c.dirt.length === DIRT_N) ? c.dirt : Array(DIRT_N).fill(0);
+        for(let i = 0; i < n; i++){ const k = Math.floor(Math.random() * DIRT_N); c.dirt[k] = Math.min(1, c.dirt[k] + amount); }
+        paintDirty(); save(); drawCar();
+        if(!dirtNote && c.dirt.filter(v => v > 0.3).length >= 4){ dirtNote = true; setTimeout(() => note('Bilen är lerig! Tvätta den i verkstan 🧽'), 900); }
+      }
+      function splash(x, kind, big){
+        const col = kind === 'mud' ? '#7a5230' : '#7cc0f2', n = big ? 26 : 14, y = groundY(x) + 2;
+        for(let i = 0; i < n; i++){ const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = (big ? 260 : 170) * (0.5 + Math.random());
+          drops.push({x: x + (Math.random() - 0.5) * 30, y, vx: Math.cos(a) * sp + v * 0.2, vy: Math.sin(a) * sp, life: 0.7 + Math.random() * 0.3, col, r: 2 + Math.random() * 3}); }
+        const a = ctx(); if(a){ const t = a.currentTime, len = Math.floor(a.sampleRate * 0.35), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+          for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+          const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; f.type = 'lowpass'; f.frequency.value = kind === 'mud' ? 700 : 1800; g.gain.value = big ? 0.5 : 0.3;
+          src.connect(f).connect(g).connect(master); src.start(t); }
+      }
+      function collect(it, high){
+        got.add(it.k + (high ? 'h' : ''));
+        st.stars = (st.stars || 0) + 1; paintHud(); hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump');
+        blip(high ? [784, 988, 1175, 1568, 2093] : [988, 1319, 1760], 0.09);
+        if(st.stars % 10 === 0){ say(st.stars + ' stjärnor!'); note(`⭐ ${st.stars} stjärnor!`); }
+        else if(high) note('Wow, vilket hopp! ⭐');
+        save();
+      }
+      // Körs varje bildruta i körläget efter att bilen flyttats: hopp, pölar, stjärnor och smuts.
+      function worldStep(dt, x0){
+        const G = wheelGeo(type, c), s = CAR_SCALE, wb = (G.wh[1].x - G.wh[0].x) * s;
+        const cx0 = x0 + wb / 2, cx1 = carX + wb / 2, xf0 = x0 + wb, xf1 = carX + wb;
+        const kLo = Math.floor((Math.min(x0, carX) - ITEM_X0) / ITEM_SP) - 1, kHi = Math.floor((Math.max(xf0, xf1) - ITEM_X0) / ITEM_SP) + 1;
+        const cross = (a, b, x) => (a < x && b >= x) || (a > x && b <= x);
+        for(let k = kLo; k <= kHi; k++){
+          const it = itemAt(k); if(!it) continue;
+          if(it.kind === 'star' && !got.has(k + '') && cross(cx0, cx1, it.x)) collect(it, false);
+          if(it.kind === 'ramp'){
+            // Hopp: när framhjulet når rampens topp i god fart lyfter bilen.
+            if(!air && v > 190 && cross(xf0, xf1, it.x + 60)){ air = {y: groundY(carX), vy: -Math.min(560, v * 0.95), ang: slope}; blip([392, 523], 0.06); }
+            const hx = it.x + 250;
+            if(!got.has(k + 'h') && cross(cx0, cx1, hx) && air && groundY(hx) - air.y > 34) collect({k}, true);
+          }
+          if((it.kind === 'water' || it.kind === 'mud' || it.kind === 'deep') && !air && Math.abs(v) > 30){
+            const hitR = cross(x0, carX, it.x), hitF = cross(xf0, xf1, it.x);
+            if(hitF || hitR){
+              const deep = it.kind === 'deep', snorkel = type === 'suv' && c.sp_snorkel === 'ja';
+              splash(it.x, it.kind === 'mud' ? 'mud' : 'water', deep);
+              if(it.kind === 'mud') addDirt(hitF ? 4 : 3, 0.45);
+              if(deep && hitF){ if(snorkel) note('Snorkeln klarar det! 🤿'); else { v *= 0.45; note('Plask! Så djupt! 💦'); } }
+            }
+          }
+        }
+        // Hoppet: tyngdkraften drar ned bilen tills bakhjulet når vägen igen.
+        if(air){
+          air.vy += 720 * dt; air.y += air.vy * dt; air.ang += (0.1 - air.ang) * Math.min(1, dt * 2.2);
+          if(air.vy > 0 && air.y >= groundY(carX)){ const hard = air.vy > 380; air = null; blip(hard ? [110, 80] : [140], 0.12); if(hard) note('Duns! 💥'); }
+        }
+        // Lite smuts när man kör långt.
+        distAcc += Math.abs(carX - x0);
+        if(distAcc > 3000){ distAcc = 0; addDirt(1, 0.12); }
+        // Stänk: små droppar som faller.
+        drops.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= dt; }); drops = drops.filter(p => p.life > 0);
       }
 
       // Stor nivå: P står still, R backar med gasen, N rullar fritt och D kör framåt.
@@ -1448,7 +1919,7 @@
       function updateWorld(dt){
         const w = carEl.querySelector('.bg-world'); if(!w) return;
         const camX = carX - 230, n = night;
-        const wk = [camX.toFixed(1), n, lights, lamps, fogF, fogR, neonLit, c.neon, c.roof, c.height, c.wsize, lights && Math.floor(blinkT * 3) % 2].join('|');
+        const wk = [camX.toFixed(1), n, lights, lamps, fogF, fogR, neonLit, c.neon, c.roof, c.height, c.wsize, lights && Math.floor(blinkT * 3) % 2, air ? air.y.toFixed(1) : '', drops.length, got.size].join('|');
         if(wk === worldKey && dt !== 0) return; worldKey = wk;
         // Himlen: sol och moln på dagen, måne och stjärnor på natten.
         let sky = '';
@@ -1503,11 +1974,40 @@
         w.querySelector('.w-line').setAttribute('stroke-dashoffset', (camX % 40).toFixed(1));
         w.querySelector('.w-ground').setAttribute('d', road + ' L820 400 L-20 400 Z');
         w.querySelector('.w-ground').setAttribute('fill', n ? '#1b2b22' : '#6fb35d');
+        // Saker längs vägen: ramper, pölar och stjärnor.
+        let items = '', starsSvg = '';
+        const star = (x, y, r) => { const pts = Array.from({length: 10}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; return `${(x + Math.cos(a) * rr).toFixed(1)},${(y + Math.sin(a) * rr).toFixed(1)}`; }).join(' ');
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r * 1.7}" fill="url(#wglow)" opacity=".8"/><polygon points="${pts}" fill="#ffd23f" stroke="#b07a10" stroke-width="2" stroke-linejoin="round"/><circle cx="${(x - r * 0.25).toFixed(1)}" cy="${(y - r * 0.3).toFixed(1)}" r="${r * 0.18}" fill="#fff" opacity=".8"/>`; };
+        const k0 = Math.floor((camX - 200 - ITEM_X0) / ITEM_SP), k1 = Math.floor((camX + 1000 - ITEM_X0) / ITEM_SP);
+        for(let k = k0; k <= k1; k++){
+          const it = itemAt(k); if(!it) continue;
+          const sx = it.x - camX;
+          if(it.kind === 'ramp'){
+            let top = '', bot = '';
+            for(let u = 0; u <= 170; u += 10){ top += `${u ? ' L' : 'M'}${(sx + u).toFixed(1)} ${(groundY(it.x + u) - 2).toFixed(1)}`; }
+            for(let u = 170; u >= 0; u -= 10){ bot += ` L${(sx + u).toFixed(1)} ${(baseGround(it.x + u) + 4).toFixed(1)}`; }
+            items += `<path d="${top}${bot} Z" fill="${n ? '#8a6a18' : '#f2b52e'}" stroke="#3a2a0a" stroke-width="2" stroke-linejoin="round"/>
+              <path d="${top}" stroke="#3a2a0a" stroke-width="4" fill="none"/>
+              ${[18, 36].map(u => `<path d="M${(sx + u).toFixed(1)} ${(baseGround(it.x + u) + 1).toFixed(1)} L${(sx + u + 10).toFixed(1)} ${(groundY(it.x + u + 10) + 2).toFixed(1)}" stroke="#3a2a0a" stroke-width="4"/>`).join('')}`;
+            if(!got.has(k + 'h')){ const hx = it.x + 250; starsSvg += star(hx - camX, groundY(hx) - 104, 15); }
+          }
+          if(it.kind === 'water' || it.kind === 'mud' || it.kind === 'deep'){
+            const deep = it.kind === 'deep', y = groundY(it.x) + 1, rx = deep ? 74 : 48;
+            const col = it.kind === 'mud' ? (n ? '#3e2a18' : '#7a5230') : deep ? (n ? '#16345a' : '#2f78c8') : (n ? '#26507a' : '#5aa8e8');
+            const ang = Math.atan2(groundY(it.x + 20) - groundY(it.x - 20), 40) * 180 / Math.PI;
+            items += `<g transform="rotate(${ang.toFixed(1)} ${sx.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="${sx.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx}" ry="${deep ? 8 : 6}" fill="${col}"/><ellipse cx="${(sx - rx * 0.3).toFixed(1)}" cy="${(y - 1.5).toFixed(1)}" rx="${rx * 0.4}" ry="1.6" fill="#fff" opacity=".45"/></g>`;
+          }
+          if(it.kind === 'star' && !got.has(k + '')) starsSvg += star(sx, groundY(it.x) - 46, 13);
+        }
+        w.querySelector('.w-items').innerHTML = items;
+        w.querySelector('.w-stars').innerHTML = starsSvg;
+        w.querySelector('.w-fx').innerHTML = drops.map(p => `<circle cx="${(p.x - camX).toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${p.col}" opacity="${Math.min(1, p.life * 1.4).toFixed(2)}"/>`).join('');
         // Bilen: bakhjulet står på vägen vid carX och framhjulet där vägen är längre fram.
         const G = wheelGeo(type, c), s = CAR_SCALE, rx = G.wh[0].x, fx = G.wh[1].x;
-        const xr = carX, xf = carX + (fx - rx) * s, yr = groundY(xr), yf = groundY(xf);
-        slope = Math.atan2(yf - yr, xf - xr);
-        const deg = slope * 180 / Math.PI;
+        const xr = carX, xf = carX + (fx - rx) * s;
+        let yr, yf, deg;
+        if(air){ yr = air.y; yf = yr + Math.tan(air.ang) * (xf - xr); slope = air.ang; deg = air.ang * 180 / Math.PI; }
+        else { yr = groundY(xr); yf = groundY(xf); slope = Math.atan2(yf - yr, xf - xr); deg = slope * 180 / Math.PI; }
         w.querySelector('.w-car').setAttribute('transform', `translate(${(xr - camX).toFixed(1)} ${yr.toFixed(1)}) rotate(${deg.toFixed(2)}) scale(${s}) translate(${-rx} ${-G.ground})`);
         // Hjulen snurrar i takt med farten.
         wheelA += v * dt / (G.wh[0].R * s) * 180 / Math.PI;
@@ -1570,10 +2070,104 @@
         drawSpeedo();
       }
 
+      // ---------- Biltvätten ----------
+      // Skum på fläckarna och sedan vatten: skummade fläckar sköljs bort direkt, vatten utan skum tar bort
+      // smutsen långsamt. När allt är rent glittrar bilen.
+      function paintDirty(){ el.classList.toggle('dirty', (c.dirt || []).some(v => v > 0.05)); }
+      paintDirty();
+      const washBtns = el.querySelectorAll('.bg-tool');
+      function setTool(t){ tool = t; washBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t))); }
+      let washSnd = 0;
+      function washSound(kind){
+        const now = performance.now(); if(now - washSnd < 140) return; washSnd = now;
+        const a = ctx(); if(!a) return;
+        if(kind === 'skum'){ blip([300 + Math.random() * 160], 0.035); return; }
+        const t = a.currentTime, len = Math.floor(a.sampleRate * 0.16), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+        for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; f.type = 'highpass'; f.frequency.value = 2200; g.gain.value = 0.12;
+        src.connect(f).connect(g).connect(master); src.start(t);
+      }
+      function washLayer(){
+        const svg = carEl.querySelector('svg'); if(!svg) return null;
+        let g = svg.querySelector('.bg-washfx');
+        if(!g){ g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'bg-washfx'); svg.append(g); }
+        return g;
+      }
+      function enterWash(){
+        if(drive) exitDrive();
+        if(running) stopEngine();
+        if(filling) stopFill();
+        washing = true; foam = Array(DIRT_N).fill(false); setTool('skum'); el.classList.add('washing'); drawCar();
+        blip([523, 659], 0.07); note('Skrubba med skum 🧽 och skölj med vatten 🚿'); say('Biltvätten! Skrubba med skum och skölj med vatten.');
+      }
+      function exitWash(){ washing = false; el.classList.remove('washing'); washFx = []; save(); paintDirty(); drawCar(); }
+      function washAt(e){
+        const svg = carEl.querySelector('svg'); if(!svg || !svg.getScreenCTM) return;
+        const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+        const m = svg.getScreenCTM(); if(!m) return;
+        const loc = pt.matrixTransform(m.inverse()), lift = (c.height || 0) * HEIGHT.step, x = loc.x, y = loc.y + lift;
+        const layer = washLayer(), spots = dirtSpots(type);
+        c.dirt = (c.dirt && c.dirt.length === DIRT_N) ? c.dirt : Array(DIRT_N).fill(0);
+        const near = spots.map((p, i) => [i, Math.hypot(p.x - x, p.y - y) - p.r]).filter(([, d]) => d < 22).map(([i]) => i);
+        const mk = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+        if(tool === 'skum'){
+          near.forEach(i => { foam[i] = true; });
+          if(layer.childElementCount < 500) for(let k = 0; k < 3; k++){
+            const r = 3 + Math.random() * 6;
+            layer.append(mk('circle', {cx: (x + (Math.random() - 0.5) * 26).toFixed(1), cy: (loc.y + (Math.random() - 0.5) * 22).toFixed(1), r: r.toFixed(1), fill: '#ffffff', 'fill-opacity': '.88', stroke: '#b9dcf2', 'stroke-width': '1', 'data-i': near.length ? near[0] : -1, class: 'fb'}));
+          }
+          washSound('skum');
+        }else{
+          near.forEach(i => { if(foam[i]){ c.dirt[i] = 0; foam[i] = false; } else c.dirt[i] = Math.max(0, c.dirt[i] - 0.06); });
+          layer.querySelectorAll('.fb').forEach(b => { const bx = +b.getAttribute('cx'), by = +b.getAttribute('cy'), i = +b.dataset.i;
+            if(Math.hypot(bx - x, by - loc.y) < 34 || (i >= 0 && !foam[i] && c.dirt[i] === 0)) b.remove(); });
+          for(let k = 0; k < 3; k++){ const d = mk('circle', {cx: (x + (Math.random() - 0.5) * 20).toFixed(1), cy: (loc.y - 6).toFixed(1), r: (2 + Math.random() * 2).toFixed(1), fill: '#5aa8e8', 'fill-opacity': '.85'}); layer.append(d); washFx.push({el: d, vy: 120 + Math.random() * 120, life: 0.5}); }
+          washSound('vatten');
+        }
+        near.forEach(i => { const g = svg.querySelector(`.bg-mud [data-i="${i}"]`); if(g) g.setAttribute('opacity', Math.min(1, c.dirt[i]).toFixed(2)); });
+        if(c.dirt.every(v => v < 0.03) && !layer.querySelector('.fb')) finishWash();
+      }
+      function finishWash(){
+        if(!washing) return;
+        c.dirt = Array(DIRT_N).fill(0); washing = false; save(); paintDirty(); dirtNote = false;
+        blip([659, 784, 988, 1319, 1568], 0.1); say('Skinande ren!'); note('Skinande ren! ✨');
+        const layer = washLayer();
+        if(layer){ const T0 = TYPES[type]; for(let k = 0; k < 14; k++){ const x = T0.wheels[0][0] - 40 + Math.random() * (T0.wheels[1][0] - T0.wheels[0][0] + 80), y = T0.mid - 40 + Math.random() * 90;
+          const n = document.createElementNS('http://www.w3.org/2000/svg', 'text'); n.setAttribute('x', x.toFixed(1)); n.setAttribute('y', y.toFixed(1)); n.setAttribute('font-size', '22'); n.setAttribute('text-anchor', 'middle'); n.textContent = '✨'; layer.append(n); } }
+        setTimeout(() => { el.classList.remove('washing'); washFx = []; drawCar(); }, 1600);
+      }
+      el.querySelector('[data-a="wash"]').addEventListener('click', enterWash);
+      washBtns.forEach(b => b.addEventListener('click', () => { if(b.dataset.tool === 'klar'){ exitWash(); blip([660, 520], 0.06); } else { setTool(b.dataset.tool); blip([700], 0.05); say(b.dataset.tool === 'skum' ? 'Skum' : 'Vatten'); } }));
+      carEl.addEventListener('pointerdown', e => { if(!washing || e.target.closest('.bg-washbar')) return; e.preventDefault(); carEl.setPointerCapture && carEl.setPointerCapture(e.pointerId); washAt(e); });
+      carEl.addEventListener('pointermove', e => { if(!washing || !e.buttons && e.pointerType === 'mouse') return; if(e.target.closest && e.target.closest('.bg-washbar')) return; washAt(e); });
+      function washStep(dt){
+        washFx.forEach(p => { p.life -= dt; p.el.setAttribute('cy', (+p.el.getAttribute('cy') + p.vy * dt).toFixed(1)); p.el.setAttribute('fill-opacity', Math.max(0, p.life * 1.7).toFixed(2)); if(p.life <= 0) p.el.remove(); });
+        washFx = washFx.filter(p => p.life > 0);
+      }
+
+      // ↺ Grundbil: första trycket frågar, andra återställer bilen till hur den såg ut från början.
+      const resetBtn = el.querySelector('[data-a="reset"]');
+      resetBtn.addEventListener('click', () => {
+        if(!resetBtn.classList.contains('sure')){ resetBtn.classList.add('sure'); resetBtn.textContent = 'Säker?'; blip([600], 0.05);
+          setTimeout(() => { if(resetBtn.isConnected){ resetBtn.classList.remove('sure'); resetBtn.textContent = '↺ Grundbil'; } }, 3000); return; }
+        resetBtn.classList.remove('sure'); resetBtn.textContent = '↺ Grundbil';
+        if(running) stopEngine(); if(filling) stopFill();
+        if(st.slot !== null) syncSlot = false;
+        c = st.cars[type] = fixLamps(type, Object.assign({}, STD, DEFAULTS[type], SPECIAL[type].defaults));
+        neonLit = false; lights = false; sirenOff();
+        save(); paintNeon(); paintDirty(); paintFillBtn(); drawCar(); drawOpts(); drawTach(); drawFuel(0);
+        blip([784, 659, 523], 0.08); say('Grundbil'); note(st.slot !== null ? 'Tillbaka till grundbilen! Tryck Klar! för att spara den i garaget.' : 'Tillbaka till grundbilen!');
+      });
+
       el.querySelector('[data-a="types"]').addEventListener('click', showTypes);
       el.querySelector('[data-a="done"]').addEventListener('click', () => {
         carEl.classList.remove('flash'); void carEl.offsetWidth; carEl.classList.add('flash');
         yay.classList.add('on'); blip([523, 659, 784, 1047]); say('Vilken bil!');
+        // Klar! parkerar bilen i garaget: samma plats om den hämtades därifrån, annars första lediga plats.
+        syncSlot = true;
+        if(st.slot !== null && st.garage[st.slot] && st.garage[st.slot].type === type){ save(); note(`Sparad i garaget, plats ${st.slot + 1} 🏠`); }
+        else if(st.garage.length < GARAGE_MAX){ st.garage.push({type, car: {}}); st.slot = st.garage.length - 1; save(); note(`Parkerad i garaget, plats ${st.slot + 1} 🏠`); }
+        else note('Garaget är fullt. Ta bort en bil i garaget först.');
         clearTimeout(yayTimer); yayTimer = setTimeout(() => yay.classList.remove('on'), 2200);
         if(typeof opts.onFinish === 'function') opts.onFinish();
       });
@@ -1606,7 +2200,7 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'byggbilen', title: 'Bygg bilen', icon: '🏎️',
-    about: 'Välj sportbil, SUV, pickup, buss eller formelbil och byt färg, dekor, tak, vinge, motorhuv, fram- och baklampor, fälgar, motor, höjd och hjulstorlek. Starta motorn och varva, och kör sedan ute i en 2D-värld på dagen eller natten. Samma på båda nivåerna.',
+    about: 'Välj sportbil, SUV, pickup, buss eller formelbil och byt färg, dekor, tak, vinge, motorhuv, fram- och baklampor, fälgar, motor, höjd och hjulstorlek. Varje bil har en egen flik: cabriolet och saxdörrar, takbox och snorkel, last på flaket och släpvagn, linjeskylt och ledbuss, stallfärger och däck. Spara upp till sex bilar i garaget. Kör ute i en 2D-värld på dagen eller natten, samla stjärnor, hoppa på ramper och plaska i pölar – och tvätta bilen när den blivit lerig. Samma på båda nivåerna.',
     start,
     _test: {TYPES, LIVERIES, ROOFS, WINGS, HOODS, HEADS, TAILS, WHEELS, ENGINES}
   });

@@ -26,7 +26,7 @@
 .sk-opt.hint{animation:sk-bounce 1s ease-in-out infinite}
 .sk-opt.gone{opacity:0}
 .sk-fly{position:fixed;z-index:4;pointer-events:none;line-height:1;transition:left .7s ease-in-out,top .7s ease-in-out,font-size .7s ease-in-out;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
-.sk-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);z-index:5}
+.sk-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.75);background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);z-index:5}
 .sk-end.on{display:flex}
 .sk-end .sk-big{font-size:clamp(2rem,7vmin,3.2rem);font-weight:800;text-align:center;color:#1D2842}
 .sk-end button{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-size:1.2rem;font-weight:800;border-radius:18px;padding:10px 24px;cursor:pointer}

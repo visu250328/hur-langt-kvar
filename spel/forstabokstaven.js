@@ -26,7 +26,7 @@
 .fb-choice:disabled{cursor:default}
 .fb-card:focus-visible,.fb-choice:focus-visible,.fb-new:focus-visible,.fb-end button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
 .fb-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 92%,transparent);border-radius:inherit}
+  background:rgba(220,234,246,0.92);background:color-mix(in srgb,var(--sky,#DCEAF6) 92%,transparent);border-radius:inherit}
 .fb-end.on{display:flex}
 .fb-end .big{font-size:clamp(2.6rem,9vmin,5rem);font-weight:800;line-height:1}
 .fb-end .stars{font-size:clamp(2.4rem,8vmin,4.5rem);line-height:1}

@@ -23,7 +23,7 @@
 .kl-opt.yes{background:#43b55a;color:#fff;box-shadow:none}
 .kl-hand{cursor:grab}
 .kl-num{cursor:pointer}
-.kl-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.kl-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .kl-end.on{display:flex}
 .kl-end .kl-big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .kl-end button{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-size:1.2rem;font-weight:800;border-radius:18px;padding:10px 24px;cursor:pointer}

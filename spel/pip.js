@@ -23,7 +23,7 @@
 .pip-pad button.on{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2);background:#fff;color:#1D2842}
 .pip-note{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#1D2842;border-radius:16px;padding:8px 18px;font-weight:800;font-size:1.2rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;text-align:center}
 .pip-note.on{opacity:1}
-.pip-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.pip-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .pip-end.on{display:flex}
 .pip-end .big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .pip-end .sub{font-size:1.3rem;font-weight:800}

@@ -25,7 +25,7 @@
 .th-ring.lift{box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),inset 0 5px 0 rgba(255,255,255,.35),0 10px 16px rgba(0,0,0,.25)}
 .th-ring.hint{animation:th-pulse 1s ease-in-out infinite}
 .th-ring.bad{animation:th-shake .4s ease}
-.th-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.th-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .th-end.on{display:flex}
 .th-end .big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .th-end .stars{font-size:3rem}

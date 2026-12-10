@@ -15,7 +15,7 @@
 .dg-area canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .dg-say{position:absolute;left:50%;top:5%;transform:translateX(-50%);background:rgba(255,255,255,.95);color:#1D2842;border-radius:16px;padding:8px 18px;font-weight:800;font-size:1.2rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;max-width:80%;text-align:center}
 .dg-say.on{opacity:1}
-.dg-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 72%,transparent);z-index:5}
+.dg-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.72);background:color-mix(in srgb,var(--sky,#DCEAF6) 72%,transparent);z-index:5}
 .dg-end.on{display:flex}
 .dg-end .dg-big{font-size:clamp(1.8rem,6.5vmin,3rem);font-weight:800;text-align:center;color:#1D2842;padding:0 16px}
 .dg-end .dg-col{font-size:clamp(1.4rem,4vmin,2rem);letter-spacing:.2em}

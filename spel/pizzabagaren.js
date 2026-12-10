@@ -45,7 +45,7 @@
 .pb-bake:disabled{opacity:.5}
 .pb-say{position:absolute;left:50%;top:38%;transform:translateX(-50%);background:rgba(255,255,255,.96);color:#1D2842;border-radius:16px;padding:10px 18px;font-weight:800;font-size:1.2rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;max-width:84%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.15)}
 .pb-say.on{opacity:1}
-.pb-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);z-index:5}
+.pb-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.75);background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);z-index:5}
 .pb-end.on{display:flex}
 .pb-end .pb-big{font-size:clamp(2rem,7vmin,3.2rem);font-weight:800;text-align:center;color:#1D2842}
 .pb-end button{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-size:1.2rem;font-weight:800;border-radius:18px;padding:10px 24px;cursor:pointer}

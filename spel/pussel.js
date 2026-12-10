@@ -20,7 +20,7 @@
 .pz-piece.no{animation:pz-wobble .4s ease}
 .pz-piece:focus-visible,.pz-new:focus-visible,.pz-end button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
 .pz-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 30%,transparent);border-radius:inherit;z-index:10}
+  background:rgba(220,234,246,0.30);background:color-mix(in srgb,var(--sky,#DCEAF6) 30%,transparent);border-radius:inherit;z-index:10}
 .pz-end .big{text-shadow:0 0 12px var(--sky,#DCEAF6),0 0 4px var(--sky,#DCEAF6)}
 .pz-end.on{display:flex}
 .pz-end .big{font-size:clamp(2.4rem,8vmin,4.5rem);font-weight:800;line-height:1}

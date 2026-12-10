@@ -98,7 +98,7 @@
   box-shadow:inset 0 -8px 0 rgba(0,0,0,.25),0 0 0 6px #f5c02e,0 0 0 7px #a87a00,0 0 0 10px #1d2128,0 6px 12px 10px rgba(0,0,0,.25)}
 .pn-bulb{background:radial-gradient(circle at 50% 60%,#8a929c,#4a5059 75%,#2e343c);box-shadow:0 0 0 4px #f4f6f8,0 0 0 6px #b9c0c9,0 0 0 8px #6b7179,0 0 0 10px #3a3f47,inset 0 -6px 10px rgba(0,0,0,.35)}
 .pn-bulb::before{content:"";position:absolute;inset:18% 22% 30%;border-radius:40% 40% 50% 50%;border:2px solid rgba(255,255,255,.18);border-bottom-color:transparent}
-.pn-bulb.on{background:radial-gradient(circle at 50% 55%,#fff 10%,var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000));box-shadow:0 0 0 4px #f4f6f8,0 0 0 6px #b9c0c9,0 0 0 8px #6b7179,0 0 0 10px #3a3f47,0 0 28px 14px var(--c)}
+.pn-bulb.on{background:radial-gradient(circle at 50% 55%,#fff 10%,var(--c) 55%,#222);background:radial-gradient(circle at 50% 55%,#fff 10%,var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000));box-shadow:0 0 0 4px #f4f6f8,0 0 0 6px #b9c0c9,0 0 0 8px #6b7179,0 0 0 10px #3a3f47,0 0 28px 14px var(--c)}
 .pn-sw{background:linear-gradient(90deg,#2e343c,#4a525d 50%,#2e343c);box-shadow:inset 0 0 0 2px #1d2128,inset 0 2px 4px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.4)}
 .pn-sw i{background:linear-gradient(90deg,#9aa1aa,#ffffff 45%,#c9ced4 55%,#8a929c);box-shadow:0 3px 0 #1d2128,0 4px 6px rgba(0,0,0,.4)}
 .pn-led{background:radial-gradient(circle at 40% 30%,#3d4d3d,#162016);box-shadow:0 0 0 2px #1d2128,inset 0 1px 0 rgba(255,255,255,.15)}

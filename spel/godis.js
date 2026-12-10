@@ -24,7 +24,7 @@
   text-shadow:0 2px 0 #9a5bd6,0 0 12px #9a5bd6;pointer-events:none;opacity:0;transition:opacity .2s;z-index:4;white-space:nowrap}
 .gd-note.on{opacity:1}
 .gd-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 80%,transparent);border-radius:inherit;z-index:10}
+  background:rgba(220,234,246,0.80);background:color-mix(in srgb,var(--sky,#DCEAF6) 80%,transparent);border-radius:inherit;z-index:10}
 .gd-end.on{display:flex}
 .gd-end .big{font-size:clamp(2.4rem,8vmin,4.5rem);font-weight:800;line-height:1}
 .gd-end .stars{font-size:clamp(2.4rem,8vmin,4.5rem);line-height:1}

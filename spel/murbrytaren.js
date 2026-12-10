@@ -9,12 +9,13 @@
 .mb-banor{display:flex;gap:6px}
 .mb-bana{width:36px;height:36px;border-radius:50%;border:0;background:var(--card,#fff);color:inherit;font:inherit;font-weight:800;cursor:pointer;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);padding:0}
 .mb-bana.done{background:var(--done,#F2B33D);color:#2B1E00;box-shadow:none}
+.mb-bana:disabled{opacity:.45;cursor:default;font-size:15px}
 .mb-bana.cur{box-shadow:0 0 0 3px var(--sky,#DCEAF6),0 0 0 6px var(--accent,#2F6FD6)}
 .mb-area{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;position:relative}
 .mb-area canvas{border-radius:20px;touch-action:none;box-shadow:0 0 0 4px #3b4a6b}
 .mb-note{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#1D2842;border-radius:16px;padding:8px 16px;font-weight:800;font-size:1.15rem;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center}
 .mb-note.on{opacity:1}
-.mb-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.mb-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .mb-end.on{display:flex}
 .mb-end .big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .mb-end .stars{font-size:3rem;animation:mb-hop .8s ease 2}
@@ -24,12 +25,16 @@
 
   const COL = {r: '#e8473c', o: '#f28a2e', y: '#f5c02e', g: '#43b55a', b: '#2f6fd6', p: '#9a5bd6', k: '#ff7ab0', w: '#eef1f5', n: '#8a5a2b', s: '#6b7584'};
   // Banorna: en rad per klossrad, 10 tecken per rad. Punkt = tomt. Versal = klossen kräver två träffar på stor nivå.
+  // X = stålkloss: går inte att krossa, bollen studsar på den och den behöver inte bort för att klara banan.
+  // Man måste klara en bana för att komma till nästa.
   const BANOR = [
+    {name: 'Första muren', rows: ['..........', '..........', '..rrrrrr..', '..yyyyyy..']},
     {name: 'Regnbågen', rows: ['RRRRRRRRRR', 'oooooooooo', 'YYYYYYYYYY', 'gggggggggg', 'BBBBBBBBBB', 'pppppppppp']},
     {name: 'Hjärtat', rows: ['.kk....kk.', 'kKKk..kKKk', 'kKKKkkKKKk', 'kKKKKKKKKk', '.kKKKKKKk.', '..kKKKKk..', '...kKKk...', '....kk....']},
     {name: 'Bilen', rows: ['...RRRR...', '..RbbbbR..', '.RRRRRRRR.', 'RRRRRRRRRR', 'RRyRRRRyRR', '.ss....ss.', '.ss....ss.']},
     {name: 'Glada gubben', rows: ['..YYYYYY..', '.YYYYYYYY.', 'YYsYYYYsYY', 'YYYYYYYYYY', 'YsYYYYYYsY', 'YYssssssYY', '.YYYYYYYY.', '..YYYYYY..']},
-    {name: 'Fisken', rows: ['...oooo...', '.oOOOOoo.o', 'oOswOOOooo', 'oOOOOOOOoo', '.oOOOOoo.o', '...oooo...']}
+    {name: 'Fisken', rows: ['...oooo...', '.oOOOOoo.o', 'oOswOOOooo', 'oOOOOOOOoo', '.oOOOOoo.o', '...oooo...']},
+    {name: 'Stålmuren', rows: ['ppPPPPPPpp', 'bBBbbbbBBb', 'gggGGGGggg', 'XX..XX..XX', '..........', '.yy.XX.yy.']}
   ];
   const W = 800, H = 600, BW = 72, BH = 28, GAP = 4, X0 = (W - (BW * 10 + GAP * 9)) / 2, Y0 = 50;
 
@@ -40,7 +45,11 @@
     const store = opts.storage || {get(){ return null; }, set(){}};
     let prog = null;
     try{ prog = JSON.parse(store.get('banor-' + level) || 'null'); }catch(e){}
-    if(!prog || !Array.isArray(prog.done)) prog = {current: 0, done: []};
+    if(!prog || !Array.isArray(prog.done)) prog = {current: 0, done: [], v: 2};
+    // Äldre sparning saknade Första muren: flytta allt ett steg och räkna den som klar om något redan var klart.
+    if(prog.v !== 2){ prog = {current: (prog.current || 0) + 1, done: [prog.done.some(Boolean), ...prog.done], v: 2}; }
+    const open = i => i === 0 || !!prog.done[i - 1];
+    while(prog.current > 0 && (prog.current >= BANOR.length || !open(prog.current))) prog.current--;
     const save = () => { try{ store.set('banor-' + level, JSON.stringify(prog)); }catch(e){} };
 
     if(!document.getElementById('mb-css')){ const s = document.createElement('style'); s.id = 'mb-css'; s.textContent = CSS; document.head.append(s); }
@@ -68,8 +77,10 @@
       banorEl.innerHTML = '';
       BANOR.forEach((b, i) => {
         const btn = document.createElement('button'); btn.type = 'button';
+        const ok = open(i);
         btn.className = 'mb-bana' + (prog.done[i] ? ' done' : '') + (i === prog.current ? ' cur' : '');
-        btn.textContent = i + 1; btn.setAttribute('aria-label', `Bana ${i + 1}: ${b.name}` + (prog.done[i] ? ', klar' : ''));
+        btn.disabled = !ok; btn.textContent = ok ? i + 1 : '🔒';
+        btn.setAttribute('aria-label', `Bana ${i + 1}: ${b.name}` + (prog.done[i] ? ', klar' : ok ? '' : ', låst'));
         btn.addEventListener('click', () => load(i)); banorEl.append(btn);
       });
     }
@@ -79,6 +90,7 @@
       bricks = [];
       rows.forEach((row, r) => [...row].forEach((ch, c) => {
         if(ch === '.') return;
+        if(ch === 'X'){ bricks.push({x: X0 + c * (BW + GAP), y: y0 + r * (BH + GAP), col: 'steel', hp: 1, max: 1, steel: true}); return; }
         const lo = ch.toLowerCase(), hp = level === 'big' && ch !== lo ? 2 : 1;
         bricks.push({x: X0 + c * (BW + GAP), y: y0 + r * (BH + GAP), col: COL[lo], hp, max: hp});
       }));
@@ -86,12 +98,12 @@
       pw = {};
       if(i > 0){
         let seed = 7919 * (i + 1); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        const kinds = ['multi', 'wide', 'fire', 'slow'], idx = bricks.map((_, k) => k);
+        const kinds = ['multi', 'wide', 'fire', 'slow'], idx = bricks.map((_, k) => k).filter(k => !bricks[k].steel);
         for(let k = idx.length - 1; k > 0; k--){ const j = Math.floor(rnd() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; }
         idx.slice(0, 4).forEach((k, n) => { bricks[k].pu = kinds[n]; });
       }
       newBall(true); lastHit = clock;
-      note(BANOR[i].name + ': tryck för att skjuta iväg bollen', 2500);
+      note(i === 0 ? 'Tryck för att skjuta iväg bollen. Ta bort alla klossar!' : BANOR[i].steel || bricks.some(b => b.steel) ? BANOR[i].name + ': stålklossarna går inte sönder. Studsa runt dem!' : BANOR[i].name + ': tryck för att skjuta iväg bollen', 3500);
     }
     // ---------- Bollar och stjärnklossar ----------
     // Flera bollar kan vara i spel samtidigt. En ny boll kommer först när alla bollar har försvunnit.
@@ -150,7 +162,7 @@
             // Osynlig hjälp: har ingen kloss träffats på 12 sekunder siktar studsen mot en kvarvarande kloss,
             // så att bollen aldrig fastnar i ett mönster som missar de sista klossarna.
             if(clock - lastHit > 12){
-              const left = bricks.filter(b => b.hp > 0), t = left[Math.floor(Math.random() * left.length)];
+              const left = bricks.filter(b => b.hp > 0 && !b.steel), t = left[Math.floor(Math.random() * left.length)];
               if(t){ a = Math.atan2(t.y + BH / 2 - ball.y, t.x + BW / 2 - ball.x); a = Math.max(-160 * Math.PI / 180, Math.min(-20 * Math.PI / 180, a)); lastHit = clock - 6; }
             }
             ball.vx = Math.cos(a) * sp; ball.vy = Math.sin(a) * sp; ball.y = 560 - ball.r; tone(440, 0.07);
@@ -160,6 +172,13 @@
             if(b.hp <= 0) continue;
             const cx = Math.max(b.x, Math.min(ball.x, b.x + BW)), cy = Math.max(b.y, Math.min(ball.y, b.y + BH));
             if((ball.x - cx) ** 2 + (ball.y - cy) ** 2 > ball.r * ball.r) continue;
+            // Stål: bollen studsar alltid, även eldbollen, och klossen är kvar.
+            if(b.steel){
+              const ox = Math.min(ball.x + ball.r - b.x, b.x + BW - (ball.x - ball.r)), oy = Math.min(ball.y + ball.r - b.y, b.y + BH - (ball.y - ball.r));
+              if(ox < oy){ ball.vx = ball.x < b.x + BW / 2 ? -Math.abs(ball.vx) : Math.abs(ball.vx); }
+              else { ball.vy = ball.y < b.y + BH / 2 ? -Math.abs(ball.vy) : Math.abs(ball.vy); }
+              tone(1200, 0.05, 'triangle', 0.08); break;
+            }
             // Eldbollen går rakt igenom och krossar klossen direkt.
             if(fire) b.hp = 0;
             else {
@@ -177,13 +196,13 @@
       });
       queued.forEach(q => powerUp(...q));
       if(!balls.length) newBall(false);
-      if(bricks.every(b => b.hp <= 0)) win();
+      if(bricks.every(b => b.steel || b.hp <= 0)) win();
     }
     function win(){
       finished = true; prog.done[prog.current] = true; save(); renderBanor();
       [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.12, 'sine', 0.25), i * 110));
       const last = prog.current === BANOR.length - 1;
-      endEl.querySelector('.big').textContent = prog.done.filter(Boolean).length === BANOR.length && last ? 'Alla murar är borta!' : 'Hela muren är borta!';
+      endEl.querySelector('.big').textContent = prog.done.filter(Boolean).length === BANOR.length && last ? 'Alla murar är borta!' : last ? 'Hela muren är borta!' : 'Hela muren är borta! Nästa bana är upplåst.';
       endEl.querySelector('button').textContent = last ? 'Börja om från bana 1' : 'Nästa bana';
       setTimeout(() => endEl.classList.add('on'), 600);
       if(typeof opts.onFinish === 'function') opts.onFinish();
@@ -206,6 +225,19 @@
       const key = col + '|' + hp + '|' + max + '|' + kRes; let s = bricksImg.get(key); if(s) return s;
       const pad = 4, c = document.createElement('canvas'); c.width = Math.ceil((BW + pad * 2) * kRes); c.height = Math.ceil((BH + pad * 2) * kRes);
       const b = c.getContext('2d'); b.setTransform(kRes, 0, 0, kRes, pad * kRes, pad * kRes);
+      if(col === 'steel'){
+        // Stålkloss: borstat stål med fasad kant, nitar i hörnen och gul-svarta varningsränder i mitten.
+        b.fillStyle = 'rgba(0,0,0,.4)'; rr(b, 1.5, 3, BW, BH, 3); b.fill();
+        const st = b.createLinearGradient(0, 0, 0, BH); st.addColorStop(0, '#f2f5f8'); st.addColorStop(0.35, '#b9c2cc'); st.addColorStop(0.5, '#8d97a3'); st.addColorStop(1, '#5c6672');
+        rr(b, 0, 0, BW, BH, 3); b.fillStyle = st; b.fill(); b.strokeStyle = '#2e353d'; b.lineWidth = 1.6; b.stroke();
+        b.save(); rr(b, 0, 0, BW, BH, 3); b.clip(); b.strokeStyle = 'rgba(255,255,255,.18)'; b.lineWidth = 0.6; for(let x = -BH; x < BW; x += 3){ b.beginPath(); b.moveTo(x, 0); b.lineTo(x + BH * 0.3, BH); b.stroke(); }
+        b.beginPath(); b.rect(18, 9, BW - 36, BH - 18); b.clip(); b.fillStyle = '#1c1c1c'; b.fillRect(18, 9, BW - 36, BH - 18); b.fillStyle = '#f5c02e';
+        for(let x = 10; x < BW; x += 10){ b.beginPath(); b.moveTo(x, 9); b.lineTo(x + 5, 9); b.lineTo(x - 5, BH - 9); b.lineTo(x - 10, BH - 9); b.closePath(); b.fill(); } b.restore();
+        b.strokeStyle = 'rgba(0,0,0,.5)'; b.lineWidth = 1; b.strokeRect(18, 9, BW - 36, BH - 18);
+        [[7, 7], [BW - 7, 7], [7, BH - 7], [BW - 7, BH - 7]].forEach(([x, y]) => { const rg = b.createRadialGradient(x - 0.8, y - 0.8, 0.3, x, y, 3); rg.addColorStop(0, '#fff'); rg.addColorStop(1, '#5c6672'); b.fillStyle = rg; b.beginPath(); b.arc(x, y, 2.6, 0, Math.PI * 2); b.fill(); });
+        b.fillStyle = 'rgba(255,255,255,.6)'; rr(b, 4, 1.8, BW - 8, 2.6, 1.3); b.fill();
+        s = {c, pad}; bricksImg.set(key, s); return s;
+      }
       const base = max === 2 && hp === 2 ? mix(col, -0.35) : col;
       b.fillStyle = 'rgba(0,0,0,.35)'; rr(b, 1.5, 3, BW, BH, 6); b.fill();
       const gr = b.createLinearGradient(0, 0, 0, BH); gr.addColorStop(0, mix(base, 0.45)); gr.addColorStop(0.45, base); gr.addColorStop(0.5, mix(base, -0.12)); gr.addColorStop(1, mix(base, -0.4));
@@ -297,7 +329,7 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'murbrytaren', title: 'Murbrytaren', icon: '🧱',
-    about: 'Flytta plattan med fingret och studsa bollen mot klossarna. Missar man bollen kommer en ny. 5 banor: regnbåge, hjärta, bil, glad gubbe och fisk. Stjärnklossar från bana 2 ger fler bollar, bred platta, eldboll eller långsam boll. Stor: smalare platta, snabbare boll och klossar som kräver två träffar.',
+    about: 'Flytta plattan med fingret och studsa bollen mot klossarna. Missar man bollen kommer en ny. 7 banor som låses upp en i taget: första muren, regnbåge, hjärta, bil, glad gubbe, fisk och stålmuren, där stålklossarna inte går sönder och man måste studsa runt dem. Stjärnklossar från bana 2 ger fler bollar, bred platta, eldboll eller långsam boll. Stor: smalare platta, snabbare boll och klossar som kräver två träffar.',
     start
   });
 })();

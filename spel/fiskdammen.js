@@ -24,7 +24,7 @@
 .fd-sp{background:var(--sky,#DCEAF6);border-radius:16px;padding:8px 4px;font-weight:800;font-size:.9rem}
 .fd-sp .e{font-size:2.2rem;line-height:1.2}
 .fd-sp.no .e{filter:grayscale(1) brightness(.2);opacity:.35}
-.fd-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.fd-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .fd-end.on{display:flex}
 .fd-end .fd-big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .fd-end .fd-catch{font-size:2.4rem;max-width:80%;text-align:center}
@@ -152,11 +152,26 @@
     }
 
     // ---------- Ritning ----------
+    // Emojis ritas en gång per storlek till en liten bild och återanvänds (att rita emojitext varje bildruta är
+    // tungt i Safari). Guldfisken färgas guld genom att lägga guld ovanpå bilden och får ett sken; förut användes
+    // canvas-filter, som äldre Safari inte kan, så där blev guldfisken inte guld alls.
+    const sprites = new Map();
+    function sprite(e, size, gold){
+      const px = Math.max(8, Math.round(size * scale * (window.devicePixelRatio || 1))), key = e + '|' + px + '|' + (gold ? 1 : 0);
+      let c = sprites.get(key); if(c) return c;
+      const pad = Math.round(px * (gold ? 0.5 : 0.15)), n = px + pad * 2; c = document.createElement('canvas'); c.width = c.height = n;
+      const b = c.getContext('2d'); b.textAlign = 'center'; b.textBaseline = 'middle';
+      b.font = `${px}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; b.fillText(e, n / 2, n / 2);
+      if(gold){
+        b.globalCompositeOperation = 'source-atop'; b.fillStyle = 'rgba(255,196,40,.55)'; b.fillRect(0, 0, n, n);
+        b.globalCompositeOperation = 'destination-over'; const gl = b.createRadialGradient(n / 2, n / 2, px * 0.2, n / 2, n / 2, n / 2);
+        gl.addColorStop(0, 'rgba(255,220,80,.75)'); gl.addColorStop(1, 'rgba(255,220,80,0)'); b.fillStyle = gl; b.fillRect(0, 0, n, n);
+      }
+      c.__s = n / px; sprites.set(key, c); if(sprites.size > 80) sprites.delete(sprites.keys().next().value); return c;
+    }
     function emoji(e, x, y, size, flip, gold){
-      g.save(); g.translate(x, y); if(flip) g.scale(-1, 1);
-      if(gold){ g.shadowColor = '#ffd23a'; g.shadowBlur = 24; g.filter = 'sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15)'; }
-      g.font = `${Math.round(size)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(e, 0, 0); g.restore();
+      const c = sprite(e, size, gold), w = size * c.__s;
+      g.save(); g.translate(x, y); if(flip) g.scale(-1, 1); g.drawImage(c, -w / 2, -w / 2, w, w); g.restore();
     }
     function draw(){
       const sky = g.createLinearGradient(0, 0, 0, WATER); sky.addColorStop(0, '#9fd6ff'); sky.addColorStop(1, '#e6f6ff');

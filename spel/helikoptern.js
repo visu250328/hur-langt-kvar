@@ -16,7 +16,7 @@
 .hk-stage{flex:1;min-height:0;position:relative}
 .hk-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;border-radius:22px;cursor:pointer}
 .hk-start,.hk-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);border-radius:inherit;z-index:5}
+  background:rgba(220,234,246,0.75);background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);border-radius:inherit;z-index:5}
 .hk-start.on,.hk-end.on{display:flex}
 .hk-play{border:0;width:150px;height:150px;border-radius:50%;background:var(--done,#F2B33D);color:#2B1E00;font-size:64px;cursor:pointer;display:grid;place-items:center;padding-left:10px;box-sizing:border-box}
 .hk-hint{font-weight:700;font-size:1.15rem;opacity:.8}

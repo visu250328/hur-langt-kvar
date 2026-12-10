@@ -15,7 +15,7 @@
 .mk-pad button{border:0;border-radius:18px;background:var(--card,#fff);font-size:1.8rem;cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 0 0 3px var(--line,#C6D1DF);color:var(--ink,#1D2842)}
 .mk-pad button:active{transform:translateY(2px)}
 .mk-hint{position:absolute;left:50%;top:14%;transform:translate(-50%,0);background:rgba(255,255,255,.92);color:#1D2842;border-radius:16px;padding:10px 18px;font-weight:800;font-size:1.2rem;pointer-events:none;text-align:center}
-.mk-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);z-index:5}
+.mk-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.75);background:color-mix(in srgb,var(--sky,#DCEAF6) 75%,transparent);z-index:5}
 .mk-end.on{display:flex}
 .mk-end .big{font-size:clamp(2rem,7vmin,3.6rem);font-weight:800}
 .mk-end .stars{font-size:3rem;animation:mk-hop .8s ease 2}

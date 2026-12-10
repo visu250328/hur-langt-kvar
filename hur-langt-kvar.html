@@ -106,7 +106,7 @@ input[type=search]{
 
 .pill{display:inline-block;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:2px 16px;font-weight:700;font-size:1.1rem;margin-bottom:6px}
 .dot.back{animation:back .9s ease-out}
-.dot.part{background:conic-gradient(color-mix(in srgb,var(--done) 22%,transparent) 0 calc((1 - var(--f)) * 1turn),var(--done) 0)}
+.dot.part{background:conic-gradient(rgba(242,179,61,.22) 0 calc((1 - var(--f)) * 1turn),var(--done) 0);background:conic-gradient(color-mix(in srgb,var(--done) 22%,transparent) 0 calc((1 - var(--f)) * 1turn),var(--done) 0)}
 .dot.food{width:38px;height:38px;display:grid;place-items:center;font-size:22px;line-height:1}
 .dot.food.gone{box-shadow:none}
 .shelf{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:12px}
@@ -208,7 +208,7 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
 /* ---------- Framme ---------- */
 .arrive{
   position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  text-align:center;background:color-mix(in srgb,var(--sky) 90%,transparent);cursor:pointer
+  text-align:center;background:rgba(220,234,246,0.90);background:color-mix(in srgb,var(--sky) 90%,transparent);cursor:pointer
 }
 .arrive.on{display:flex}
 .arrive .e{font-size:7rem;line-height:1}
@@ -2127,8 +2127,8 @@ function orderOf(T, cat){
   return ids;
 }
 function gmOf(T){ if(!T.gm) T.gm = {startRem: T.plan.duration, list: [], bonus: 0, ptr: {}}; return T.gm; }
-// Nytt spel var 15:e minut på resor upp till 4 timmar (10-minutersprickar), annars var 20:e minut.
-const gInterval = () => dotUnit() === 600 ? 900 : 1200;
+// Nytt spel var 10:e minut på resor upp till 4 timmar (10-minutersprickar), annars var 15:e minut.
+const gInterval = () => dotUnit() === 600 ? 600 : 900;
 // Kategori för steg k: först Bilbingo, sedan ett lugnt spel, sedan varvat aktivt och lugnt.
 // Sista 30 minuterna och efter klockan 19 bara lugna spel.
 function catFor(k, milestoneRem, now){

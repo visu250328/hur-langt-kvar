@@ -12,7 +12,7 @@
 .laby-btn{border:0;border-radius:999px;background:var(--card,#fff);color:inherit;font:inherit;font-weight:800;padding:5px 14px;cursor:pointer;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF)}
 .laby-area{flex:1;min-height:0;display:grid;place-items:center;touch-action:none}
 .laby-area canvas{touch-action:none;border-radius:18px}
-.laby-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.laby-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .laby-end.on{display:flex}
 .laby-end .big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .laby-end .em{font-size:3.4rem;animation:laby-hop .7s ease 3}

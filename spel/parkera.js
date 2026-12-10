@@ -31,7 +31,7 @@
 .pk-veh.out{transition:left .9s ease-in}
 .pk-car:focus-visible,.pk-veh:focus-visible,.pk button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pk-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);border-radius:inherit;z-index:10}
+  background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);border-radius:inherit;z-index:10}
 .pk-end.on{display:flex}
 .pk-end .big{font-size:clamp(2.4rem,8vmin,4.5rem);font-weight:800;line-height:1;text-shadow:0 0 12px var(--sky,#DCEAF6)}
 .pk-end .stars{font-size:clamp(2.4rem,8vmin,4.5rem);line-height:1}

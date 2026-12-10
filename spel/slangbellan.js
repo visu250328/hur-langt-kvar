@@ -22,7 +22,7 @@
 .sb-new:focus-visible,.sb-end button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
 .sb-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-weight:700}
 .sb-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 55%,transparent);border-radius:inherit;z-index:5}
+  background:rgba(220,234,246,0.55);background:color-mix(in srgb,var(--sky,#DCEAF6) 55%,transparent);border-radius:inherit;z-index:5}
 .sb-end.on{display:flex}
 .sb-end .big{font-size:clamp(2.4rem,8vmin,4.5rem);font-weight:800;line-height:1;text-shadow:0 0 12px var(--sky,#DCEAF6)}
 .sb-end .stars{font-size:clamp(2.4rem,8vmin,4.5rem);line-height:1}

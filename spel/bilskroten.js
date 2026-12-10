@@ -23,7 +23,7 @@
 .bs-btn:disabled{opacity:.55}
 .bs-say{position:absolute;left:50%;top:10%;transform:translateX(-50%);background:rgba(255,255,255,.95);color:#1D2842;border-radius:16px;padding:8px 18px;font-weight:800;font-size:1.2rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;max-width:80%;text-align:center}
 .bs-say.on{opacity:1}
-.bs-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.bs-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .bs-end.on{display:flex}
 .bs-end .bs-big{font-size:clamp(2rem,7vmin,3.2rem);font-weight:800;text-align:center;color:#1D2842}
 .bs-end button{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-size:1.2rem;font-weight:800;border-radius:18px;padding:10px 24px;cursor:pointer}
@@ -452,7 +452,7 @@
     }
     // Bakgrunden (himmel, skrothögar långt bort, nätstängsel, mark) ändras aldrig och ritas en gång per storlek
     // till en egen bild. Vraken ritas också en gång per sort, färg och skada och återanvänds sedan.
-    let bgCv = null, sprites = new Map();
+    let bgCv = null, sprites = new Map(), bpCv = null, bpKey = '';
     function makeBg(){
       bgCv = document.createElement('canvas'); bgCv.width = cv.width; bgCv.height = cv.height;
       const b = bgCv.getContext('2d');
@@ -563,6 +563,11 @@
       if(!bgCv) makeBg();
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCv, 0, 0);
       g.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
+      // Ritningen ändras bara när en del blir klar: den ritas en gång och kopieras sedan som en bild.
+      const bpk = JSON.stringify(parts) + '|' + cv.width + 'x' + cv.height, bx = Math.floor((ox + (BP.x - 2) * scale) * dpr), by = Math.floor((oy + (BP.y - 2) * scale) * dpr),
+        bw = Math.ceil((BP.w + 12) * scale * dpr), bh = Math.ceil((BP.h + 12) * scale * dpr);
+      if(bpCv && bpKey === bpk){ g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bpCv, bx, by); g.restore(); }
+      else {
       // Ritningen på väggen: blått ritpapper med rutnät, skugga och fästen i hörnen.
       g.fillStyle = 'rgba(0,0,0,.18)'; rr(BP.x + 5, BP.y + 7, BP.w, BP.h, 14); g.fill();
       g.fillStyle = steel(0, BP.y, 0, BP.y + BP.h, '#2a61a8', '#173f78'); rr(BP.x, BP.y, BP.w, BP.h, 14); g.fill();
@@ -573,6 +578,8 @@
       g.fillStyle = 'rgba(255,255,255,.94)'; rr(BP.x + 10, BP.y + 36, BP.w - 20, BP.h - 46, 10); g.fill();
       [[BP.x + 8, BP.y + 8], [BP.x + BP.w - 8, BP.y + 8], [BP.x + 8, BP.y + BP.h - 8], [BP.x + BP.w - 8, BP.y + BP.h - 8]].forEach(([x, y]) => { g.fillStyle = '#c9ced4'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill(); });
       drawNewCar(BP.x + 12, BP.y + 40, 1.08, null);
+      bpCv = bpCv || document.createElement('canvas'); bpCv.width = bw; bpCv.height = bh; bpCv.getContext('2d').drawImage(cv, bx, by, bw, bh, 0, 0, bw, bh); bpKey = bpk;
+      }
       if(task && !finishing){ const [px, py] = partPos(task.part.k); g.strokeStyle = '#f5c02e'; g.lineWidth = 4; g.globalAlpha = 0.6 + Math.sin(clock * 5) * 0.4; g.beginPath(); g.arc(px, py, 20, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
       // Krossen (bakre del): stålram och mörk öppning med räfflade väggar.
       g.fillStyle = steel(CR.x0, 0, CR.x1, 0, '#6b7380', '#3e444d'); g.fillRect(CR.x0, CR.mouth, CR.x1 - CR.x0, GROUND - CR.mouth);

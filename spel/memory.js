@@ -28,7 +28,7 @@
 .mm-front .by{position:absolute;bottom:6px;right:8px;line-height:1}
 .mm-card:focus-visible,.mm-new:focus-visible,.mm-start button:focus-visible,.mm-end button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
 .mm-start,.mm-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;
-  background:color-mix(in srgb,var(--sky,#DCEAF6) 92%,transparent);border-radius:inherit}
+  background:rgba(220,234,246,0.92);background:color-mix(in srgb,var(--sky,#DCEAF6) 92%,transparent);border-radius:inherit}
 .mm-start.on,.mm-end.on{display:flex}
 .mm-start .q{font-size:1.4rem;font-weight:700;opacity:.8}
 .mm-start .opts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}

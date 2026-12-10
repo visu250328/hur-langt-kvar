@@ -16,7 +16,7 @@
 .hf-ring{fill:none;stroke:#e8302a;stroke-width:4;animation:hf-in .35s ease}
 .hf-miss{fill:none;stroke:#8a929c;stroke-width:3;animation:hf-miss .6s ease forwards}
 .hf-hint{fill:rgba(245,192,46,.18);stroke:#f5c02e;stroke-width:4;stroke-dasharray:8 6;animation:hf-pulse 1.2s ease-in-out infinite}
-.hf-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
+.hf-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .hf-end.on{display:flex}
 .hf-end .big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
 .hf-end .em{font-size:3rem}
