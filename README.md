@@ -414,7 +414,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v35). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v36). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -510,7 +510,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v35), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v36). Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
