@@ -139,6 +139,175 @@
      stars: [{x: 990, y: 618}, {x: 990, y: 520}, {x: 1120, y: 618}]}
   ];
   const LEVELS = {small: {ballR: 28, dots: 40}, big: {ballR: 22, dots: 12}};
+  // ---------- Teman: varje banpar har en egen miljö (bara utseendet, fysiken är densamma) ----------
+  // Bakgrunden ritas en gång per tema och storlek till en egen bild, och klossarna en gång per storlek och
+  // material, så att varje bildruta bara lägger ut färdiga bilder.
+  const THEME_OF = ['ang', 'ang', 'strand', 'strand', 'oken', 'oken', 'skog', 'skog', 'vinter', 'vinter', 'natt', 'natt'];
+  const rgb = c => { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); };
+  const hx = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (c, k) => hx(rgb(c).map(v => k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  const hash = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  // Material: wood = trä med ådring (lådor får kryss), ice = genomskinlig is, sand = sandsten i lager.
+  // Sten (fast: true): grå, våt klippa, röd klippa, mossig, snötäckt eller tegel.
+  const THEMES = {
+    ang:    {name: 'Ängen', sky: ['#6fbcf0', '#dff3fd'], ground: ['#79c267', '#4e9a43'], top: '#94d67c', mat: 'wood', wood: '#d9a066', stone: 'gra', dark: false},
+    strand: {name: 'Stranden', sky: ['#56b4ec', '#e8f7fd'], ground: ['#f1d9a2', '#d9b878'], top: '#f6e3b6', mat: 'wood', wood: '#c9a77d', stone: 'klippa', dark: false},
+    oken:   {name: 'Öknen', sky: ['#f6a95b', '#fde9c4'], ground: ['#e9bf7a', '#c89650'], top: '#f1cf92', mat: 'sand', wood: '#e2b273', stone: 'rod', dark: false},
+    skog:   {name: 'Skogen', sky: ['#f4a27a', '#fbe2c2'], ground: ['#5e9e4e', '#3b6f33'], top: '#77b864', mat: 'wood', wood: '#b07a45', stone: 'moss', dark: false},
+    vinter: {name: 'Vintern', sky: ['#9fc9ea', '#eef6fc'], ground: ['#f4f8fc', '#cbdbe9'], top: '#ffffff', mat: 'ice', wood: '#bfe6f5', stone: 'sno', dark: false},
+    natt:   {name: 'Natten', sky: ['#0e1a3a', '#34508a'], ground: ['#2f5a3b', '#1b3524'], top: '#3f7350', mat: 'wood', wood: '#d4a46c', stone: 'tegel', dark: true}
+  };
+  function drawBackground(g, th, W, H, GROUND){
+    const T = THEMES[th];
+    const sky = g.createLinearGradient(0, 0, 0, GROUND); sky.addColorStop(0, T.sky[0]); sky.addColorStop(1, T.sky[1]);
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    const cloud = (x, y, k, a) => { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); [[0, 0, 34], [32, -12, 28], [62, 2, 30], [28, 10, 30], [-26, 8, 22]].forEach(([dx, dy, r]) => { g.moveTo(x + dx * k + r * k, y + dy * k); g.arc(x + dx * k, y + dy * k, r * k, 0, Math.PI * 2); }); g.fill(); };
+    const sun = (x, y, r, col, glow) => { const gr = g.createRadialGradient(x, y, r * 0.5, x, y, r * 3); gr.addColorStop(0, glow); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 3, 0, Math.PI * 2); g.fill();
+      const s2 = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); s2.addColorStop(0, mix(col, 0.6)); s2.addColorStop(1, col); g.fillStyle = s2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+    const ridge = (y0, amp, freq, ph, col, seed) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, GROUND); for(let x = 0; x <= W; x += 20){ g.lineTo(x, y0 - amp * (0.6 * Math.sin(x * freq + ph) + 0.4 * Math.sin(x * freq * 2.3 + seed))); } g.lineTo(W, GROUND); g.closePath(); g.fill(); };
+    const spruce = (x, y, h, col, snow) => { g.fillStyle = col; for(let i = 0; i < 3; i++){ const w = h * (0.42 - i * 0.1), yy = y - h * (0.25 + i * 0.25); g.beginPath(); g.moveTo(x, yy - h * 0.32); g.lineTo(x + w, yy + h * 0.12); g.lineTo(x - w, yy + h * 0.12); g.closePath(); g.fill();
+        if(snow){ g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, yy - h * 0.32); g.lineTo(x + w * 0.45, yy - h * 0.12); g.lineTo(x - w * 0.45, yy - h * 0.12); g.closePath(); g.fill(); g.fillStyle = col; } }
+      g.fillRect(x - h * 0.03, y - h * 0.18, h * 0.06, h * 0.18); };
+    if(th === 'ang'){
+      sun(1080, 100, 46, '#ffd34d', 'rgba(255,230,140,.6)');
+      cloud(170, 120, 1, 0.95); cloud(760, 90, 0.9, 0.95); cloud(470, 170, 0.6, 0.8);
+      ridge(560, 40, 0.004, 1, '#b5dca0', 1); ridge(600, 30, 0.006, 3, '#97cf82', 2);
+      [[420, 600, 70], [500, 610, 50], [1150, 600, 64]].forEach(([x, y, r]) => { g.fillStyle = '#6b4a2b'; g.fillRect(x - 5, y - r * 0.6, 10, r * 0.6); g.fillStyle = '#5fae4f'; g.beginPath(); g.arc(x, y - r * 0.85, r * 0.45, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,.15)'; g.beginPath(); g.arc(x - r * 0.15, y - r, r * 0.2, 0, Math.PI * 2); g.fill(); });
+    }else if(th === 'strand'){
+      sun(1060, 110, 44, '#ffe066', 'rgba(255,240,170,.55)');
+      cloud(250, 110, 0.9, 0.95); cloud(700, 140, 0.7, 0.9);
+      const sea = g.createLinearGradient(0, 470, 0, GROUND); sea.addColorStop(0, '#2f8fc9'); sea.addColorStop(1, '#6cc6e6'); g.fillStyle = sea; g.fillRect(0, 470, W, GROUND - 470);
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; for(let i = 0; i < 26; i++){ const x = hash(i) * W, y = 490 + hash(i + 40) * 120; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 4, x + 20, y); g.stroke(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(560, 470); g.lineTo(560, 418); g.lineTo(590, 466); g.closePath(); g.fill(); g.fillStyle = '#8a5a3a'; g.fillRect(538, 468, 46, 8);
+      // Palm.
+      const palm = (x, h) => { g.strokeStyle = '#8a6440'; g.lineWidth = 12; g.beginPath(); g.moveTo(x, GROUND); g.quadraticCurveTo(x + 30, GROUND - h * 0.6, x + 14, GROUND - h); g.stroke();
+        g.fillStyle = '#3f9a4a'; for(let i = 0; i < 6; i++){ const a = -Math.PI / 2 + (i - 2.5) * 0.55; g.beginPath(); g.ellipse(x + 14 + Math.cos(a) * 40, GROUND - h + Math.sin(a) * 18 + 14, 46, 10, a, 0, Math.PI * 2); g.fill(); } };
+      palm(1150, 230); palm(60, 180);
+    }else if(th === 'oken'){
+      sun(1050, 120, 58, '#fff1b8', 'rgba(255,230,160,.7)');
+      ridge(520, 50, 0.003, 0.5, '#f0c487', 4);
+      // Pyramider långt bort.
+      [[470, 520, 110], [600, 530, 70]].forEach(([x, y, h]) => { g.fillStyle = '#e1ad6c'; g.beginPath(); g.moveTo(x - h, y); g.lineTo(x, y - h); g.lineTo(x + h, y); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + h, y); g.lineTo(x + h * 0.15, y); g.closePath(); g.fill(); });
+      ridge(590, 34, 0.005, 2.2, '#e8b673', 5);
+      const cactus = (x, h) => { g.fillStyle = '#4f9a54'; const r = 10; g.beginPath(); g.roundRect ? g.roundRect(x - r, GROUND - h, r * 2, h, r) : g.rect(x - r, GROUND - h, r * 2, h); g.fill();
+        g.beginPath(); g.roundRect ? g.roundRect(x - 34, GROUND - h * 0.7, 14, h * 0.35, 7) : g.rect(x - 34, GROUND - h * 0.7, 14, h * 0.35); g.fill(); g.fillRect(x - 28, GROUND - h * 0.42, 22, 10);
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x - 5, GROUND - h + 8, 3, h - 16); };
+      cactus(1150, 110); cactus(560, 70);
+    }else if(th === 'skog'){
+      sun(1000, 260, 40, '#ffcf7a', 'rgba(255,190,120,.6)');
+      cloud(300, 120, 0.8, 0.6); cloud(820, 90, 0.7, 0.55);
+      ridge(420, 90, 0.0035, 2, '#b98e9a', 7); ridge(480, 60, 0.005, 0.4, '#8f7a8f', 8);
+      for(let i = 0; i < 30; i++){ const x = (i * 43 + hash(i) * 30) % W; spruce(x, 600, 110 + hash(i + 3) * 60, '#6f9277', false); }
+      for(let i = 0; i < 14; i++){ const x = (i * 93 + 20) % W; if(x > 140 && x < 280) continue; spruce(x, GROUND + 4, 160 + hash(i + 9) * 70, '#3a6a48', false); }
+    }else if(th === 'vinter'){
+      sun(1060, 110, 40, '#fff6d6', 'rgba(255,255,255,.6)');
+      cloud(260, 120, 0.9, 0.85); cloud(760, 100, 0.8, 0.85);
+      // Snöiga berg.
+      [[300, 520, 260, 200], [700, 520, 300, 260], [1050, 520, 230, 180]].forEach(([x, y, w, h]) => { g.fillStyle = '#a9bfd6'; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x, y - h); g.lineTo(x + w, y); g.closePath(); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - w * 0.3, y - h * 0.7); g.lineTo(x, y - h); g.lineTo(x + w * 0.3, y - h * 0.7); g.lineTo(x + w * 0.1, y - h * 0.62); g.lineTo(x - w * 0.08, y - h * 0.72); g.closePath(); g.fill(); });
+      ridge(590, 30, 0.006, 1.2, '#e4eef7', 9);
+      for(let i = 0; i < 10; i++){ const x = (i * 131 + 30) % W; if(x > 140 && x < 280) continue; spruce(x, GROUND + 4, 120 + hash(i + 2) * 70, '#3b6650', true); }
+      g.fillStyle = 'rgba(255,255,255,.85)'; for(let i = 0; i < 80; i++){ g.beginPath(); g.arc(hash(i) * W, hash(i + 99) * (GROUND - 40), 1.5 + hash(i + 7) * 2, 0, Math.PI * 2); g.fill(); }
+    }else{
+      // Natt: stjärnhimmel, måne och ett slott i silhuett med tända fönster.
+      g.fillStyle = '#fff'; for(let i = 0; i < 120; i++){ g.globalAlpha = 0.4 + hash(i + 5) * 0.6; g.beginPath(); g.arc(hash(i) * W, hash(i + 50) * 420, 0.8 + hash(i + 3) * 1.6, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+      sun(1050, 110, 44, '#f4f1dc', 'rgba(220,230,255,.35)');
+      g.fillStyle = 'rgba(160,160,140,.35)'; [[1036, 98, 8], [1062, 122, 6], [1048, 128, 4]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
+      ridge(560, 40, 0.004, 1, '#1d3150', 11);
+      g.fillStyle = '#18263f'; const cx = 520;
+      g.fillRect(cx - 120, 420, 240, 160); [[-130, 380, 50], [80, 380, 50], [-30, 340, 60]].forEach(([dx, y, w]) => { g.fillRect(cx + dx, y, w, 200); g.beginPath(); g.moveTo(cx + dx - 6, y); g.lineTo(cx + dx + w / 2, y - 50); g.lineTo(cx + dx + w + 6, y); g.closePath(); g.fill(); });
+      for(let x = cx - 120; x < cx + 120; x += 24) g.fillRect(x, 408, 14, 14);
+      g.fillStyle = '#ffd56a'; [[cx - 110, 420], [cx + 100, 420], [cx, 380], [cx - 60, 470], [cx + 50, 470]].forEach(([x, y]) => { g.beginPath(); g.roundRect ? g.roundRect(x - 5, y, 10, 16, 5) : g.rect(x - 5, y, 10, 16); g.fill(); });
+      ridge(600, 26, 0.006, 3, '#22402d', 12);
+    }
+    // Marken med en ljusare kant och lite struktur.
+    const gr = g.createLinearGradient(0, GROUND, 0, H); gr.addColorStop(0, T.ground[0]); gr.addColorStop(1, T.ground[1]); g.fillStyle = gr; g.fillRect(0, GROUND, W, H - GROUND);
+    g.fillStyle = T.top; g.fillRect(0, GROUND - 2, W, 7);
+    for(let i = 0; i < 90; i++){ const x = hash(i + 200) * W, y = GROUND + 10 + hash(i + 300) * (H - GROUND - 14);
+      if(th === 'ang' || th === 'skog' || th === 'natt'){ g.fillStyle = th === 'natt' ? 'rgba(0,0,0,.18)' : 'rgba(0,60,0,.18)'; g.fillRect(x, y, 2, 6); }
+      else if(th === 'vinter'){ g.fillStyle = 'rgba(120,150,190,.18)'; g.beginPath(); g.ellipse(x, y, 10, 2, 0, 0, Math.PI * 2); g.fill(); }
+      else { g.strokeStyle = 'rgba(150,110,60,.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 12, y - 3, x + 24, y); g.stroke(); } }
+    if(th === 'ang'){ ['#ff6f91', '#fff', '#ffd34d', '#b77dff'].forEach((c, k) => { g.fillStyle = c; for(let i = 0; i < 10; i++){ const x = hash(i * 7 + k) * W; if(x > 150 && x < 270) continue; g.beginPath(); g.arc(x, GROUND + 3 + hash(i + k * 11) * 8, 3, 0, Math.PI * 2); g.fill(); } }); }
+    if(th === 'strand'){ g.fillStyle = '#f7b9c4'; [[420, 662], [880, 676], [640, 690]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 5, Math.PI, 0); g.fill(); }); }
+    if(th === 'skog'){ [[440, GROUND + 2], [1170, GROUND + 4]].forEach(([x, y]) => { g.fillStyle = '#f2ebe0'; g.fillRect(x - 2, y - 12, 4, 12); g.fillStyle = '#d6402f'; g.beginPath(); g.arc(x, y - 12, 9, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 3, y - 15, 1.6, 0, Math.PI * 2); g.arc(x + 3, y - 17, 1.4, 0, Math.PI * 2); g.fill(); }); }
+    // Temats namn uppe till vänster.
+    g.font = 'bold 22px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = T.dark ? 'rgba(255,255,255,.8)' : 'rgba(29,40,66,.55)'; g.fillText(T.name, 24, 40);
+  }
+  // En kloss, ritad med mitten i origo. fast = sten som inte rör sig.
+  function drawBlock(g, w, h, th, fast){
+    const T = THEMES[th], rr = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, ww, hh, r) : g.rect(x, y, ww, hh); };
+    const x = -w / 2, y = -h / 2;
+    if(fast){
+      const base = {gra: '#9aa3ad', klippa: '#7f8a92', rod: '#c7774a', moss: '#8d9488', sno: '#9aa6b2', tegel: '#9a5a44'}[T.stone];
+      const gr = g.createLinearGradient(x, y, x + w * 0.3, y + h); gr.addColorStop(0, mix(base, 0.3)); gr.addColorStop(1, mix(base, -0.35));
+      rr(x, y, w, h, 6); g.fillStyle = gr; g.fill();
+      g.save(); rr(x, y, w, h, 6); g.clip();
+      if(T.stone === 'tegel'){
+        g.strokeStyle = 'rgba(40,20,15,.45)'; g.lineWidth = 1.5; for(let yy = y + 10, row = 0; yy < y + h; yy += 10, row++){ g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); for(let xx = x + (row % 2) * 11; xx < x + w; xx += 22){ g.beginPath(); g.moveTo(xx, yy - 10); g.lineTo(xx, yy); g.stroke(); } }
+      }else if(T.stone === 'rod'){
+        g.strokeStyle = 'rgba(120,50,20,.35)'; g.lineWidth = 2; for(let yy = y + 8; yy < y + h; yy += 9){ g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + w / 2, yy + 3, x + w, yy); g.stroke(); }
+      }else{
+        for(let i = 0; i < Math.max(3, w * h / 500); i++){ const px = x + hash(i + w) * w, py = y + hash(i + h * 3) * h, r = 3 + hash(i + 9) * 6;
+          g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(px, py, r * 1.3, r, 0.4, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(px - 1, py - 1, r * 0.8, r * 0.5, 0.4, 0, Math.PI * 2); g.fill(); }
+      }
+      if(T.stone === 'moss'){ g.fillStyle = '#5f9a4c'; g.beginPath(); g.moveTo(x, y); for(let xx = x; xx <= x + w; xx += 8) g.lineTo(xx, y + 4 + hash(xx) * 6); g.lineTo(x + w, y); g.closePath(); g.fill(); }
+      if(T.stone === 'klippa'){ g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y, w, h * 0.3); }
+      g.restore();
+      if(T.stone === 'sno'){ g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 2, y + 4); g.quadraticCurveTo(x - 2, y - 6, x + 8, y - 6); g.lineTo(x + w - 8, y - 6); g.quadraticCurveTo(x + w + 2, y - 6, x + w + 2, y + 4); for(let xx = x + w; xx >= x; xx -= 10) g.lineTo(xx, y + 4 + hash(xx) * 6); g.closePath(); g.fill(); }
+      rr(x, y, w, h, 6); g.strokeStyle = mix(base, -0.55); g.lineWidth = 2; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 4, y + 2, w - 8, 2);
+      return;
+    }
+    if(T.mat === 'ice'){
+      const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, 'rgba(235,250,255,.95)'); gr.addColorStop(0.5, 'rgba(170,220,240,.85)'); gr.addColorStop(1, 'rgba(110,180,215,.9)');
+      rr(x, y, w, h, 4); g.fillStyle = gr; g.fill();
+      g.save(); rr(x, y, w, h, 4); g.clip();
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(x, y + h * 0.7); g.lineTo(x + w * 0.4, y); g.lineTo(x + w * 0.55, y); g.lineTo(x + w * 0.15, y + h); g.lineTo(x, y + h); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + w * 0.65, y + h * 0.3); g.lineTo(x + w * 0.8, y + h * 0.55); g.lineTo(x + w * 0.72, y + h * 0.8); g.stroke();
+      g.restore();
+      rr(x, y, w, h, 4); g.strokeStyle = '#5c9cc2'; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x + 3, y + 2, w - 6, 2);
+      return;
+    }
+    const c = T.wood, sand = T.mat === 'sand';
+    const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, mix(c, 0.28)); gr.addColorStop(0.5, c); gr.addColorStop(1, mix(c, -0.25));
+    rr(x, y, w, h, sand ? 3 : 4); g.fillStyle = gr; g.fill();
+    g.save(); rr(x, y, w, h, 4); g.clip();
+    const crate = Math.abs(w - h) < 14 && !sand;
+    if(sand){
+      // Sandsten: tunna lager och små hål.
+      g.strokeStyle = 'rgba(140,90,40,.3)'; g.lineWidth = 1.5; for(let yy = y + 6; yy < y + h; yy += 7){ g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + w / 2, yy + 2, x + w, yy - 1); g.stroke(); }
+      g.fillStyle = 'rgba(120,80,40,.3)'; for(let i = 0; i < w * h / 300; i++){ g.beginPath(); g.arc(x + hash(i + w) * w, y + hash(i * 3 + h) * h, 1.2, 0, Math.PI * 2); g.fill(); }
+    }else if(crate){
+      // Låda: ram av brädor och ett kryss.
+      const b = Math.max(5, w * 0.16); g.strokeStyle = mix(c, -0.35); g.lineWidth = 1.4;
+      g.fillStyle = mix(c, -0.12); g.fillRect(x, y, w, b); g.fillRect(x, y + h - b, w, b); g.fillRect(x, y, b, h); g.fillRect(x + w - b, y, b, h);
+      g.save(); g.translate(0, 0); g.beginPath(); g.moveTo(x + b, y + b); g.lineTo(x + w - b, y + h - b); g.lineWidth = b * 0.9; g.strokeStyle = mix(c, -0.12); g.stroke(); g.restore();
+      g.strokeStyle = mix(c, -0.4); g.lineWidth = 1; g.strokeRect(x + b, y + b, w - 2 * b, h - 2 * b);
+      g.fillStyle = '#5b6470'; [[x + b / 2, y + b / 2], [x + w - b / 2, y + b / 2], [x + b / 2, y + h - b / 2], [x + w - b / 2, y + h - b / 2]].forEach(([px, py]) => { g.beginPath(); g.arc(px, py, 1.6, 0, Math.PI * 2); g.fill(); });
+    }else{
+      // Planka: ådring längs den långa sidan och spikar i ändarna.
+      const along = w > h, L = along ? w : h, S = along ? h : w;
+      g.strokeStyle = 'rgba(110,60,25,.35)'; g.lineWidth = 1.2;
+      for(let k = 1; k < 4; k++){ const o = -S / 2 + S * k / 4; g.beginPath();
+        for(let t = 0; t <= 1.001; t += 0.1){ const p = -L / 2 + L * t, q = o + Math.sin(t * 9 + k * 2) * 1.6; along ? (t ? g.lineTo(p, q) : g.moveTo(p, q)) : (t ? g.lineTo(q, p) : g.moveTo(q, p)); } g.stroke(); }
+      if(L > 60){ g.strokeStyle = 'rgba(110,60,25,.4)'; g.beginPath(); along ? g.ellipse(L * 0.15, 0, 5, Math.min(3, S / 4), 0, 0, Math.PI * 2) : g.ellipse(0, L * 0.15, Math.min(3, S / 4), 5, 0, 0, Math.PI * 2); g.stroke(); }
+      g.fillStyle = '#5b6470'; [-1, 1].forEach(sg => { const p = sg * (L / 2 - 6); g.beginPath(); along ? g.arc(p, 0, 1.8, 0, Math.PI * 2) : g.arc(0, p, 1.8, 0, Math.PI * 2); g.fill(); });
+    }
+    g.restore();
+    rr(x, y, w, h, sand ? 3 : 4); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 3, y + 1.5, w - 6, 1.6);
+  }
+  // Stjärna: blank guldstjärna med kontur och glansfläck.
+  function drawStar(g, R, glow){
+    if(glow){ const gl = g.createRadialGradient(0, 0, R * 0.4, 0, 0, R * 2); gl.addColorStop(0, 'rgba(255,220,100,.55)'); gl.addColorStop(1, 'rgba(255,220,100,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R * 2, 0, Math.PI * 2); g.fill(); }
+    g.beginPath(); for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.48 : R * 1.12; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath();
+    const gr = g.createRadialGradient(-R * 0.3, -R * 0.4, 0, 0, 0, R * 1.2); gr.addColorStop(0, '#fff6c2'); gr.addColorStop(0.45, '#ffcf2e'); gr.addColorStop(1, '#e08a00');
+    g.fillStyle = gr; g.fill(); g.strokeStyle = '#a85f00'; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-R * 0.28, -R * 0.38, R * 0.22, R * 0.12, -0.6, 0, Math.PI * 2); g.fill();
+  }
 
   // Världen för en bana. Används av spelet och av testerna, så att de räknar likadant.
   function buildWorld(M, bana){
@@ -200,7 +369,7 @@
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'sb-bana' + (prog.done[i] ? ' done' : '') + (i === prog.current ? ' cur' : '');
         btn.textContent = i + 1;
-        btn.setAttribute('aria-label', `Bana ${i + 1}, ${b.name}` + (prog.done[i] ? ', klar' : '') + (i === prog.current ? ', vald' : ''));
+        btn.setAttribute('aria-label', `Bana ${i + 1}, ${b.name}, ${THEMES[THEME_OF[i]].name}` + (prog.done[i] ? ', klar' : '') + (i === prog.current ? ', vald' : ''));
         btn.addEventListener('click', () => goTo(i));
         banorEl.append(btn);
       });
@@ -368,99 +537,115 @@
       ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
       ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
+    // Färdiga bilder: bakgrunden per tema och storlek, klossarna per storlek, material och upplösning.
+    let bgImg = null, bgKey = '', blockImgs = new Map();
+    const theme = () => THEME_OF[prog.current] || 'ang';
+    function background(){
+      const {s, ox, oy, cw, ch, dpr} = view, key = theme() + '|' + canvas.width + 'x' + canvas.height;
+      if(bgImg && bgKey === key) return bgImg;
+      const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+      const b = c.getContext('2d'); b.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+      b.save(); b.beginPath(); b.roundRect ? b.roundRect(0, 0, W, H, 22) : b.rect(0, 0, W, H); b.clip();
+      drawBackground(b, theme(), W, H, GROUND); b.restore();
+      bgImg = c; bgKey = key; return c;
+    }
+    function blockImg(w, h, fast){
+      const res = Math.round(view.s * view.dpr * 4) / 4, key = theme() + '|' + w + '|' + h + '|' + (fast ? 1 : 0) + '|' + res;
+      let im = blockImgs.get(key);
+      if(!im){ const pad = 10, c = document.createElement('canvas'); c.width = Math.ceil((w + pad * 2) * res); c.height = Math.ceil((h + pad * 2) * res);
+        const b = c.getContext('2d'); b.setTransform(res, 0, 0, res, (w / 2 + pad) * res, (h / 2 + pad) * res); drawBlock(b, w, h, theme(), fast);
+        im = {c, pad, res}; blockImgs.set(key, im); if(blockImgs.size > 200) blockImgs.delete(blockImgs.keys().next().value); }
+      return im;
+    }
     function draw(){
-      const {s, ox, oy, cw, ch, dpr} = view;
+      const {s, ox, oy, cw, ch, dpr} = view, th = THEMES[theme()];
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(background(), 0, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cw, ch);
       ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
-
-      // himmel, kullar och mark
-      const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-      sky.addColorStop(0, '#8fd0f7'); sky.addColorStop(1, '#dff2fd');
-      ctx.fillStyle = sky; roundRect(0, 0, W, H, 22); ctx.fill();
       ctx.save(); roundRect(0, 0, W, H, 22); ctx.clip();
-      ctx.fillStyle = '#a9d98f'; ctx.beginPath(); ctx.ellipse(300, GROUND + 30, 420, 140, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#9bd082'; ctx.beginPath(); ctx.ellipse(950, GROUND + 40, 480, 120, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#7cc36b'; ctx.fillRect(0, GROUND, W, H - GROUND);
-      ctx.fillStyle = '#6aae5a'; ctx.fillRect(0, GROUND, W, 6);
-      ctx.fillStyle = '#fff'; [[160, 110, 40], [205, 100, 52], [255, 112, 38], [760, 80, 34], [800, 70, 46], [845, 82, 32]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(1080, 95, 48, 0, Math.PI * 2); ctx.fill();
 
-      // slangbellans bakre del
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#7a4f2a'; ctx.lineWidth = 16;
-      ctx.beginPath(); ctx.moveTo(SLING.x - 4, GROUND); ctx.lineTo(SLING.x - 4, SLING.y + 40); ctx.lineTo(SLING.x - 26, SLING.y - 14); ctx.stroke();
+      // skuggor på marken under klossar och stjärnor som står där
+      ctx.fillStyle = th.dark ? 'rgba(0,0,0,.3)' : 'rgba(30,40,20,.22)';
+      blocks.forEach(b => { if(b.position.y + b.plugin.h / 2 < GROUND - 30) return; ctx.beginPath(); ctx.ellipse(b.position.x, GROUND + 3, b.plugin.w * 0.6 + 6, 5, 0, 0, Math.PI * 2); ctx.fill(); });
+
+      // slangbellans bakre del: en träklyka med ådring
+      const wood = (x0, y0, x1, y1, w, c) => { const gr = ctx.createLinearGradient(x0 - w, 0, x0 + w, 0); gr.addColorStop(0, mix(c, 0.25)); gr.addColorStop(1, mix(c, -0.35));
+        ctx.strokeStyle = mix(c, -0.55); ctx.lineWidth = w + 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = gr; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - w * 0.25, y0); ctx.lineTo(x1 - w * 0.25, y1); ctx.stroke(); };
+      ctx.fillStyle = th.dark ? 'rgba(0,0,0,.3)' : 'rgba(30,40,20,.22)'; ctx.beginPath(); ctx.ellipse(SLING.x, GROUND + 3, 30, 5, 0, 0, Math.PI * 2); ctx.fill();
+      wood(SLING.x - 2, GROUND, SLING.x - 2, SLING.y + 40, 18, '#8a5a30');
+      wood(SLING.x - 4, SLING.y + 44, SLING.x - 26, SLING.y - 14, 14, '#7a4f2a');
       const bandBack = {x: SLING.x - 26, y: SLING.y - 14}, bandFront = {x: SLING.x + 20, y: SLING.y - 14};
-      if(ballState === 'aim' || ballState === 'ready'){
-        ctx.strokeStyle = '#5a2f17'; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(bandBack.x, bandBack.y); ctx.lineTo(ball.position.x, ball.position.y); ctx.stroke();
-      }
+      const band = (a, b2) => { ctx.strokeStyle = '#3d1f10'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+        ctx.strokeStyle = '#6b3a20'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); };
+      if(ballState === 'aim' || ballState === 'ready') band(bandBack, ball.position);
 
       // siktlinje
       if(ballState === 'aim' && pull){
-        ctx.fillStyle = 'rgba(255,255,255,.95)';
-        preview().forEach((p, i, a) => { ctx.globalAlpha = 1 - i / (a.length + 4); ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill(); });
+        ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5;
+        preview().forEach((p, i, a) => { ctx.globalAlpha = 1 - i / (a.length + 4); ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
         ctx.globalAlpha = 1;
       }
 
-      // klossar
+      // klossar (färdiga bilder, vridna)
       blocks.forEach(b => {
-        const {w, h} = b.plugin;
+        const {w, h} = b.plugin, im = blockImg(w, h, b.isStatic);
         ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
-        if(b.isStatic){
-          ctx.fillStyle = '#9aa3ad'; roundRect(-w / 2, -h / 2, w, h, 6); ctx.fill();
-          ctx.strokeStyle = '#6f7882'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.restore();
-          return;
-        }
-        ctx.fillStyle = '#d9a066'; roundRect(-w / 2, -h / 2, w, h, 5); ctx.fill();
-        ctx.strokeStyle = '#a8713d'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.strokeStyle = 'rgba(168,113,61,.5)'; ctx.lineWidth = 2;
-        ctx.beginPath();
-        if(w > h){ ctx.moveTo(-w / 2 + 8, -2); ctx.lineTo(w / 2 - 8, -2); } else { ctx.moveTo(-2, -h / 2 + 8); ctx.lineTo(-2, h / 2 - 8); }
-        ctx.stroke();
+        ctx.drawImage(im.c, -w / 2 - im.pad, -h / 2 - im.pad, im.c.width / im.res, im.c.height / im.res);
         ctx.restore();
       });
 
       // stjärnor
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `${STAR_R * 2.1}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
       stars.forEach(st => {
         if(st.got) return;
         ctx.save(); ctx.translate(st.body.position.x, st.body.position.y); ctx.rotate(st.body.angle);
-        ctx.fillText('⭐', 0, 2); ctx.restore();
+        drawStar(ctx, STAR_R, th.dark); ctx.restore();
       });
       sparkles.forEach(p => {
-        ctx.globalAlpha = 1 - p.t / 50;
-        ctx.font = `${STAR_R * (2 + p.t / 25)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-        ctx.fillText('⭐', p.x, p.y - p.t * 1.6);
+        ctx.save(); ctx.globalAlpha = 1 - p.t / 50; ctx.translate(p.x, p.y - p.t * 1.6); ctx.rotate(p.t * 0.08);
+        drawStar(ctx, STAR_R * (1 + p.t / 50), false);
+        ctx.fillStyle = '#fff'; for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2, r = STAR_R * 1.4 + p.t; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
       });
       ctx.globalAlpha = 1;
 
-      // bollen, med ett glatt ansikte
+      // slangbellans främre gren ritas före bollen, så att ansiktet syns
+      wood(SLING.x + 2, SLING.y + 44, SLING.x + 20, SLING.y - 14, 14, '#8c5a30');
+
+      // gummibandet och läderlappen bakom bollen, så att bollens ansikte syns
+      if(ballState === 'aim' || ballState === 'ready'){
+        band(bandFront, ball.position);
+        // läderlappen bakom bollen
+        const a = Math.atan2(ball.position.y - SLING.y + 14, ball.position.x - SLING.x + 3);
+        ctx.save(); ctx.translate(ball.position.x, ball.position.y); ctx.rotate(a);
+        ctx.fillStyle = '#5a2f17'; ctx.beginPath(); ctx.ellipse(cfg.ballR * 0.75, 0, cfg.ballR * 0.35, cfg.ballR * 0.75, 0, -Math.PI / 2, Math.PI / 2); ctx.fill(); ctx.restore();
+      }
+      // bollen: blank röd boll med ett glatt ansikte
       if(ball && ballState !== 'gone'){
         const r = cfg.ballR;
-        ctx.save(); ctx.translate(ball.position.x, ball.position.y); ctx.rotate(ball.angle);
-        ctx.fillStyle = '#e8473c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.4, r * 0.28, 0, Math.PI * 2); ctx.fill();
+        if(ball.position.y > GROUND - 120){ ctx.fillStyle = th.dark ? 'rgba(0,0,0,.3)' : 'rgba(30,40,20,.2)'; ctx.beginPath(); ctx.ellipse(ball.position.x, GROUND + 3, r * 0.9, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+        ctx.save(); ctx.translate(ball.position.x, ball.position.y);
+        const gr = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); gr.addColorStop(0, '#ff9a8a'); gr.addColorStop(0.45, '#e8473c'); gr.addColorStop(1, '#9a1f17');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6e140e'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.rotate(ball.angle);
         ctx.fillStyle = '#2b1e1e';
         ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.08, r * 0.11, 0, Math.PI * 2); ctx.arc(r * 0.3, -r * 0.08, r * 0.11, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#2b1e1e'; ctx.lineWidth = r * 0.09;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-r * 0.27, -r * 0.12, r * 0.04, 0, Math.PI * 2); ctx.arc(r * 0.33, -r * 0.12, r * 0.04, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#2b1e1e'; ctx.lineWidth = r * 0.09; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(0, r * 0.12, r * 0.38, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.rotate(-ball.angle);
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-r * 0.38, -r * 0.45, r * 0.24, r * 0.14, -0.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
-      // slangbellans främre del, över bollen
-      ctx.strokeStyle = '#8c5a30'; ctx.lineWidth = 16;
-      ctx.beginPath(); ctx.moveTo(SLING.x + 4, SLING.y + 40); ctx.lineTo(SLING.x + 20, SLING.y - 14); ctx.stroke();
-      if(ballState === 'aim' || ballState === 'ready'){
-        ctx.strokeStyle = '#5a2f17'; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(bandFront.x, bandFront.y); ctx.lineTo(ball.position.x, ball.position.y); ctx.stroke();
-      }
       // en hand som visar var man drar, tills första skottet
       if(ballState === 'ready' && !engine.__shot){
         const k = (Math.sin(performance.now() / 400) + 1) / 2;
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = 0.85; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
         ctx.fillText('👆', SLING.x - 40 - k * 50, SLING.y + 55 + k * 25);
         ctx.globalAlpha = 1;
@@ -506,7 +691,7 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'slangbellan', title: 'Slangbellan', icon: '🎯',
-    about: 'Dra bollen bakåt i slangbellan och släpp. Få loss alla tre stjärnorna på varje bana. 12 banor, hur många skott som helst. Liten: större boll och hel siktlinje. Stor: mindre boll och kort siktlinje.',
+    about: 'Dra bollen bakåt i slangbellan och släpp. Få loss alla tre stjärnorna på varje bana. 12 banor i sex miljöer (äng, strand, öken, skog, vinter och natt), hur många skott som helst. Liten: större boll och hel siktlinje. Stor: mindre boll och kort siktlinje.',
     start,
     _test: {BANOR, buildWorld, makeBall, launch, W, H, GROUND, SLING, MAX_PULL, POWER, STAR_MOVE}
   });

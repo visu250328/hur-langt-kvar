@@ -82,7 +82,34 @@
 .pn button:focus-visible,.pn [tabindex]:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes pn-hit{0%{box-shadow:inset 0 0 0 3px #8a929c,0 0 0 0 #fff8b0}30%{box-shadow:inset 0 0 0 3px #f5c02e,0 0 0 8px #fff8b0}100%{box-shadow:inset 0 0 0 3px #8a929c,0 0 0 0 rgba(255,248,176,0)}}
 @keyframes pn-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}35%{transform:rotate(-16deg)}55%{transform:rotate(12deg)}75%{transform:rotate(-8deg)}}
-@media (prefers-reduced-motion: reduce){ .pn-bell.ring,.pn-tile.hit{animation:none} }`;
+@media (prefers-reduced-motion: reduce){ .pn-bell.ring,.pn-tile.hit{animation:none} }
+/* Ny ritstil (december 2026): borstad metall, fasade kanter, skruvar, blanka knappar och glas med reflexer. */
+.pn-board{background:radial-gradient(circle at 14px 14px,#e9ecef 0 3px,#8a929c 3.5px 5px,#3a3f47 5.5px 6px,transparent 6.5px),radial-gradient(circle at calc(100% - 14px) 14px,#e9ecef 0 3px,#8a929c 3.5px 5px,#3a3f47 5.5px 6px,transparent 6.5px),radial-gradient(circle at 14px calc(100% - 14px),#e9ecef 0 3px,#8a929c 3.5px 5px,#3a3f47 5.5px 6px,transparent 6.5px),radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#e9ecef 0 3px,#8a929c 3.5px 5px,#3a3f47 5.5px 6px,transparent 6.5px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(150deg,#56606c,#2a3038);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 -3px 0 rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.25)}
+.pn-mod2{background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(160deg,#4d5561,#353b44);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.35),inset 0 0 0 2px #262b32,0 4px 10px rgba(0,0,0,.3)}
+.pn-plabel{background:linear-gradient(#34405e,#141c33);border:1px solid #0b1020;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 0 rgba(255,255,255,.08);text-shadow:0 1px 0 #000;color:#e9eef7}
+.pn-tile{background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 1px,rgba(0,0,0,.025) 1px 2px,transparent 2px 4px),linear-gradient(160deg,#f1f3f6,#c6ccd4 55%,#a7aeb7);
+  box-shadow:inset 0 0 0 2px #8a929c,inset 0 2px 0 rgba(255,255,255,.85),inset 0 -3px 0 rgba(0,0,0,.18),0 3px 0 #23272e,0 6px 10px rgba(0,0,0,.28)}
+.pn-tile::before,.pn-tile::after{background:radial-gradient(circle at 35% 30%,#f4f6f8,#9aa1aa 60%,#5b6470);box-shadow:0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(0,0,0,.25)}
+.pn-push{background-image:radial-gradient(ellipse at 50% 18%,rgba(255,255,255,.65),rgba(255,255,255,0) 55%),linear-gradient(rgba(255,255,255,.12),rgba(0,0,0,.22))!important;
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5),0 0 0 3px #1d2128,0 0 0 5px #8a929c,0 5px 0 5px #23272e,0 8px 10px 5px rgba(0,0,0,.25)}
+.pn-big{background:radial-gradient(ellipse at 45% 25%,rgba(255,255,255,.7),rgba(255,255,255,0) 45%),radial-gradient(circle at 40% 35%,#ff7a6e,#c9342a 65%,#7a140e);
+  box-shadow:inset 0 -8px 0 rgba(0,0,0,.25),0 0 0 6px #f5c02e,0 0 0 7px #a87a00,0 0 0 10px #1d2128,0 6px 12px 10px rgba(0,0,0,.25)}
+.pn-bulb{background:radial-gradient(circle at 50% 60%,#8a929c,#4a5059 75%,#2e343c);box-shadow:0 0 0 4px #f4f6f8,0 0 0 6px #b9c0c9,0 0 0 8px #6b7179,0 0 0 10px #3a3f47,inset 0 -6px 10px rgba(0,0,0,.35)}
+.pn-bulb::before{content:"";position:absolute;inset:18% 22% 30%;border-radius:40% 40% 50% 50%;border:2px solid rgba(255,255,255,.18);border-bottom-color:transparent}
+.pn-bulb.on{background:radial-gradient(circle at 50% 55%,#fff 10%,var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000));box-shadow:0 0 0 4px #f4f6f8,0 0 0 6px #b9c0c9,0 0 0 8px #6b7179,0 0 0 10px #3a3f47,0 0 28px 14px var(--c)}
+.pn-sw{background:linear-gradient(90deg,#2e343c,#4a525d 50%,#2e343c);box-shadow:inset 0 0 0 2px #1d2128,inset 0 2px 4px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.4)}
+.pn-sw i{background:linear-gradient(90deg,#9aa1aa,#ffffff 45%,#c9ced4 55%,#8a929c);box-shadow:0 3px 0 #1d2128,0 4px 6px rgba(0,0,0,.4)}
+.pn-led{background:radial-gradient(circle at 40% 30%,#3d4d3d,#162016);box-shadow:0 0 0 2px #1d2128,inset 0 1px 0 rgba(255,255,255,.15)}
+.pn-led.on{background:radial-gradient(circle at 40% 30%,#fff 0 15%,var(--c) 45%);box-shadow:0 0 12px 3px var(--c),0 0 0 2px #1d2128}
+.pn-key{background:linear-gradient(#ffffff,#d5dbe3 60%,#b9c0c9);box-shadow:0 3px 0 #5b6470,0 5px 6px rgba(0,0,0,.25),inset 0 1px 0 #fff}
+.pn-disp{background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 40%,#16301e,#081008);text-shadow:0 0 8px #5dfc7a,0 0 2px #b6ffc4;
+  box-shadow:inset 0 0 0 3px #1d2128,inset 0 4px 10px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.3)}
+.pn-fuse{background:linear-gradient(#3a414b,#22272e);box-shadow:inset 0 0 0 3px #15181d,inset 0 2px 0 rgba(255,255,255,.12)}
+.pn-l3{background:linear-gradient(90deg,#22272e,#3a414b 50%,#22272e);box-shadow:inset 0 0 0 3px #15181d,0 1px 0 rgba(255,255,255,.3)}
+.pn-l3 .knob{background:radial-gradient(ellipse at 50% 20%,rgba(255,255,255,.7),rgba(255,255,255,0) 60%),linear-gradient(#ffd65a,#e0a91c);box-shadow:0 3px 0 #9c7410,0 5px 6px rgba(0,0,0,.35)}
+.pn-secret{background:linear-gradient(#fff8d6,#ffe792);box-shadow:inset 0 0 0 2px #f5c02e,0 2px 0 #c99a12}`;
 
   const SVGNS = 'http://www.w3.org/2000/svg';
   // Placeringen är fast: samma "slumpade" ordning för reglagen varje gång (fast frö), så panelen ser
@@ -294,7 +321,7 @@
 
     // --- Reglagen ---
     function ctlPush(color, label, onPress){
-      const t = ctile(), b = document.createElement('button'); b.type = 'button'; b.className = 'pn-push'; b.style.background = color; b.setAttribute('aria-label', label);
+      const t = ctile(), b = document.createElement('button'); b.type = 'button'; b.className = 'pn-push'; b.style.backgroundColor = color; b.setAttribute('aria-label', label);
       b.addEventListener('click', () => { onPress(); use(label); }); t.append(b); controls++; return {t, reset(){}};
     }
     function ctlSwitch(label, onToggle){

@@ -86,75 +86,188 @@
 
   // ---------- Biltyperna, sedda från sidan, fronten åt höger (500 × 260) ----------
   const TYPES = {
-    // Sportbilen: en egen kilformad superbil med mittmotor. Vass låg nos, rak motorhuv som stiger mot en mycket
-    // lutande vindruta, kort låg kupé framför bakaxeln, lång motorkåpa som sluttar ned mot en rak bakdel.
-    // Större hjul bak än fram, stort luftintag framför bakhjulet, skarp kilformad sidolinje, ventiler på
-    // motorkåpan och svart tröskel.
-    sport: {name: 'Sportbil', shade: true, glass: true,
-      body: 'M50 204 L44 198 Q40 192 41 182 L43 158 Q45 150 56 148 L150 136 Q178 128 198 122 L268 118 Q282 118 292 124 L344 156 L470 182 Q480 186 479 192 L477 198 Q474 204 462 204 Z',
-      win: 'M214 126 L266 122 Q279 122 288 128 L330 155 L220 153 Q214 140 214 126 Z', winLine: '', door: 'M210 124 L216 198 M336 158 L332 198',
-      detail: () => `<path d="M468 182 Q330 166 150 162" stroke="#fff" stroke-width="3" fill="none" opacity=".4" stroke-linecap="round"/>
-        <path d="M466 192 Q330 178 150 174" stroke="#000" stroke-width="2.5" fill="none" opacity=".2" stroke-linecap="round"/>
-        <path d="M206 166 L170 164 Q160 176 162 194 L204 194 Z" fill="#1d1d1d" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M203 171 L168 170 M203 178 L164 177 M203 185 L163 185 M203 191 L163 191" stroke="#5b6470" stroke-width="2"/>
-        <path d="M84 148 L170 134 M90 154 L176 140" stroke="#1d1d1d" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-        <path d="M150 198 L380 198 L380 204 L150 204 Z" fill="#1d1d1d"/>
-        <rect x="294" y="162" width="16" height="5" rx="2.5" fill="#1d1d1d"/>`,
-      mirror: [318, 148],
-      wheels: [[122, 204, 40], [398, 204, 35]], head: [456, 181], tail: [44, 160], roof: [232, 120], wing: [66, 148], hood: [404, 168],
-      exhaust: [46, 198], mid: 174, band: 192, doorX: 270, front: 479},
-    // SUV:n: en egen modern SUV, upprätt och robust med korta överhäng, lutande vindruta, nästan plant tak och
-    // en rak bakdel med lite lutning. Mörka skärmbreddare runt hjulen och längs tröskeln, svarta stolpar mellan
-    // rutorna (taket ser ut att sväva), dörrhandtag, backspegel och en skulpterad sidolinje.
-    suv: {name: 'SUV', shade: true, glass: true,
-      body: 'M62 204 L60 150 Q60 126 66 112 L76 80 Q80 66 96 66 L306 62 Q322 62 332 70 L362 106 Q372 110 386 111 L446 116 Q464 120 466 138 L468 190 Q468 204 456 204 Z',
-      win: 'M90 80 L150 79 L150 112 L82 112 Q82 92 90 80 Z M160 79 L232 78 L232 112 L160 112 Z M242 78 L306 76 Q318 76 326 85 L350 112 L242 112 Z',
-      winLine: '', door: 'M237 77 L237 196 M155 79 L155 166 M352 116 L348 168',
-      detail: c => `<path d="M76 122 Q260 118 448 124" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
-        <path d="M76 132 Q260 128 448 134" stroke="#000" stroke-width="2.5" fill="none" opacity=".15" stroke-linecap="round"/>
-        <rect x="149" y="77" width="12" height="37" fill="#1d1d1d"/><rect x="231" y="76" width="12" height="38" fill="#1d1d1d"/>
-        <path d="M82 204 A54 54 0 0 1 190 204" stroke="#2a2e35" stroke-width="12" fill="none"/><path d="M338 204 A54 54 0 0 1 446 204" stroke="#2a2e35" stroke-width="12" fill="none"/>
-        <path d="M190 192 L338 192 L338 204 L190 204 Z" fill="#2a2e35"/><path d="M440 188 L468 184 L468 200 L444 204 Z" fill="#b9c0c9" stroke="#222" stroke-width="1.5"/>
-        <rect x="178" y="126" width="20" height="5" rx="2.5" fill="#d9dde3" stroke="#222" stroke-width="1.2"/><rect x="262" y="126" width="20" height="5" rx="2.5" fill="#d9dde3" stroke="#222" stroke-width="1.2"/>`,
-      mirror: [344, 104],
-      wheels: [[136, 204, 40], [392, 204, 40]], head: [458, 128], tail: [62, 122], roof: [200, 62], wing: [96, 66], hood: [416, 113],
-      exhaust: [62, 198], mid: 150, band: 176, doorX: 290, front: 468},
-    lastbil: {name: 'Pickup', shade: true, glass: true,
-      detail: c => `<path d="M44 140 L236 140 M244 138 Q350 134 466 142" stroke="#fff" stroke-width="3" fill="none" opacity=".3" stroke-linecap="round"/>
-        <path d="M44 134 L236 134" stroke="#222" stroke-width="2" opacity=".35"/><path d="M72 140 L72 196" stroke="#222" stroke-width="2" opacity=".3"/>
-        <path d="M66 204 A50 50 0 0 1 166 204 M346 204 A50 50 0 0 1 446 204" stroke="#2a2e35" stroke-width="10" fill="none"/>
-        <rect x="282" y="140" width="20" height="5" rx="2.5" fill="#d9dde3" stroke="#222" stroke-width="1.2"/>
-        <path d="M352 118 Q364 106 380 110 L380 122 Q364 126 352 118 Z" fill="${c}" stroke="#222" stroke-width="2" stroke-linejoin="round"/>`,
-      body: 'M40 204 L40 130 L238 130 L238 88 Q242 74 258 74 L330 74 Q342 74 350 84 L382 124 L450 130 Q470 134 472 154 L472 204 Z',
-      win: 'M254 86 L334 86 L362 124 L254 124 Z', winLine: '', door: 'M240 128 L240 196 M330 126 L330 196',
-      wheels: [[116, 204, 38], [396, 204, 38]], head: [466, 146], tail: [44, 144], roof: [292, 74], wing: [64, 130], hood: [420, 130],
-      exhaust: [44, 198], mid: 158, band: 180, doorX: 290, front: 472},
-    buss: {name: 'Buss', shade: true, glass: true,
-      detail: () => `<path d="M30 128 L474 128" stroke="#fff" stroke-width="3" opacity=".3"/><path d="M30 186 L474 186" stroke="#d9dde3" stroke-width="3"/><path d="M30 189 L474 189" stroke="#222" stroke-width="1" opacity=".4"/>`,
-      body: 'M30 206 L30 70 Q30 56 44 56 L440 56 Q458 56 463 72 L474 122 L474 206 Z',
-      win: 'M52 72 L96 72 L96 118 L52 118 Z M104 72 L148 72 L148 118 L104 118 Z M156 72 L200 72 L200 118 L156 118 Z M208 72 L252 72 L252 118 L208 118 Z M260 72 L304 72 L304 118 L260 118 Z M312 72 L356 72 L356 118 L312 118 Z M432 70 L455 72 L466 118 L432 118 Z',
-      winLine: '', door: 'M392 72 L392 200 L424 200 L424 72 Z M408 72 L408 200',
-      wheels: [[108, 206, 34], [384, 206, 34]], head: [466, 172], tail: [36, 172], roof: [240, 56], wing: [48, 58], hood: [452, 140],
-      exhaust: [36, 200], mid: 150, band: 176, doorX: 230, front: 474},
-    // Formelbil: en egen modern formelbil. Lång låg kaross med spetsig nos som sluttar ned mot frontvingen,
-    // sidolådor med luftintag, motorkåpa som stiger mot ett luftintag ovanför förarens huvud, bakvinge över
-    // bakhjulet. Föraren sitter i cockpit (hjälmen ritas under karossen så att den sticker upp ur öppningen)
-    // med skyddsbåge (halo). Länkarmar, bottenplatta och frontvinge med ändplatta i bilens färg.
-    formel: {name: 'Formelbil', noArch: true, shade: true,
+    // Sportbilen: en egen kompakt mittmotorcoupé i den nya ritstilen. Kort front med skärmar som reser sig över
+    // huven, kupén mitt på med ett långt rutparti och lutande framruta, tak som flyter ut i en sluttande
+    // motorkåpa, korta överhäng, rundade bakskärmar och ett stort skulpterat luftintag framför bakhjulet.
+    // Ingen grill och inga emblem från riktiga märken.
+    sport: {name: 'Sportbil',
+      body: 'M70 230 L60 226 Q54 220 54 208 L56 192 Q58 180 65 174 L62 168 Q70 164 88 164 Q126 162 162 151 Q196 138 224 127 Q246 119 268 118 Q292 118 308 125 Q332 138 352 153 Q360 158 374 160 Q410 162 440 172 Q464 180 472 193 L472 206 Q470 216 460 220 L425 222 L425 213 A41 41 0 0 0 343 213 L343 228 L188 229 L188 213 A42 42 0 0 0 104 213 L104 226 L84 228 Z',
+      win: 'M192 147 Q214 131 248 124 L276 123 Q294 124 306 131 L344 155 L232 156 Q206 154 192 147 Z',
+      hq: {arch: [42, 41], archY: 213, wellBottom: 228, scoop: [306, 214], badge: [88, 190],
+        paint: (P, c, id) => `
+          <path d="M314 172 Q262 168 222 168 Q210 194 218 220 L306 220 Q296 194 314 172 Z" fill="url(#${id}sc)"/>
+          <path d="M314 171.5 Q262 167.5 222 167.5" stroke="${P.hi}" stroke-width="1.5" fill="none" opacity=".9"/>
+          <path d="M306 220 Q296 196 312 174" stroke="${P.hi}" stroke-width="1" fill="none" opacity=".35"/>
+          <path d="M224 168 Q204 167 194 178 Q188 196 192 220 L218 220 Q210 194 224 168 Z" fill="#0b0c0f"/>
+          <path d="M220 172 Q206 173 198 182 Q194 198 196 218 L214 218 Q208 194 220 172 Z" fill="url(#${id}cf)"/>
+          <path d="M96 194 Q146 158 196 184" stroke="#fff" stroke-width="2.4" fill="none" opacity=".35" stroke-linecap="round"/>
+          <path d="M98 199 Q146 165 194 189" stroke="${P.xd}" stroke-width="3" fill="none" opacity=".22"/>
+          <path d="M338 186 Q384 162 430 186" stroke="#fff" stroke-width="2.2" fill="none" opacity=".4" stroke-linecap="round"/>
+          <path d="M340 191 Q384 169 428 191" stroke="${P.xd}" stroke-width="2.5" fill="none" opacity=".2"/>
+          <path d="M62 167 Q70 165.5 88 165.5 Q126 164 162 153 Q200 139 228 128" stroke="#fff" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M375 162 Q410 164 440 174 Q462 181 468 190" stroke="#fff" stroke-width="2.2" fill="none" opacity=".6" stroke-linecap="round"/>
+          <ellipse cx="404" cy="166" rx="30" ry="4" fill="url(#${id}sp)" transform="rotate(7 404 166)"/>
+          <ellipse cx="274" cy="120" rx="20" ry="3" fill="url(#${id}sp)"/>
+          <ellipse cx="166" cy="149" rx="26" ry="3" fill="url(#${id}sp)" transform="rotate(-15 166 149)" opacity=".75"/>`,
+        carbon: (id, c) => `
+          <path d="M188 220 L343 220 L343 229 L188 230 Z" fill="url(#${id}cf)"/><path d="M190 220 L343 219.5" stroke="${mix(c, -0.1)}" stroke-width="1.2"/>
+          <path d="M50 212 L104 213 L104 232 L50 232 Z" fill="url(#${id}cf)"/>
+          ${[66, 78, 90].map(x => `<path d="M${x} 214 L${x - 4} 232" stroke="#3b3f45" stroke-width="2"/>`).join('')}
+          <path d="M425 212 L476 206 L476 224 L425 224 Z" fill="url(#${id}cf)"/><path d="M430 219 L478 213" stroke="#5b6068" stroke-width="1.4"/>
+          <path d="M442 198 L470 195 L469 204 L444 206 Z" fill="#0b0c0f"/><path d="M444 200 L468 197.5 L467.5 203 L445 204.5 Z" fill="url(#${id}cf)"/>`,
+        seams: P => `<g stroke="${P.xd}" stroke-width="1.1" fill="none" opacity=".85">
+            <path d="M342 158 Q346 186 340 220"/><path d="M232 155 Q226 162 226 168"/><path d="M66 172 Q96 168 124 161"/><path d="M376 161 Q382 168 381 175"/></g>
+          <rect x="278" y="177" width="16" height="3.2" rx="1.6" fill="${P.dd}"/><rect x="278" y="177" width="16" height="1.1" rx=".55" fill="${P.hi}" opacity=".6"/>`,
+        glass: `<path d="M246 160 L290 116 L308 116 L264 160 Z" fill="#fff" opacity=".13"/><path d="M276 160 L320 116 L328 116 L284 160 Z" fill="#fff" opacity=".08"/>
+          <path d="M192 151 Q270 146 346 154 L346 164 L192 164 Z" fill="#000" opacity=".3"/><path d="M210 138 Q232 127 260 125" stroke="#cfe3ff" stroke-width="1.2" fill="none" opacity=".5"/>
+          <path d="M236 125 Q231 141 233 158" stroke="#0b0d10" stroke-width="4" fill="none"/>`,
+        mirror: (P, c) => `<path d="M339 159 L342 154" stroke="#0b0d10" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M337 154 Q340 148.5 349 148.5 Q354 149 353.5 152 Q352.5 155 345 155 Z" fill="${c}" stroke="${P.xd}" stroke-width="1.1"/>
+          <path d="M339.5 151.5 Q344 149.8 351 150" stroke="#fff" stroke-width="1" opacity=".75" fill="none"/>`},
+      wheels: [[146, 208, 36], [384, 209, 35]], head: [462, 182], tail: [57, 177], roof: [272, 119], wing: [82, 163], hood: [404, 165],
+      exhaust: [62, 229], mid: 192, band: 200, doorX: 280, front: 472},
+    // SUV:n: en egen modern SUV i den nya stilen. Upprätt och robust med korta överhäng, lutande vindruta, långt
+    // nästan plant tak med takreling, svarta stolpar så att taket ser ut att sväva, mörka skärmbreddare och
+    // tröskelpaneler, en skarp skulderlinje under rutorna och en rak bakdel med takspoiler.
+    suv: {name: 'SUV',
+      body: 'M66 226 L60 218 Q56 210 57 196 L58 132 Q60 104 68 92 Q72 84 84 83 L300 80 Q316 80 326 88 L364 122 Q372 128 388 129 L446 134 Q466 138 470 152 L472 196 Q472 210 462 214 L432 216 L432 210 A46 46 0 0 0 340 210 L340 224 L184 225 L184 210 A48 48 0 0 0 88 210 L88 222 L76 226 Z',
+      win: 'M88 94 L150 91 L150 124 L84 124 Q84 104 88 94 Z M160 91 L240 89 L240 124 L160 124 Z M250 89 L304 88 Q318 88 326 96 L352 124 L250 124 Z',
+      hq: {arch: [48, 46], archY: 210, wellBottom: 226, grad: [80, 226], badge: [96, 160],
+        housing: 'M-30 -7 L-2 -6 Q4 -5 5 0 L5 7 L-26 6 Q-31 0 -30 -7 Z', headT: 'translate(-2 0)', tailT: 'rotate(-90)',
+        paint: (P, c, id) => `
+          <path d="M70 136 Q260 132 448 138" stroke="#fff" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M70 140 Q260 136 448 142" stroke="${P.xd}" stroke-width="2.6" fill="none" opacity=".3"/>
+          <path d="M92 186 Q260 182 336 186 M430 184 Q450 184 468 186" stroke="#fff" stroke-width="1.4" fill="none" opacity=".3"/>
+          <path d="M370 126 Q420 130 446 136 Q462 140 468 150" stroke="#fff" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M70 92 Q76 86 90 85 L300 82" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>
+          <ellipse cx="416" cy="131" rx="30" ry="3.5" fill="url(#${id}sp)" transform="rotate(5 416 131)"/>
+          <ellipse cx="200" cy="82" rx="60" ry="3" fill="url(#${id}sp)" opacity=".8"/>
+          <path d="M60 150 L60 196" stroke="#fff" stroke-width="1.5" opacity=".25"/>`,
+        carbon: (id, c) => `
+          <path d="M80 210 A56 56 0 0 1 192 210 L184 210 A48 48 0 0 0 88 210 Z" fill="#23262b"/><path d="M332 210 A54 54 0 0 1 440 210 L432 210 A46 46 0 0 0 340 210 Z" fill="#23262b"/>
+          <path d="M80 210 A56 56 0 0 1 192 210 M332 210 A54 54 0 0 1 440 210" stroke="#3a3e45" stroke-width="1.2" fill="none"/>
+          <path d="M184 210 L340 210 L340 226 L184 226 Z" fill="#23262b"/><path d="M184 210 L340 210" stroke="#3a3e45" stroke-width="1.2"/>
+          <path d="M56 206 L88 206 L88 226 L56 226 Z M432 206 L476 204 L476 220 L432 220 Z" fill="#23262b"/>
+          <path d="M440 210 L474 208" stroke="#9aa1aa" stroke-width="2.4"/><path d="M60 210 L86 210" stroke="#9aa1aa" stroke-width="2.4"/>
+          <path d="M452 166 L471 165 L471 186 L452 186 Z" fill="#14161a"/>${[170, 175, 180].map(y => `<path d="M454 ${y} L470 ${y}" stroke="#3a3e45" stroke-width="1.5"/>`).join('')}`,
+        seams: P => `<g stroke="${P.xd}" stroke-width="1.1" fill="none" opacity=".85">
+            <path d="M155 92 L155 210"/><path d="M245 90 L245 210"/><path d="M354 124 Q358 160 352 206"/><path d="M380 130 Q386 136 384 144"/><path d="M64 120 L64 200"/></g>
+          <rect x="149" y="89" width="12" height="36" fill="#14161a"/><rect x="239" y="87" width="12" height="38" fill="#14161a"/>
+          <rect x="176" y="140" width="18" height="3.4" rx="1.7" fill="${P.dd}"/><rect x="262" y="140" width="18" height="3.4" rx="1.7" fill="${P.dd}"/>
+          <rect x="176" y="140" width="18" height="1.2" rx=".6" fill="${P.hi}" opacity=".6"/><rect x="262" y="140" width="18" height="1.2" rx=".6" fill="${P.hi}" opacity=".6"/>
+          <path d="M104 78 L106 82 M290 76 L292 80" stroke="#3a3e45" stroke-width="3"/><path d="M100 77 Q200 73 296 75" stroke="#9aa1aa" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M102 76 Q200 72 294 74" stroke="#e9ecef" stroke-width="1.2" fill="none"/>`,
+        glass: `<path d="M110 130 L160 80 L178 80 L128 130 Z M200 130 L250 80 L268 80 L218 130 Z M282 130 L332 80 L340 80 L290 130 Z" fill="#fff" opacity=".12"/>
+          <path d="M80 118 L360 118 L360 130 L80 130 Z" fill="#000" opacity=".3"/>`,
+        mirror: (P, c) => `<path d="M352 124 L356 118" stroke="#0b0d10" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M350 118 Q352 110 364 110 Q371 111 370 115 Q369 120 358 120 Z" fill="${c}" stroke="${P.xd}" stroke-width="1.1"/>
+          <path d="M352.5 114.5 Q358 112 367 112.5" stroke="#fff" stroke-width="1" opacity=".75" fill="none"/>`},
+      wheels: [[136, 207, 37], [386, 207, 37]], head: [466, 147], tail: [62, 156], roof: [196, 79], wing: [80, 84], hood: [416, 131],
+      exhaust: [64, 222], mid: 170, band: 182, doorX: 250, front: 472},
+    // Pickupen: en egen pickup i den nya stilen. Hög motorhuv, upprätt hytt med lutande vindruta, flak med
+    // svart flakkant och baklucka, mörka skärmbreddare, kromad list på stötfångarna och en skulderlinje som
+    // löper från fronten längs hela flaket.
+    lastbil: {name: 'Pickup',
+      body: 'M48 226 L42 218 L42 140 Q42 134 48 134 L236 134 L238 96 Q240 86 252 85 L316 83 Q328 83 336 91 L370 124 Q378 130 394 131 L450 136 Q468 140 472 154 L474 198 Q474 212 462 216 L438 218 L438 210 A46 46 0 0 0 346 210 L346 224 L172 225 L172 210 A48 48 0 0 0 76 210 L76 222 L60 226 Z',
+      win: 'M252 96 L310 94 Q322 94 330 102 L358 127 L252 127 Z',
+      hq: {arch: [48, 46], archY: 210, wellBottom: 226, grad: [84, 226], badge: [214, 164],
+        housing: 'M-30 -7 L-2 -6 Q4 -5 5 0 L5 7 L-26 6 Q-31 0 -30 -7 Z', headT: 'translate(-2 0)', tailT: 'rotate(-90)',
+        paint: (P, c, id) => `
+          <path d="M46 146 L236 146 Q340 144 450 148" stroke="#fff" stroke-width="2.2" fill="none" opacity=".5" stroke-linecap="round"/>
+          <path d="M46 150 L236 150 Q340 148 450 152" stroke="${P.xd}" stroke-width="2.6" fill="none" opacity=".3"/>
+          <path d="M376 128 Q420 132 450 138 Q466 142 470 152" stroke="#fff" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M242 98 Q244 89 254 88 L316 86" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M60 190 L236 190 M244 190 L344 190" stroke="#fff" stroke-width="1.4" opacity=".28"/>
+          <ellipse cx="420" cy="133" rx="30" ry="3.5" fill="url(#${id}sp)" transform="rotate(5 420 133)"/>
+          <ellipse cx="282" cy="85" rx="26" ry="2.6" fill="url(#${id}sp)" opacity=".8"/>`,
+        carbon: (id, c) => `
+          <path d="M68 210 A56 56 0 0 1 180 210 L172 210 A48 48 0 0 0 76 210 Z" fill="#23262b"/><path d="M338 210 A54 54 0 0 1 446 210 L438 210 A46 46 0 0 0 346 210 Z" fill="#23262b"/>
+          <path d="M68 210 A56 56 0 0 1 180 210 M338 210 A54 54 0 0 1 446 210" stroke="#3a3e45" stroke-width="1.2" fill="none"/>
+          <path d="M172 214 L346 214 L346 226 L172 226 Z" fill="#23262b"/>
+          <path d="M40 204 L76 204 L76 226 L40 226 Z M438 204 L476 202 L476 220 L438 220 Z" fill="#c9ced4"/><path d="M40 206 L76 206 M438 206 L476 204" stroke="#fff" stroke-width="1.5"/>
+          <path d="M40 222 L76 222 M438 218 L476 216" stroke="#6b7179" stroke-width="2"/>
+          <path d="M40 133 L236 133 L236 139 L40 139 Z" fill="#1b1d21"/><path d="M42 134.5 L234 134.5" stroke="#4a4e55" stroke-width="1"/>
+          <path d="M454 160 L472 159 L473 188 L454 188 Z" fill="#14161a"/>${[165, 171, 177, 183].map(y => `<path d="M456 ${y} L471 ${y}" stroke="#9aa1aa" stroke-width="1.6"/>`).join('')}`,
+        seams: P => `<g stroke="${P.xd}" stroke-width="1.1" fill="none" opacity=".85">
+            <path d="M54 140 L54 204"/><path d="M238 100 L238 206"/><path d="M244 98 L244 208"/><path d="M342 128 Q346 166 340 206"/><path d="M386 131 Q392 138 390 146"/></g>
+          <rect x="300" y="142" width="18" height="3.4" rx="1.7" fill="${P.dd}"/><rect x="300" y="142" width="18" height="1.2" rx=".6" fill="${P.hi}" opacity=".6"/>
+          <rect x="60" y="148" width="14" height="3" rx="1.5" fill="${P.dd}"/>`,
+        glass: `<path d="M270 132 L314 88 L330 88 L286 132 Z" fill="#fff" opacity=".13"/><path d="M296 132 L340 88 L346 88 L302 132 Z" fill="#fff" opacity=".08"/>
+          <path d="M252 120 L360 120 L360 132 L252 132 Z" fill="#000" opacity=".3"/><path d="M286 94 L286 128" stroke="#0b0d10" stroke-width="3"/>`,
+        mirror: (P, c) => `<path d="M354 128 L358 121" stroke="#0b0d10" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M352 121 Q354 112 367 112 Q374 113 373 117 Q372 123 360 123 Z" fill="${c}" stroke="${P.xd}" stroke-width="1.1"/>
+          <path d="M354.5 117 Q360 114 370 114.5" stroke="#fff" stroke-width="1" opacity=".75" fill="none"/>`},
+      wheels: [[124, 207, 37], [392, 207, 37]], head: [468, 150], tail: [44, 168], roof: [292, 84], wing: [60, 134], hood: [420, 133],
+      exhaust: [56, 222], mid: 172, band: 184, doorX: 292, front: 474},
+    // Bussen: en egen modern stadsbuss i den nya stilen. Lång kaross med rundad takkant, sex sidorutor, en
+    // dubbeldörr med höga glaspartier, förarruta och lutande front, ett aggregat på taket, ljus list under
+    // rutorna, mörk kjol nedtill och en backspegel på en arm framtill.
+    buss: {name: 'Buss',
+      body: 'M34 228 L30 220 L30 72 Q30 58 46 58 L438 58 Q456 58 462 72 L474 126 L475 212 Q475 222 466 224 L396 226 L396 212 A46 46 0 0 0 304 212 L304 226 L158 227 L158 212 A46 46 0 0 0 66 212 L66 228 Z',
+      win: 'M52 72 L94 72 Q98 72 98 76 L98 118 L52 118 Q48 118 48 114 L48 76 Q48 72 52 72 Z M106 72 L146 72 Q150 72 150 76 L150 118 L106 118 Q102 118 102 114 L102 76 Q102 72 106 72 Z M158 72 L198 72 Q202 72 202 76 L202 118 L158 118 Q154 118 154 114 L154 76 Q154 72 158 72 Z M210 72 L250 72 Q254 72 254 76 L254 118 L210 118 Q206 118 206 114 L206 76 Q206 72 210 72 Z M262 72 L302 72 Q306 72 306 76 L306 118 L262 118 Q258 118 258 114 L258 76 Q258 72 262 72 Z M314 72 L354 72 Q358 72 358 76 L358 118 L314 118 Q310 118 310 114 L310 76 Q310 72 314 72 Z M368 72 L392 72 Q396 72 396 76 L396 118 L368 118 Q364 118 364 114 L364 76 Q364 72 368 72 Z M408 74 L422 74 L422 196 L408 196 Z M426 74 L440 74 L440 196 L426 196 Z',
+      hq: {arch: [46, 46], archY: 212, wellBottom: 227, grad: [58, 228], badge: [56, 198],
+        housing: 'M-28 -7 L-2 -6 Q4 -5 5 0 L5 7 L-24 6 Q-29 0 -28 -7 Z', headT: 'translate(-2 0)', tailT: 'rotate(-90)',
+        paint: (P, c, id) => `
+          <path d="M30 124 L470 124" stroke="#f4f6f8" stroke-width="7"/><path d="M30 127.5 L470 127.5" stroke="#9aa1aa" stroke-width="1"/>
+          <path d="M34 64 Q36 61 46 61 L438 61 Q452 61 458 70" stroke="#fff" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M30 186 L474 186" stroke="#fff" stroke-width="1.6" opacity=".35"/><path d="M30 189 L474 189" stroke="${P.xd}" stroke-width="1.6" opacity=".25"/>
+          <ellipse cx="240" cy="60" rx="120" ry="3" fill="url(#${id}sp)" opacity=".8"/>
+          <path d="M34 76 L34 200" stroke="#fff" stroke-width="1.5" opacity=".25"/>`,
+        carbon: (id, c) => `
+          <path d="M30 202 L475 202 L475 228 L30 228 Z" fill="#23262b"/><path d="M30 202 L475 202" stroke="#9aa1aa" stroke-width="1.6"/>
+          <path d="M58 212 A54 54 0 0 1 166 212 M296 212 A54 54 0 0 1 404 212" stroke="#23262b" stroke-width="8" fill="none"/>
+          <path d="M462 128 L475 130 L475 150 L464 150 Z" fill="#14161a"/>`,
+        seams: P => `<g stroke="${P.xd}" stroke-width="1.1" fill="none" opacity=".9">
+            <path d="M404 70 L404 226 L444 226 L444 70 Z"/><path d="M424 70 L424 226"/></g>
+          <path d="M406 72 L442 72 L442 200 L406 200 Z" fill="none" stroke="#14161a" stroke-width="2.4"/>
+          <path d="M180 58 L182 48 Q184 45 190 45 L262 45 Q268 45 270 48 L272 58 Z" fill="#c9ced4" stroke="#6b7179" stroke-width="1"/>
+          ${[196, 212, 228, 244].map(x => `<path d="M${x} 49 L${x} 56" stroke="#8a929c" stroke-width="2"/>`).join('')}`,
+        glass: `<path d="M60 124 L104 70 L118 70 L74 124 Z M164 124 L208 70 L222 70 L178 124 Z M268 124 L312 70 L326 70 L282 124 Z M408 140 L440 90 L440 104 L408 154 Z" fill="#fff" opacity=".13"/>
+          <path d="M44 110 L470 110 L470 124 L44 124 Z" fill="#000" opacity=".25"/>
+          <path d="M462 76 L464 76 L473 122 L469 122 Z" fill="#1e2733"/>`,
+        mirror: (P, c) => `<path d="M464 80 Q480 80 482 92 L482 100" stroke="#14161a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <rect x="477" y="96" width="9" height="20" rx="3" fill="${c}" stroke="${P.xd}" stroke-width="1.1"/><rect x="479" y="98" width="2" height="16" rx="1" fill="#fff" opacity=".6"/>`},
+      wheels: [[112, 208, 36], [350, 208, 36]], head: [470, 186], tail: [33, 196], roof: [240, 58], wing: [52, 58], hood: [420, 58],
+      exhaust: [38, 224], mid: 160, band: 176, doorX: 230, front: 474},
+    // Formelbil: en egen modern formelbil i den nya stilen. Lång låg kaross med spetsig nos som sluttar ned mot
+    // frontvingen, sidolådor med luftintag och underskärning, motorkåpa som stiger mot ett luftintag ovanför
+    // förarens huvud och bakvinge över bakhjulet (vingvalet). Föraren sitter i cockpit med blank hjälm och
+    // skyddsbåge (halo). Länkarmar, bottenplatta och frontvinge i kolfiber med ändplatta i bilens färg.
+    formel: {name: 'Formelbil',
       body: 'M58 198 L58 178 Q60 168 74 166 L148 158 Q176 142 194 122 Q202 110 216 108 L224 108 L228 126 L244 136 Q266 138 292 142 Q356 150 418 168 Q458 180 472 188 Q478 196 466 198 L360 200 L324 204 L120 204 Q96 204 86 200 Z',
-      win: 'M284 132 L294 124 L297 141 Z', winLine: '', door: 'M302 160 Q250 150 176 166',
-      under: c => `<g stroke="#3a3f47" stroke-width="3.5" stroke-linecap="round"><path d="M142 182 L100 196 M142 198 L100 206"/><path d="M356 188 L400 200 M356 200 L400 210"/></g>
-        <path d="M110 204 L384 204 L380 212 L114 212 Z" fill="#2a2a2a"/>
-        <circle cx="252" cy="126" r="14" fill="#f5c02e" stroke="#222" stroke-width="2.5"/><path d="M252 118 Q268 117 266 128 L254 130 Z" fill="#2a2a2a"/><path d="M240 120 Q252 110 264 116" stroke="${c === '#e8473c' ? '#2f6fd6' : '#e8473c'}" stroke-width="3" fill="none"/>`,
-      detail: () => `<path d="M80 164 Q150 152 190 126" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
-        <path d="M296 146 Q380 156 460 182" stroke="#fff" stroke-width="2.5" fill="none" opacity=".3" stroke-linecap="round"/>
-        <path d="M300 160 Q312 160 312 172 L312 186 Q312 196 300 196 Z" fill="#1d1d1d"/>
-        <rect x="206" y="110" width="16" height="13" rx="5" fill="#1d1d1d"/>`,
-      extra: c => `<path d="M228 124 Q254 108 282 124 L292 142" stroke="#2a2a2a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M398 208 L486 200 L486 210 L402 216 Z" fill="#2a2a2a" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
-        <path d="M408 202 L484 195 L484 200 L412 207 Z" fill="${c}" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
-        <rect x="481" y="186" width="9" height="30" rx="2" fill="${c}" stroke="#222" stroke-width="2"/>`,
-      wheels: [[100, 200, 40], [400, 204, 36]], head: [460, 186], tail: [48, 182], roof: [220, 108], wing: [64, 168], hood: [334, 147],
+      win: 'M284 132 L294 124 L297 141 Z',
+      hq: {open: true, grad: [106, 206], badge: [146, 176], glass: null,
+        housing: 'M-22 -4 L2 -1 Q4 1 2 3 L-20 2 Z',
+        under: (P, c, id) => {
+          const hc = c === '#e8473c' ? '#2f6fd6' : '#e8473c';
+          return `<g stroke="#1b1d21" stroke-width="3" stroke-linecap="round"><path d="M142 182 L100 196 M142 198 L100 206"/><path d="M356 188 L400 200 M356 200 L400 210"/></g>
+          <g stroke="#4a4e55" stroke-width=".8" stroke-linecap="round"><path d="M142 181 L100 195 M356 187 L400 199"/></g>
+          <path d="M110 204 L384 204 L380 211 L114 211 Z" fill="url(#${id}cf)"/><path d="M114 210 L380 210" stroke="#c9a46a" stroke-width="1.6"/>
+          <defs><radialGradient id="${id}hm" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#f5c02e"/><stop offset="1" stop-color="#8a6406"/></radialGradient></defs>
+          <circle cx="252" cy="126" r="13.5" fill="url(#${id}hm)" stroke="#5a4204" stroke-width="1"/>
+          <path d="M240 119 Q252 109 265 116" stroke="${hc}" stroke-width="3" fill="none"/>
+          <path d="M252 119 Q267 118 266 128 L254 130 Z" fill="#14161a"/><path d="M256 121 Q263 120.5 264 124" stroke="#8fb4ff" stroke-width="1.2" fill="none" opacity=".8"/>
+          <ellipse cx="246" cy="120" rx="3.5" ry="2" fill="#fff" opacity=".8" transform="rotate(-30 246 120)"/>`; },
+        paint: (P, c, id) => `
+          <path d="M80 165 Q150 153 190 127" stroke="#fff" stroke-width="2.4" fill="none" opacity=".5" stroke-linecap="round"/>
+          <path d="M296 145 Q380 155 460 183" stroke="#fff" stroke-width="2.2" fill="none" opacity=".5" stroke-linecap="round"/>
+          <path d="M150 196 Q240 186 330 194 L330 204 L150 204 Z" fill="#000" opacity="${.3 * P.k}"/>
+          <path d="M300 158 Q314 158 314 172 L314 186 Q314 197 300 197 Z" fill="#0b0c0f"/><path d="M302 162 Q311 163 311 172 L311 186 Q311 194 302 194 Z" fill="url(#${id}cf)"/>
+          <path d="M300 157.5 Q314 157.5 314.5 172" stroke="${P.hi}" stroke-width="1.2" fill="none" opacity=".8"/>
+          <rect x="206" y="110" width="16" height="13" rx="5" fill="#0b0c0f"/><rect x="208" y="112" width="12" height="9" rx="4" fill="url(#${id}cf)"/>
+          <ellipse cx="380" cy="156" rx="30" ry="3" fill="url(#${id}sp)" transform="rotate(16 380 156)"/>
+          <ellipse cx="160" cy="150" rx="24" ry="3" fill="url(#${id}sp)" transform="rotate(-24 160 150)" opacity=".8"/>`,
+        carbon: (id, c) => `<path d="M58 192 L120 196 L120 204 L86 200 L58 198 Z" fill="url(#${id}cf)"/>`,
+        seams: P => `<path d="M302 160 Q250 150 176 166" stroke="${P.xd}" stroke-width="1" fill="none" opacity=".7"/>`,
+        mirror: (P, c) => `<path d="M300 146 L306 138" stroke="#1b1d21" stroke-width="2"/><path d="M302 138 Q304 133 312 133 Q316 134 315 137 Q314 140 308 140 Z" fill="${c}" stroke="${P.xd}" stroke-width="1"/>`,
+        extra: (P, c, id) => {
+          const g = pg(c, 186, 216);
+          return `${g.defs}<path d="M228 124 Q254 108 282 124 L292 142" stroke="#1b1d21" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M230 122 Q254 108 280 122" stroke="#4a4e55" stroke-width="1.2" fill="none"/>
+          <path d="M398 208 L486 200 L486 210 L402 216 Z" fill="url(#${id}cf)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M408 202 L484 195 L484 200 L412 207 Z" fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M410 203.5 L482 197" stroke="#fff" stroke-width="1" opacity=".6"/>
+          <rect x="481" y="186" width="9" height="30" rx="2" fill="url(#${g.id})" stroke="${P.xd}" stroke-width="1"/><rect x="482.5" y="188" width="2" height="26" rx="1" fill="#fff" opacity=".45"/>`; }},
+      wheels: [[100, 200, 40], [400, 204, 36]], head: [460, 186], tail: [50, 182], roof: [220, 108], wing: [64, 168], hood: [334, 147],
       exhaust: [58, 192], mid: 172, band: 186, doorX: 336, front: 488}
   };
   // Tutor per bil: delar [start, längd] i sekunder, toner, vågform, filter och styrka.
@@ -169,10 +282,10 @@
   // Reflexer i tonat glas: snedränder över hela bredden, klippta av rutorna.
   const GLARE = [60, 170, 280, 390].map(x => `M${x} 130 L${x + 56} 50 L${x + 80} 50 L${x + 24} 130 Z M${x + 40} 130 L${x + 96} 50 L${x + 106} 50 L${x + 50} 130 Z`).join(' ');
   // Underkanten på karossen, där fjädringen fästs.
-  const BOTTOM = {sport: 204, suv: 204, lastbil: 204, buss: 206, formel: 200};
+  const BOTTOM = {sport: 229, suv: 225, lastbil: 225, buss: 226, formel: 200};
   // Dimljus: f = främre dimljusets framkant, r = bakre dimljusets bakkant (lågt på stötfångarna).
-  const FOG = {sport: {f: [474, 192], r: [42, 188]}, suv: {f: [466, 176], r: [61, 180]}, lastbil: {f: [470, 182], r: [41, 182]},
-    buss: {f: [472, 194], r: [31, 158]}, formel: {f: [468, 191], r: [52, 172]}};
+  const FOG = {sport: {f: [466, 209], r: [55, 205]}, suv: {f: [466, 200], r: [57, 200]}, lastbil: {f: [470, 198], r: [42, 198]},
+    buss: {f: [472, 212], r: [31, 212]}, formel: {f: [468, 191], r: [52, 172]}};
   // Symboler för strålkastarna på knapparna, som på en riktig instrumentbräda: grå lampa utan strålar (av),
   // grön med strålar snett nedåt (halvljus), blå med raka strålar (helljus).
   const HEAD_ICON = kind => {
@@ -226,32 +339,60 @@
               <text x="${T.doorX}" y="${T.mid + 26}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="18" fill="#222">TAXI</text>`},
     rand:   {name: 'Bred rand', svg: T => `<rect x="0" y="${T.mid - 14}" width="500" height="22" fill="#fff" opacity=".9"/><rect x="0" y="${T.mid - 8}" width="500" height="5" fill="#222"/>`}
   };
+  // Delarna ritas i samma stil som bilarna: lack med ljus ovansida och mörk undersida, tunna konturer och
+  // kolfiber. pg(c) ger en egen färgtoning per del (unika id, eftersom samma del kan synas flera gånger).
+  let pgN = 0;
+  const pg = (c, y0, y1) => { const id = 'bgp' + (pgN++), P = tone(c);
+    return {id, P, defs: `<defs><linearGradient id="${id}" x1="0" y1="${y0}" x2="0" y2="${y1}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${P.hi}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${P.dd}"/></linearGradient></defs>`}; };
+  const CF = '#1b1d21', CFH = '#4a4e55';
   const ROOFS = {
     inget:   {name: 'Inget', svg: () => ''},
-    blaljus: {name: 'Blåljus', light: 'blue', svg: () => `<rect x="-36" y="-14" width="72" height="14" rx="5" fill="#d9dde3" stroke="#222" stroke-width="2"/><rect class="la" x="-32" y="-12" width="30" height="10" rx="3" fill="#2f6fd6"/><rect class="lb" x="2" y="-12" width="30" height="10" rx="3" fill="#2f6fd6"/>`},
-    gult:    {name: 'Varningsljus', light: 'amber', svg: () => `<rect x="-14" y="-5" width="28" height="5" fill="#555"/><path class="la" d="M-12 -5 Q-12 -24 0 -24 Q12 -24 12 -5 Z" fill="#f28a2e" stroke="#222" stroke-width="2"/>`},
+    // Ljusbalk med kromfot och genomskinliga blå glas med reflexer.
+    blaljus: {name: 'Blåljus', light: 'blue', svg: () => `<rect x="-38" y="-4" width="76" height="4" rx="2" fill="#9aa1aa"/><rect x="-36" y="-15" width="72" height="12" rx="5" fill="#2a2e35"/>
+      <rect class="la" x="-34" y="-14" width="32" height="10" rx="4" fill="#2f6fd6"/><rect class="lb" x="2" y="-14" width="32" height="10" rx="4" fill="#2f6fd6"/>
+      <rect x="-32" y="-13" width="64" height="3" rx="1.5" fill="#fff" opacity=".35"/><rect x="-2" y="-15" width="4" height="12" fill="#c9ced4"/>`},
+    gult:    {name: 'Varningsljus', light: 'amber', svg: () => `<rect x="-14" y="-4" width="28" height="4" rx="1.5" fill="#3a3f47"/>
+      <path class="la" d="M-11 -4 Q-11 -22 0 -22 Q11 -22 11 -4 Z" fill="#f28a2e" stroke="#7a3d0a" stroke-width="1.2"/><path d="M-6 -8 Q-6 -18 0 -19" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`},
     // Ljusrampen sedd från sidan: fyra lamphus på en takbåge med glaset framåt (åt höger). Tänd: glaset lyser,
     // ett sken framför varje lampa och en ljuskägla framåt och nedåt.
     ramp:    {name: 'Ljusramp', light: 'ramp', svg: () => `<path class="rb" d="M46 -22 L300 18 L300 120 L46 -10 Z" fill="#fff6b0" opacity="0" style="mix-blend-mode:screen"/>
       ${[-33, -11, 11, 33].map(x => `<ellipse class="rg" cx="${x + 16}" cy="-16" rx="18" ry="10" fill="#fff6b0" opacity="0"/>`).join('')}
-      <path d="M-40 -2 L-40 -8 L44 -8 L44 -2" stroke="#222" stroke-width="3" fill="none"/><rect x="-44" y="-10" width="92" height="5" rx="2.5" fill="#222"/>
-      ${[-33, -11, 11, 33].map(x => `<rect x="${x - 9}" y="-25" width="15" height="18" rx="4" fill="#2a2e35" stroke="#222" stroke-width="1.5"/><rect x="${x - 7}" y="-23" width="9" height="3" rx="1.5" fill="#5b6470"/>
-        <ellipse class="rl" cx="${x + 6}" cy="-16" rx="4" ry="8.5" fill="#d8d4c2" stroke="#222" stroke-width="2"/>`).join('')}`},
-    box:     {name: 'Takbox', svg: () => `<rect x="-64" y="-22" width="128" height="22" rx="10" fill="#3a3f47"/><rect x="-56" y="-18" width="112" height="4" rx="2" fill="#5b6470"/>`},
-    taxi:    {name: 'Taxiskylt', light: 'taxi', svg: () => `<ellipse class="rg" cx="0" cy="-9" rx="40" ry="20" fill="#fff3a0" opacity="0"/><rect class="ts" x="-24" y="-18" width="48" height="18" rx="5" fill="#d9a82a" stroke="#222" stroke-width="2"/><text x="0" y="-9" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="900" font-size="11" fill="#222">TAXI</text>`}
+      <path d="M-40 -1 L-40 -8 L44 -8 L44 -1" stroke="${CF}" stroke-width="2.5" fill="none"/><rect x="-44" y="-10" width="92" height="4" rx="2" fill="#3a3f47"/><rect x="-44" y="-10" width="92" height="1.4" rx=".7" fill="#8a929c"/>
+      ${[-33, -11, 11, 33].map(x => `<rect x="${x - 9}" y="-25" width="15" height="17" rx="4" fill="#2a2e35" stroke="${CF}" stroke-width="1"/><rect x="${x - 7}" y="-23" width="9" height="2" rx="1" fill="#6b7179"/>
+        <ellipse class="rl" cx="${x + 6}" cy="-16.5" rx="3.6" ry="7.8" fill="#d8d4c2" stroke="#6b7179" stroke-width="1.2"/>`).join('')}`},
+    // Takbox: aerodynamisk, mörk med blank ovansida.
+    box:     {name: 'Takbox', svg: () => `<path d="M-30 -1 L-30 -5 M30 -1 L30 -5" stroke="#9aa1aa" stroke-width="3"/>
+      <path d="M-66 -6 Q-64 -22 -40 -24 L52 -24 Q70 -22 70 -12 Q70 -6 62 -6 Z" fill="#2c3036" stroke="${CF}" stroke-width="1"/>
+      <path d="M-58 -16 Q-50 -22 -36 -22 L50 -22 Q62 -21 66 -16" stroke="#8a929c" stroke-width="1.6" fill="none" opacity=".8"/>`},
+    taxi:    {name: 'Taxiskylt', light: 'taxi', svg: () => `<ellipse class="rg" cx="0" cy="-9" rx="40" ry="20" fill="#fff3a0" opacity="0"/><rect x="-26" y="-3" width="52" height="3" rx="1.5" fill="#3a3f47"/>
+      <rect class="ts" x="-24" y="-19" width="48" height="17" rx="5" fill="#d9a82a" stroke="#6a4e0a" stroke-width="1.2"/><rect x="-21" y="-17" width="42" height="3" rx="1.5" fill="#fff" opacity=".35"/>
+      <text x="0" y="-10" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="900" font-size="11" fill="#222">TAXI</text>`}
   };
   const WINGS = {
     ingen: {name: 'Ingen', svg: () => ''},
-    lapp:  {name: 'Läpp', svg: c => `<path d="M-22 2 L30 2 L38 -10 Z" fill="${c}" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>`},
-    hog:   {name: 'Hög vinge', svg: c => `<path d="M0 0 L-4 -34 M26 0 L22 -34" stroke="#222" stroke-width="5"/><rect x="-22" y="-46" width="66" height="11" rx="5" fill="${c}" stroke="#222" stroke-width="2.5"/>`},
-    dubbel:{name: 'Dubbelvinge', svg: c => `<path d="M0 0 L-4 -40 M26 0 L22 -40" stroke="#222" stroke-width="5"/><rect x="-22" y="-52" width="66" height="9" rx="4" fill="${c}" stroke="#222" stroke-width="2.5"/><rect x="-16" y="-38" width="54" height="8" rx="4" fill="${dark}"/>`},
-    gt:    {name: 'GT-vinge', svg: c => `<path d="M2 0 L-6 -46 M30 0 L26 -46" stroke="#222" stroke-width="6"/><rect x="-34" y="-60" width="92" height="12" rx="4" fill="${dark}"/><rect x="-36" y="-70" width="6" height="28" rx="2" fill="${c}" stroke="#222" stroke-width="2"/><rect x="56" y="-70" width="6" height="28" rx="2" fill="${c}" stroke="#222" stroke-width="2"/>`}
+    // Läpp: en spoilerkant i karossfärg som fortsätter bakdelen.
+    lapp:  {name: 'Läpp', svg: c => { const g = pg(c, -10, 3); return `${g.defs}<path d="M-22 3 L30 2 Q38 -2 42 -9 Q30 -7 18 -3 L-22 0 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M20 -2.5 Q32 -5 40 -8" stroke="#fff" stroke-width="1.2" opacity=".7" fill="none"/>`; }},
+    // Hög vinge: svarta pyloner och ett vingprofilblad i karossfärg.
+    hog:   {name: 'Hög vinge', svg: c => { const g = pg(c, -46, -34); return `${g.defs}<path d="M0 0 L-3 -36 M26 0 L23 -36" stroke="${CF}" stroke-width="4"/><path d="M1 0 L-2 -36 M27 0 L24 -36" stroke="${CFH}" stroke-width="1"/>
+      <path d="M-24 -38 Q-20 -47 10 -47 Q40 -47 46 -41 Q30 -36 -24 -35 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1"/><path d="M-18 -43 Q0 -46 36 -44" stroke="#fff" stroke-width="1.2" opacity=".6" fill="none"/>`; }},
+    dubbel:{name: 'Dubbelvinge', svg: c => { const g = pg(c, -54, -42); return `${g.defs}<path d="M0 0 L-3 -42 M26 0 L23 -42" stroke="${CF}" stroke-width="4"/>
+      <path d="M-24 -45 Q-20 -54 10 -54 Q40 -54 46 -48 Q30 -43 -24 -42 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1"/><path d="M-18 -50 Q0 -53 36 -51" stroke="#fff" stroke-width="1.2" opacity=".6" fill="none"/>
+      <path d="M-16 -33 Q-12 -39 12 -39 Q34 -39 38 -35 Q26 -31 -16 -30 Z" fill="${CF}" stroke="#000" stroke-width="1"/><path d="M-12 -36 Q4 -38 30 -37" stroke="${CFH}" stroke-width="1" fill="none"/>`; }},
+    // GT-vinge: stort blad i kolfiber med ändplattor i karossfärg.
+    gt:    {name: 'GT-vinge', svg: c => { const g = pg(c, -72, -40); return `${g.defs}<path d="M2 0 L-5 -48 M30 0 L25 -48" stroke="${CF}" stroke-width="5"/><path d="M3 0 L-4 -48 M31 0 L26 -48" stroke="${CFH}" stroke-width="1"/>
+      <path d="M-36 -52 Q-30 -63 12 -63 Q52 -63 60 -55 Q40 -49 -36 -48 Z" fill="${CF}" stroke="#000" stroke-width="1"/><path d="M-30 -58 Q0 -62 52 -59" stroke="${CFH}" stroke-width="1.4" fill="none"/>
+      <path d="M-40 -72 L-32 -72 L-30 -42 L-38 -42 Z M56 -72 L64 -72 L62 -42 L54 -42 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1"/>`; }}
   };
   const HOODS = {
     standard: {name: 'Vanlig', svg: () => ''},
-    scoop:    {name: 'Luftintag', svg: c => `<path d="M-28 4 L-20 -16 L20 -16 L28 4 Z" fill="${c}" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/><path d="M-16 -13 L16 -13 L19 -3 L-19 -3 Z" fill="${dark}"/>`},
-    kupol:    {name: 'Kupol', svg: c => `<path d="M-44 4 Q0 -18 44 4 Z" fill="${c}" stroke="#222" stroke-width="2.5"/><path d="M-26 -4 Q0 -14 22 -6" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/>`},
-    ventiler: {name: 'Ventiler', svg: () => [-20, -4, 12].map(x => `<path d="M${x} 0 L${x + 10} -8" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`).join('')}
+    // Luftintag: en kåpa i karossfärg med mörk öppning framåt (åt höger).
+    scoop:    {name: 'Luftintag', svg: c => { const g = pg(c, -16, 4); return `${g.defs}<path d="M-30 4 Q-24 -4 -12 -12 Q4 -17 24 -16 L26 4 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M14 -15 L25 -15.5 L26 2 L14 0 Z" fill="#0b0c0f"/><path d="M15.5 -12 L24.5 -12.5 M15.5 -7 L25 -7.3 M15.5 -2.5 L25.3 -2.6" stroke="${CFH}" stroke-width="1.2"/>
+      <path d="M-22 -3 Q-8 -13 12 -14" stroke="#fff" stroke-width="1.4" opacity=".6" fill="none"/>`; }},
+    kupol:    {name: 'Kupol', svg: c => { const g = pg(c, -14, 4); return `${g.defs}<path d="M-46 4 Q-20 -14 0 -14 Q22 -14 46 4 Z" fill="url(#${g.id})" stroke="${g.P.xd}" stroke-width="1.1"/>
+      <path d="M-30 -4 Q-10 -12 18 -10" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`; }},
+    ventiler: {name: 'Ventiler', svg: () => [-22, -8, 6].map(x => `<path d="M${x} 1 L${x + 11} -4" stroke="#0b0c0f" stroke-width="4" stroke-linecap="round"/><path d="M${x + 1} 3 L${x + 12} -2" stroke="#fff" stroke-width="1" opacity=".45" stroke-linecap="round"/>`).join('')}
   };
   const HEADS = {
     rund:    {name: 'Runda', svg: on => `<circle cx="-11" cy="0" r="9" fill="${on ? '#fffef0' : '#dcd8c8'}" stroke="#222" stroke-width="2.5"/>`},
@@ -396,8 +537,202 @@
   }
 
   let uid = 0;
+  // ---------- Ny ritstil (blank lack, fälgar med djup, LED-lampor) ----------
+  // Bilar med hq: true ritas av hqCarSvg i stället för den tecknade stilen. Färgen blandas mot svart eller vitt
+  // för lackens reflexer, så att varje färg får egna nyanser i stället för vita och svarta lager ovanpå.
+  const hexRgb = c => { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); };
+  const rgbHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (c, k) => rgbHex(hexRgb(c).map(v => k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  const tone = c => {
+    const lum = hexRgb(c).reduce((s, v, i) => s + v * [0.3, 0.59, 0.11][i], 0) / 255, k = lum > 0.7 ? 0.45 : 1;
+    return {lum, k, hi: mix(c, lum < 0.2 ? 0.4 : 0.55), lt: mix(c, 0.25), dk: mix(c, -0.35 * k), dd: mix(c, -0.5 * k), xd: mix(c, lum > 0.7 ? -0.62 : -0.78)};
+  };
+  // Färg på bromsoken för fälgarna (ett eget val kommer senare).
+  const CALIPER = '#e8302a';
+
+  // Fälgar i ny stil. back = däck, fälgbotten och bromsskiva (snurrar), front = ekrar, fälgkant och nav (snurrar).
+  // Bromsoket ritas mellan dem och står still.
+  function hqSpokes(rim, n, w, bend, fill){
+    const out = [];
+    for(let i = 0; i < n; i++){
+      const a = i / n * Math.PI * 2 - Math.PI / 2;
+      const x1 = Math.cos(a) * rim * 0.2, y1 = Math.sin(a) * rim * 0.2, b = a + bend;
+      const x2 = Math.cos(b) * rim * 0.93, y2 = Math.sin(b) * rim * 0.93;
+      const px = -Math.sin(a) * rim * w, py = Math.cos(a) * rim * w, qx = -Math.sin(b) * rim * w * 1.5, qy = Math.cos(b) * rim * w * 1.5;
+      out.push(`M${(x1 - px).toFixed(1)} ${(y1 - py).toFixed(1)} L${(x2 - qx).toFixed(1)} ${(y2 - qy).toFixed(1)} L${(x2 + qx).toFixed(1)} ${(y2 + qy).toFixed(1)} L${(x1 + px).toFixed(1)} ${(y1 + py).toFixed(1)} Z`);
+    }
+    return `<g opacity=".5" transform="translate(1.4 1.8)"><path d="${out.join(' ')}" fill="#000"/></g><path d="${out.join(' ')}" fill="${fill}"/>`;
+  }
+  function hqWheel(kind, R, id){
+    const off = kind === 'offroad', rim = R * (off ? 0.6 : 0.72), gold = kind === 'guld';
+    const metal = gold ? ['#fff3c4', '#e0b23a', '#9a6f10'] : ['#f2f4f6', '#b6bcc4', '#7d848d'];
+    const defs = `<defs>
+        <radialGradient id="${id}ty"><stop offset="${off ? '.55' : '.7'}" stop-color="#2b2d31"/><stop offset=".9" stop-color="#1a1b1e"/><stop offset="1" stop-color="#0d0d0f"/></radialGradient>
+        <linearGradient id="${id}lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gold ? '#fff6d0' : '#f7f8fa'}"/><stop offset=".45" stop-color="${gold ? '#d9a426' : '#9aa1aa'}"/><stop offset=".55" stop-color="${gold ? '#8a610c' : '#5d636b'}"/><stop offset="1" stop-color="${gold ? '#f0cf6a' : '#d5d9de'}"/></linearGradient>
+        <radialGradient id="${id}bar"><stop offset="0" stop-color="#4a4f57"/><stop offset=".8" stop-color="#202328"/><stop offset="1" stop-color="#0f1013"/></radialGradient>
+        <linearGradient id="${id}sp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${metal[0]}"/><stop offset=".5" stop-color="${metal[1]}"/><stop offset="1" stop-color="${metal[2]}"/></linearGradient>
+        <radialGradient id="${id}disc"><stop offset=".3" stop-color="#6d727a"/><stop offset=".85" stop-color="#9da3ab"/><stop offset="1" stop-color="#5b6068"/></radialGradient></defs>`;
+    const holes = Array.from({length: 18}, (_, i) => { const a = i / 18 * Math.PI * 2, r = rim * (i % 2 ? 0.66 : 0.74); return `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r).toFixed(1)}" r="${(R * 0.025).toFixed(2)}" fill="#3a3d42"/>`; }).join('');
+    const tread = off
+      ? `<circle r="${(R * 0.93).toFixed(1)}" fill="none" stroke="#3b3e44" stroke-width="${(R * 0.12).toFixed(1)}" stroke-dasharray="${(R * 0.16).toFixed(1)} ${(R * 0.12).toFixed(1)}"/>`
+      : `<circle r="${(R * 0.965).toFixed(1)}" fill="none" stroke="#34373c" stroke-width="${(R * 0.03).toFixed(1)}" stroke-dasharray="1.5 3" opacity=".6"/>`;
+    const back = `${defs}<circle r="${R}" fill="url(#${id}ty)"/>${tread}
+      <circle r="${(rim * 1.02).toFixed(1)}" fill="url(#${id}bar)"/><circle r="${(rim * 0.8).toFixed(1)}" fill="url(#${id}disc)"/>${holes}<circle r="${(rim * 0.3).toFixed(1)}" fill="#44484f"/>`;
+    // Ekrarna per fälg.
+    let face;
+    if(kind === 'standard') face = hqSpokes(rim, 5, 0.11, 0, `url(#${id}sp)`);
+    else if(kind === 'sport') face = hqSpokes(rim, 10, 0.05, 0.06, `url(#${id}sp)`).replace(/M/, 'M');
+    else if(kind === 'guld') face = hqSpokes(rim, 14, 0.035, 0, `url(#${id}sp)`) + `<circle r="${(rim * 0.62).toFixed(1)}" fill="none" stroke="url(#${id}sp)" stroke-width="${(R * 0.03).toFixed(1)}"/>`;
+    else if(kind === 'stjarna'){
+      const p = []; for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? rim * 0.34 : rim * 0.95; p.push(`${(Math.cos(a) * rr).toFixed(1)},${(Math.sin(a) * rr).toFixed(1)}`); }
+      face = `<polygon points="${p.join(' ')}" fill="#000" opacity=".5" transform="translate(1.4 1.8)"/><polygon points="${p.join(' ')}" fill="#e8473c" stroke="#8a1d16" stroke-width="1.2"/><polygon points="${p.join(' ')}" fill="#fff" opacity=".18" transform="scale(.8)"/>`;
+    }else{
+      // Terräng: fälg med sex breda ekrar och skruvar runt kanten.
+      face = hqSpokes(rim, 6, 0.16, 0, '#3a3f47') + Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(Math.cos(a) * rim * 0.9).toFixed(1)}" cy="${(Math.sin(a) * rim * 0.9).toFixed(1)}" r="${(R * 0.03).toFixed(2)}" fill="#c9ced4"/>`; }).join('');
+    }
+    const nuts = Array.from({length: 5}, (_, i) => { const a = i / 5 * Math.PI * 2 - Math.PI / 2 + Math.PI / 5; return `<circle cx="${(Math.cos(a) * rim * 0.13).toFixed(1)}" cy="${(Math.sin(a) * rim * 0.13).toFixed(1)}" r="${(R * 0.03).toFixed(2)}" fill="#e9ecef" stroke="#555" stroke-width=".6"/>`; }).join('');
+    const front = `${face}<circle r="${rim.toFixed(1)}" fill="none" stroke="url(#${id}lip)" stroke-width="${(R * 0.075).toFixed(1)}"/>
+      <circle r="${(rim * 1.04).toFixed(1)}" fill="none" stroke="#111" stroke-width="1"/>
+      <circle r="${(rim * 0.2).toFixed(1)}" fill="${off ? '#3a3f47' : `url(#${id}sp)`}" stroke="#6b7179" stroke-width="1"/>${nuts}<circle r="${(rim * 0.07).toFixed(1)}" fill="#2a2d32"/>`;
+    // Bromsoket på framsidan av skivan, alltid uppe till höger (står still när hjulet snurrar).
+    const cal = `<path transform="rotate(-38)" d="M${(rim * 0.55).toFixed(1)} ${(-rim * 0.32).toFixed(1)} A${(rim * 0.86).toFixed(1)} ${(rim * 0.86).toFixed(1)} 0 0 1 ${(rim * 0.55).toFixed(1)} ${(rim * 0.62).toFixed(1)} L${(rim * 0.82).toFixed(1)} ${(rim * 0.5).toFixed(1)} A${(rim * 0.98).toFixed(1)} ${(rim * 0.98).toFixed(1)} 0 0 0 ${(rim * 0.78).toFixed(1)} ${(-rim * 0.4).toFixed(1)} Z" fill="${CALIPER}" stroke="${mix(CALIPER, -0.45)}" stroke-width="1"/>`;
+    const glare = `<path d="M${(-R * 0.62).toFixed(1)} ${(-R * 0.62).toFixed(1)} A${(R * 0.88).toFixed(1)} ${(R * 0.88).toFixed(1)} 0 0 1 ${(R * 0.62).toFixed(1)} ${(-R * 0.62).toFixed(1)}" stroke="#fff" stroke-opacity=".12" stroke-width="${(R * 0.08).toFixed(1)}" fill="none"/>`;
+    return {back, cal, front, glare};
+  }
+
+  // Framlampor i ny stil (relativt T.head, lampans främre spets). Samma mörka lamphus för alla, med olika
+  // innehåll. on = tänd. Blinkersen (bg-ind) sitter under lampan.
+  const HQ_HOUSING = 'M-36 -13 Q-12 -12 2 -2 Q8 4 4 8 Q-16 5 -32 -5 Q-38 -9 -36 -13 Z';
+  function hqHead(kind, on, xd, id, housing){
+    housing = housing || HQ_HOUSING;
+    const lens = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${on ? '#fffbe8' : '#cfd6de'}" stroke="#6b7580" stroke-width=".8"/><circle cx="${x - r * 0.25}" cy="${y - r * 0.25}" r="${r * 0.35}" fill="#fff"/>`;
+    const led = d => `<path d="${d}" stroke="${on ? '#f4feff' : '#b9c6cf'}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    const inner = {
+      smal: led('M-30 -10 Q-12 -8 0 0') + lens(-7, 1, 3),
+      rund: lens(-12, -2, 5.5) + `<circle cx="-12" cy="-2" r="7" fill="none" stroke="#9aa3ad" stroke-width="1.2"/>` + led('M-30 -10 Q-26 -9 -21 -7'),
+      dubbel: lens(-22, -6, 3.6) + lens(-8, 0, 3.6),
+      fyrkant: `<rect x="-26" y="-9" width="20" height="9" rx="2" fill="none" stroke="${on ? '#f4feff' : '#b9c6cf'}" stroke-width="1.8" transform="rotate(14 -16 -4)"/>` + lens(-16, -4, 2.8),
+      ogon: `<path d="M-34 -11 L2 -2 L-1 2 L-30 -5 Z" fill="${on ? '#f4feff' : '#b9c6cf'}"/>` + lens(-8, 2, 2.6)
+    }[kind] || '';
+    return `<path d="${housing}" fill="#0d1014" stroke="${xd}" stroke-width="1.2"/><g clip-path="url(#${id}hh)">${inner}</g>
+      <path d="M-30 -8 Q-12 -6 0 2" stroke="#3b4048" stroke-width=".8" fill="none"/>`;
+  }
+  // Baklampor i ny stil (relativt T.tail, lampans bakre kant).
+  function hqTail(kind, on){
+    const red = on ? '#ff3a28' : '#7d1a14', lite = on ? '#ffb0a0' : '#c0473c', edge = '#3a0d0a';
+    return {
+      list: `<path d="M1 0 L25 -3 L25 2 L0 6 Z" fill="${red}" stroke="${edge}" stroke-width="1"/><path d="M3 1.5 L23 -1" stroke="${lite}" stroke-width="1"/>`,
+      rund: `<circle cx="9" cy="1" r="5.5" fill="${red}" stroke="${edge}" stroke-width="1"/><circle cx="9" cy="1" r="2.6" fill="${lite}" opacity=".8"/>`,
+      fyrkant: `<rect x="0" y="-4" width="16" height="10" rx="1.5" fill="${red}" stroke="${edge}" stroke-width="1"/><rect x="2" y="2" width="12" height="2.4" fill="${on ? '#ffb04a' : '#a8682a'}"/>`,
+      trekant: `<path d="M0 -5 L24 0 L0 6 Z" fill="${red}" stroke="${edge}" stroke-width="1" stroke-linejoin="round"/><path d="M2 -1 L14 0.5" stroke="${lite}" stroke-width="1"/>`,
+      dubbel: `<circle cx="5" cy="1" r="3.8" fill="${red}" stroke="${edge}" stroke-width="1"/><circle cx="15" cy="0" r="3.8" fill="${red}" stroke="${edge}" stroke-width="1"/>`
+    }[kind] || '';
+  }
+  // Avgasrör i polerat stål, ett eller flera beroende på motorn.
+  function hqPipes(E, x, y){
+    if(!E.pipes) return '';
+    const n = Math.min(E.pipes, 4), big = E.big, out = [];
+    for(let i = 0; i < n; i++){
+      const yy = y - (i % 2) * 7 - (n > 2 && i > 1 ? 0 : 0), xx = x + Math.floor(i / 2) * 14;
+      const h = big ? 9 : 7;
+      out.push(`<path d="M${xx} ${yy - h / 2} L${xx + 12} ${yy - h / 2} L${xx + 12} ${yy + h / 2} L${xx} ${yy + h / 2} Z" fill="#c9ced4" stroke="#4a4e55" stroke-width="1"/>
+        <ellipse cx="${xx}" cy="${yy}" rx="2.2" ry="${h / 2}" fill="#1a1b1e" stroke="#e9ecef" stroke-width="1.2"/><path d="M${xx + 2} ${yy - h / 2 + 1} L${xx + 11} ${yy - h / 2 + 1}" stroke="#fff" stroke-width="1" opacity=".8"/>`);
+    }
+    return out.join('');
+  }
+
+  // Hela bilen i ny stil. Samma gränssnitt som carSvg: state = {lights, fogF, fogR, neon}, view = viewBox.
+  function hqCarSvg(type, c, state, view){
+    const T = TYPES[type], H = T.hq, id = 'bgc' + (uid++), mode = state && state.lights || 'av', on = mode !== 'av', high = mode === 'hel';
+    const fogF = !!(state && state.fogF), fogR = !!(state && state.fogR), FG = FOG[type];
+    const NE = NEONS[c.neon || 'ingen'], neonOn = !!NE.col && (state ? !!state.neon : true);
+    const lift = (c.height || 0) * HEIGHT.step, ws = 1 + (c.wsize || 0) * WSIZE.step;
+    const W = WHEELS[c.wheels], grow = W.grow || 0, E = ENGINES[c.engine];
+    const ground = T.wheels[0][1] + T.wheels[0][2] + grow;
+    const wh = T.wheels.map(([x, y, r]) => { const R = (r + grow) * ws; return {x, y: y + r + grow - R, R}; });
+    const col = c.color, P = tone(col), A = H.arch || [0, 0], [G0, G1] = H.grad || [110, 225];
+    const hy = T.head[1] - lift;
+    const beam = !on ? '' : high
+      ? `<path d="M${T.head[0] - 6} ${hy - 10} L560 ${hy - 48} L560 ${hy + 56} L${T.head[0] - 6} ${hy + 10} Z" fill="url(#${id}b)"/><path d="M${T.head[0] - 6} ${hy - 6} L560 ${hy - 24} L560 ${hy + 30} L${T.head[0] - 6} ${hy + 6} Z" fill="url(#${id}b)"/>`
+      : `<path d="M${T.head[0] - 6} ${hy - 4} L520 ${hy + 2} L520 ${hy + 46} L${T.head[0] - 6} ${hy + 8} Z" fill="url(#${id}b)"/>`;
+    const wheelParts = wh.map((w, i) => hqWheel(c.wheels, w.R, id + 'w' + i));
+    const bottom = BOTTOM[type];
+    return `<svg viewBox="${view || '0 -30 500 290'}" aria-hidden="true">
+      <defs><clipPath id="${id}"><path d="${T.body}"/></clipPath><clipPath id="${id}w"><path d="${T.win}"/></clipPath>
+        <clipPath id="${id}hh"><path d="${H.housing || HQ_HOUSING}"/></clipPath><clipPath id="${id}a"><rect x="0" y="0" width="520" height="${H.wellBottom || 0}"/></clipPath>
+        <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#fff6b0" stop-opacity=".95"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></linearGradient>
+        <radialGradient id="${id}h"><stop offset="0" stop-color="#fffbe0" stop-opacity="1"/><stop offset=".45" stop-color="#fff3a0" stop-opacity=".7"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${id}t"><stop offset="0" stop-color="#ff5a4a" stop-opacity=".9"/><stop offset=".5" stop-color="#ff3020" stop-opacity=".45"/><stop offset="1" stop-color="#ff3020" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${id}i"><stop offset="0" stop-color="#ffc040" stop-opacity="1"/><stop offset=".5" stop-color="#ff9a10" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a10" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${id}p" x1="0" y1="${G0}" x2="0" y2="${G1}" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="${P.hi}"/><stop offset=".2" stop-color="${P.lt}"/><stop offset=".44" stop-color="${col}"/>
+          <stop offset=".5" stop-color="${mix(col, 0.3)}"/><stop offset=".53" stop-color="${P.dk}"/><stop offset=".82" stop-color="${P.dd}"/><stop offset="1" stop-color="${mix(col, -0.25)}"/></linearGradient>
+        <linearGradient id="${id}gl" x1="0" y1="${G0}" x2="0" y2="${G1}" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".44" stop-color="#fff" stop-opacity=".04"/><stop offset=".5" stop-color="#fff" stop-opacity=".2"/>
+          <stop offset=".53" stop-color="#000" stop-opacity=".2"/><stop offset=".82" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+        <linearGradient id="${id}sd" x1="50" y1="0" x2="476" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#000" stop-opacity="${.32 * P.k}"/><stop offset=".1" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${.28 * P.k}"/></linearGradient>
+        <linearGradient id="${id}sc" x1="${(H.scoop || [1, 0])[0]}" y1="0" x2="${(H.scoop || [1, 0])[1]}" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity="${.14 * P.k}"/><stop offset="1" stop-color="#000" stop-opacity="${.32 * P.k}"/></linearGradient>
+        <radialGradient id="${id}sp"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${id}ao"><stop offset=".72" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${id}g" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#5b6c80"/><stop offset=".35" stop-color="#1e2733"/><stop offset="1" stop-color="#0b0f15"/></linearGradient>
+        <radialGradient id="${id}sh"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".6" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <pattern id="${id}cf" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#15171a"/><path d="M0 0 L2 2 M2 2 L4 0 M0 4 L2 2 M2 2 L4 4" stroke="#2b2e33" stroke-width=".8"/></pattern></defs>
+      <ellipse cx="${(wh[0].x + wh[1].x) / 2}" cy="${ground}" rx="${(wh[1].x - wh[0].x) / 2 + 110}" ry="10" fill="url(#${id}sh)"/>
+      ${wh.map(w => `<ellipse cx="${w.x}" cy="${ground}" rx="${(w.R * 1.2).toFixed(1)}" ry="5" fill="#000" opacity=".4"/>`).join('')}
+      ${H.open ? '' : wh.map((w, i) => {
+        // Fjädring: syns i glappet mellan hjulhusets tak och däcket när bilen är höjd.
+        const top = H.archY - A[i] - lift + 2, bot = w.y - w.R + 4, len = bot - top;
+        if(len < 6) return '';
+        const n = Math.max(3, Math.round(len / 7)), seg = len / n;
+        const zig = Array.from({length: n + 1}, (_, k) => `${k ? 'L' : 'M'}${w.x + (k % 2 ? 9 : -9)} ${(top + k * seg).toFixed(1)}`).join(' ');
+        return `<rect x="${w.x - 3.5}" y="${top}" width="7" height="${(len + w.R * 0.6).toFixed(1)}" rx="3" fill="#5b6470"/><path d="${zig}" stroke="#f2a52e" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`; }).join('')}
+      ${neonOn ? (() => { const x0 = T.wheels[0][0], x1 = T.wheels[1][0], top = bottom - lift, mid = (x0 + x1) / 2;
+        return `<defs><linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${NE.col}" stop-opacity=".7"/><stop offset="1" stop-color="${NE.col}" stop-opacity=".15"/></linearGradient>
+          <radialGradient id="${id}m"><stop offset="0" stop-color="${NE.col}" stop-opacity=".85"/><stop offset=".55" stop-color="${NE.col}" stop-opacity=".35"/><stop offset="1" stop-color="${NE.col}" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="${mid}" cy="${ground}" rx="${(x1 - x0) / 2 + 80}" ry="16" fill="url(#${id}m)"/>
+          <rect x="${x0}" y="${top}" width="${x1 - x0}" height="${Math.max(4, ground - top)}" fill="url(#${id}n)"/>`; })() : ''}${beam}${fogF ? `<path d="M${FG.f[0] - 4} ${FG.f[1] - lift - 4} L${FG.f[0] + 70} ${FG.f[1] - lift + 4} L${FG.f[0] + 70} ${FG.f[1] - lift + 34} L${FG.f[0] - 4} ${FG.f[1] - lift + 4} Z" fill="url(#${id}b)"/>` : ''}
+      <g class="bg-shake"><g transform="translate(0 ${-lift})">
+        <g transform="translate(${T.wing[0]} ${T.wing[1]})">${WINGS[c.wing].svg(col)}</g>
+        ${neonOn ? `<path d="M${T.wheels[0][0] + 10} ${bottom - 2} L${T.wheels[1][0] - 10} ${bottom - 2}" stroke="${NE.col}" stroke-width="6" stroke-linecap="round"/><path d="M${T.wheels[0][0] + 10} ${bottom - 2} L${T.wheels[1][0] - 10} ${bottom - 2}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>` : ''}
+        ${H.under ? H.under(P, col, id) : ''}
+        <g clip-path="url(#${id}a)">${H.open ? '' : T.wheels.map(([x], i) => `<circle cx="${x}" cy="${H.archY}" r="${A[i]}" fill="#0c0d10"/><rect x="${x - A[i]}" y="${H.archY}" width="${2 * A[i]}" height="20" fill="#0c0d10"/><circle cx="${x}" cy="${H.archY - 1}" r="${A[i] - 4}" fill="#1b1d22"/>`).join('')}</g>
+        <path d="${T.body}" fill="url(#${id}p)"/>
+        <g clip-path="url(#${id})">
+          ${LIVERIES[c.livery].svg(T)}${c.livery !== 'ingen' ? `<rect x="0" y="100" width="520" height="140" fill="url(#${id}gl)"/>` : ''}
+          <rect x="0" y="100" width="520" height="140" fill="url(#${id}sd)"/>
+          ${H.paint(P, col, id)}
+          ${H.open ? '' : T.wheels.map(([x], i) => `<path d="M${x - A[i] - 1} ${H.archY} A${A[i] + 1} ${A[i] + 1} 0 0 1 ${x + A[i] + 1} ${H.archY}" stroke="${P.hi}" stroke-width="1.3" fill="none" opacity=".65"/>`).join('')}
+          ${H.open ? '' : T.wheels.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 17}" fill="url(#${id}ao)"/>`).join('')}
+          ${H.carbon(id, col)}
+        </g>
+        ${hqPipes(E, T.exhaust[0], T.exhaust[1])}
+        <path d="${T.body}" fill="none" stroke="${P.xd}" stroke-width="1.6" stroke-linejoin="round"/>
+        ${H.seams(P)}
+        ${H.glass === null ? '' : `<path d="${T.win}" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="3" stroke-linejoin="round"/>
+        <g clip-path="url(#${id}w)">${H.glass}</g>
+        <path d="${T.win}" fill="none" stroke="#6b7580" stroke-width=".9" stroke-linejoin="round" opacity=".8"/>`}
+        ${H.mirror ? H.mirror(P, col) : ''}${H.extra ? H.extra(P, col, id) : ''}
+        <g transform="translate(${T.hood[0]} ${T.hood[1]})">${HOODS[c.hood].svg(col)}</g>
+        <g transform="translate(${T.roof[0]} ${T.roof[1]})" class="bg-roof">${ROOFS[c.roof].svg()}</g>
+        <g transform="translate(${T.head[0]} ${T.head[1]})${H.headT ? ' ' + H.headT : ''}">${hqHead(c.head, on, P.xd, id, H.housing)}${on ? `<ellipse cx="-10" cy="-2" rx="${high ? 52 : 38}" ry="${high ? 30 : 22}" fill="url(#${id}h)" style="mix-blend-mode:screen"/>` : ''}
+          <rect class="bg-ind" x="-14" y="5.5" width="11" height="3" rx="1.5" fill="#9a6a20" stroke="#3a2a0a" stroke-width=".8"/><ellipse class="bg-indg" cx="-8" cy="7" rx="20" ry="12" fill="url(#${id}i)" opacity="0"/></g>
+        <g transform="translate(${H.badge[0]} ${H.badge[1]}) scale(.7)">${engineBadge(c.engine)}</g>
+        <g transform="translate(${T.tail[0]} ${T.tail[1]})${H.tailT ? ' ' + H.tailT : ''}">${hqTail(c.tail, on)}${on ? `<ellipse cx="8" cy="1" rx="30" ry="16" fill="url(#${id}t)" style="mix-blend-mode:screen"/>` : ''}
+          <rect class="bg-ind" x="1" y="9" width="10" height="3" rx="1.5" fill="#9a6a20" stroke="#3a2a0a" stroke-width=".8"/><ellipse class="bg-indg" cx="5" cy="10.5" rx="20" ry="12" fill="url(#${id}i)" opacity="0"/>
+          <rect class="bg-rev" x="1" y="14" width="10" height="3" rx="1.5" fill="#cfd3d8" stroke="#555" stroke-width=".8"/><ellipse class="bg-revg" cx="3" cy="15.5" rx="24" ry="12" fill="url(#${id}h)" opacity="0" style="mix-blend-mode:screen"/></g>
+        <g transform="translate(${FG.f[0]} ${FG.f[1]})"><rect x="-11" y="-3" width="10" height="6" rx="3" fill="#1a1d22" stroke="#0b0d10" stroke-width="1"/><ellipse cx="-4" cy="0" rx="2.4" ry="2.4" fill="${fogF ? '#fffbe0' : '#9a9584'}"/>${fogF ? `<ellipse cx="0" cy="0" rx="20" ry="11" fill="url(#${id}h)" style="mix-blend-mode:screen"/>` : ''}</g>
+        <g transform="translate(${FG.r[0]} ${FG.r[1]})"><rect x="0" y="-2.5" width="10" height="5" rx="2" fill="${fogR ? '#ff2a1a' : '#6a1e1a'}" stroke="#3a0d0a" stroke-width="1"/>${fogR ? `<ellipse cx="2" cy="0" rx="24" ry="13" fill="url(#${id}t)" style="mix-blend-mode:screen"/><ellipse cx="2" cy="0" rx="12" ry="7" fill="#ff5a3a" opacity=".55" style="mix-blend-mode:screen"/>` : ''}</g>
+      </g></g>
+      ${wh.map((w, i) => { const t = `translate(${w.x} ${w.y.toFixed(1)})`, p = wheelParts[i];
+        return `<g class="bg-wh" data-t="${t}" transform="${t}">${p.back}</g><g transform="${t}">${p.cal}</g><g class="bg-wh" data-t="${t}" transform="${t}">${p.front}</g><g transform="${t}">${p.glare}</g>`; }).join('')}
+      <g class="bg-smoke"></g>
+    </svg>`;
+  }
   // Hela bilen som SVG. state: {lights}. Höjd lyfter karossen; hjulstorlek ändrar hjulen men de står kvar på marken.
   function carSvg(type, c, state, view){
+    if(TYPES[type].hq) return hqCarSvg(type, c, state, view);
     const T = TYPES[type], id = 'bgc' + (uid++), mode = state && state.lights || 'av', on = mode !== 'av', high = mode === 'hel';
     const fogF = !!(state && state.fogF), fogR = !!(state && state.fogR), FG = FOG[type];
     // Neon: i miniatyrer (utan state) visas det tänt så att man ser färgen.

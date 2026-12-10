@@ -14,17 +14,17 @@
 .pk-new{border:2px solid var(--line,#C6D1DF);background:var(--card,#fff);color:inherit;font:inherit;font-weight:700;border-radius:999px;padding:5px 14px;cursor:pointer;flex:none}
 .pk-new.sure{background:var(--done,#F2B33D);border-color:var(--done,#F2B33D);color:#2B1E00}
 .pk-area{flex:1;min-height:0;position:relative;touch-action:none}
-.pk-lot{position:absolute;inset:0;border-radius:24px;background:#8e959e}
-.pk-road{position:absolute;left:0;right:0;border-top:4px dashed rgba(255,255,255,.6)}
-.pk-spot{position:absolute;box-sizing:border-box;border:5px solid #fff;border-bottom:0;border-radius:6px 6px 0 0;display:grid;place-items:center}
-.pk-spot .mark{width:46%;aspect-ratio:1;border-radius:50%;opacity:.9}
+.pk-lot{position:absolute;inset:0;border-radius:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.12),transparent 60%),linear-gradient(#6b727b,#4e545c);box-shadow:inset 0 0 0 6px #9aa1aa,inset 0 0 0 9px #f5c02e}
+.pk-road{position:absolute;left:12px;right:12px;height:0;border-top:5px dashed rgba(245,192,46,.85)}
+.pk-spot{position:absolute;box-sizing:border-box;border:5px solid rgba(250,252,255,.92);border-bottom:0;border-radius:4px 4px 0 0;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.pk-spot .mark{width:46%;aspect-ratio:1;border-radius:50%;opacity:.88;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 4px rgba(255,255,255,.75)}
 .pk-car{position:absolute;cursor:grab;touch-action:none;transition:left .3s ease,top .3s ease;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 .pk-car svg{width:100%;height:100%;display:block;pointer-events:none}
 .pk-car.drag{transition:none;z-index:5;cursor:grabbing;filter:drop-shadow(0 10px 8px rgba(0,0,0,.3))}
 .pk-car.parked{cursor:default}
-.pk-board{position:absolute;background:#7d848d;border-radius:14px;box-shadow:0 0 0 10px #5b6470}
-.pk-cell{position:absolute;box-sizing:border-box;border:1px solid rgba(255,255,255,.12)}
-.pk-exit{position:absolute;display:grid;place-items:center;font-weight:800;color:#fff;background:#5fa851;border-radius:0 12px 12px 0}
+.pk-board{position:absolute;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(135deg,#a3aab3,#7f868f);border-radius:14px;box-shadow:0 0 0 10px #4a5059,0 0 0 13px #f5c02e,0 8px 22px 13px rgba(0,0,0,.25)}
+.pk-cell{position:absolute;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.28)}
+.pk-exit{position:absolute;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(#6fc161,#3f8a35);border-radius:0 12px 12px 0;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #2e6a27;text-shadow:0 1px 0 rgba(0,0,0,.3)}
 .pk-veh{position:absolute;cursor:grab;touch-action:none;transition:left .25s ease,top .25s ease;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
 .pk-veh svg{width:100%;height:100%;display:block;pointer-events:none}
 .pk-veh.drag{transition:none;z-index:5;cursor:grabbing}
@@ -63,25 +63,59 @@
   ];
   const N = 6, EXIT_ROW = 2;
 
-  // Bilar och lastbilar sedda uppifrån, ritade åt höger. len är antal rutor.
+  // Bilar och lastbilar sedda uppifrån, ritade åt höger. len är antal rutor. Samma ritstil som Bygg bilen:
+  // blank lack som är ljusast längs mitten (taket och huven buktar), tonade rutor med reflexer, backspeglar,
+  // LED-lampor och däck som sticker ut lite på sidorna. Nyanserna räknas fram ur färgen.
+  const hexRgb = c => { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); };
+  const rgbHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (c, k) => rgbHex(hexRgb(c).map(v => k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  let vid = 0;
   function vehicleSvg(fill, len, dir){
-    const L = 100 * len, truck = len >= 3;
-    const inner = truck ? `
-      <rect x="6" y="10" width="${L - 92}" height="80" rx="8" fill="#eef1f5" stroke="${fill}" stroke-width="6"/>
-      <rect x="${L - 84}" y="12" width="78" height="76" rx="16" fill="${fill}"/>
-      <rect x="${L - 40}" y="22" width="16" height="56" rx="5" fill="#2b3a52"/>
-      <rect x="20" y="40" width="${L - 130}" height="20" rx="6" fill="${fill}" opacity=".35"/>
-      <circle cx="${L - 10}" cy="24" r="5" fill="#fff6b0"/><circle cx="${L - 10}" cy="76" r="5" fill="#fff6b0"/>` : `
-      <rect x="4" y="12" width="${L - 8}" height="76" rx="22" fill="${fill}"/>
-      <rect x="${L - 70}" y="22" width="16" height="56" rx="6" fill="#2b3a52"/>
-      <rect x="44" y="24" width="${L - 118}" height="52" rx="10" fill="#fff" opacity=".28"/>
-      <rect x="26" y="24" width="12" height="52" rx="5" fill="#2b3a52"/>
-      <circle cx="${L - 12}" cy="26" r="6" fill="#fff6b0"/><circle cx="${L - 12}" cy="74" r="6" fill="#fff6b0"/>`;
-    const wheels = `<g fill="#1d1d1d"><rect x="22" y="2" width="26" height="12" rx="4"/><rect x="22" y="86" width="26" height="12" rx="4"/>
-      <rect x="${L - 50}" y="2" width="26" height="12" rx="4"/><rect x="${L - 50}" y="86" width="26" height="12" rx="4"/></g>`;
-    if(dir === 'v') return `<svg viewBox="0 0 100 ${L}" aria-hidden="true"><g transform="translate(100 0) rotate(90)">${wheels}${inner}</g></svg>`;
-    if(dir === 'up') return `<svg viewBox="0 0 100 ${L}" aria-hidden="true"><g transform="translate(0 ${L}) rotate(-90)">${wheels}${inner}</g></svg>`;
-    return `<svg viewBox="0 0 ${L} 100" aria-hidden="true">${wheels}${inner}</svg>`;
+    const L = 100 * len, truck = len >= 3, id = 'pkv' + (vid++);
+    const hi = mix(fill, 0.5), dk = mix(fill, -0.38), ed = mix(fill, -0.65);
+    const defs = `<defs>
+      <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dk}"/><stop offset=".2" stop-color="${fill}"/><stop offset=".45" stop-color="${hi}"/><stop offset=".55" stop-color="${mix(fill, 0.3)}"/><stop offset=".8" stop-color="${fill}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(fill, -0.15)}"/><stop offset=".4" stop-color="${mix(fill, 0.55)}"/><stop offset="1" stop-color="${mix(fill, -0.1)}"/></linearGradient>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a7f96"/><stop offset=".45" stop-color="#22303f"/><stop offset="1" stop-color="#0d131a"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c0c9"/><stop offset=".45" stop-color="#f4f6f8"/><stop offset="1" stop-color="#aab1ba"/></linearGradient>
+      <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+    const tire = (x, y) => `<rect x="${x}" y="${y}" width="28" height="12" rx="4" fill="#15171a"/><path d="M${x + 4} ${y + 2} v8 M${x + 10} ${y + 2} v8 M${x + 16} ${y + 2} v8 M${x + 22} ${y + 2} v8" stroke="#3a3d42" stroke-width="2"/>`;
+    const wheels = tire(22, 1) + tire(22, 87) + tire(L - 52, 1) + tire(L - 52, 87);
+    // Fronten (huv, vindruta, speglar, strålkastare) börjar vid x0 och slutar vid L.
+    const front = x0 => `
+      <path d="M${L - 64} 22 Q${L - 52} 50 ${L - 64} 78" stroke="${ed}" stroke-width="1.4" fill="none" opacity=".55"/>
+      <path d="M${x0} 20 L${x0 + 18} 26 L${x0 + 18} 74 L${x0} 80 Q${x0 - 4} 50 ${x0} 20 Z" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="1.6"/>
+      <path d="M${x0 + 3} 30 L${x0 + 14} 34 L${x0 + 14} 46 L${x0 + 2} 44 Z" fill="#fff" opacity=".2"/>
+      <ellipse cx="${x0 + 2}" cy="8" rx="7" ry="4" fill="${fill}" stroke="${ed}" stroke-width="1.2"/><ellipse cx="${x0 + 2}" cy="92" rx="7" ry="4" fill="${fill}" stroke="${ed}" stroke-width="1.2"/>
+      <path d="M${L - 20} 16 Q${L - 8} 17 ${L - 6} 26 L${L - 14} 30 Q${L - 18} 22 ${L - 22} 20 Z" fill="#eaf6ff" stroke="#3b4048" stroke-width="1"/>
+      <path d="M${L - 20} 84 Q${L - 8} 83 ${L - 6} 74 L${L - 14} 70 Q${L - 18} 78 ${L - 22} 80 Z" fill="#eaf6ff" stroke="#3b4048" stroke-width="1"/>
+      <ellipse cx="${L - 40}" cy="42" rx="18" ry="5" fill="url(#${id}s)"/>`;
+    let body;
+    if(truck){
+      body = `
+      <rect x="6" y="10" width="${L - 96}" height="80" rx="6" fill="url(#${id}b)" stroke="#5b6470" stroke-width="1.6"/>
+      ${Array.from({length: Math.floor((L - 110) / 14)}, (_, k) => `<path d="M${16 + k * 14} 14 V86" stroke="#000" stroke-opacity=".1" stroke-width="1.5"/>`).join('')}
+      <rect x="6" y="44" width="${L - 96}" height="12" fill="${fill}"/><rect x="6" y="44" width="${L - 96}" height="2.5" fill="#fff" opacity=".45"/>
+      <rect x="${L - 88}" y="12" width="6" height="76" fill="#3a3f47"/>
+      <rect x="${L - 84}" y="12" width="78" height="76" rx="16" fill="url(#${id}p)" stroke="${ed}" stroke-width="1.6"/>
+      <rect x="${L - 80}" y="22" width="22" height="56" rx="6" fill="url(#${id}r)"/>
+      ${front(L - 56)}
+      <rect x="6" y="12" width="5" height="10" rx="2" fill="#d42a1e"/><rect x="6" y="78" width="5" height="10" rx="2" fill="#d42a1e"/>`;
+    }else{
+      body = `
+      <rect x="4" y="12" width="${L - 8}" height="76" rx="24" fill="url(#${id}p)" stroke="${ed}" stroke-width="1.6"/>
+      <path d="M30 22 L42 20 L42 80 L30 78 Q26 50 30 22 Z" fill="url(#${id}g)" stroke="#0b0d10" stroke-width="1.4"/>
+      <rect x="44" y="20" width="${L - 118}" height="60" rx="10" fill="url(#${id}r)" stroke="${ed}" stroke-width="1"/>
+      <path d="M44 16 L${L - 74} 16 L${L - 74} 20 L44 20 Z M44 80 L${L - 74} 80 L${L - 74} 84 L44 84 Z" fill="#1a2330"/>
+      <ellipse cx="${(L - 74 + 44) / 2}" cy="38" rx="${(L - 118) / 2 - 6}" ry="5" fill="url(#${id}s)"/>
+      <path d="M${L / 2 + 6} 13 v3 M${L / 2 + 6} 84 v3" stroke="${ed}" stroke-width="1.4"/>
+      ${front(L - 74)}
+      <path d="M8 22 Q6 26 6 32 L12 30 Q12 25 16 22 Z M8 78 Q6 74 6 68 L12 70 Q12 75 16 78 Z" fill="#d42a1e" stroke="#5a0f0a" stroke-width=".8"/>`;
+    }
+    const inner = defs + wheels + body;
+    if(dir === 'v') return `<svg viewBox="0 0 100 ${L}" aria-hidden="true"><g transform="translate(100 0) rotate(90)">${inner}</g></svg>`;
+    if(dir === 'up') return `<svg viewBox="0 0 100 ${L}" aria-hidden="true"><g transform="translate(0 ${L}) rotate(-90)">${inner}</g></svg>`;
+    return `<svg viewBox="0 0 ${L} 100" aria-hidden="true">${inner}</svg>`;
   }
 
   function start(root, opts){

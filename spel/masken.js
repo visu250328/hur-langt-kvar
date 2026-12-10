@@ -10,7 +10,7 @@
 .mk-main{flex:1;min-height:0;display:flex;gap:14px;align-items:center;justify-content:center}
 .mk-main.port{flex-direction:column}
 .mk-board{flex:1;min-width:0;min-height:0;align-self:stretch;display:grid;place-items:center;touch-action:none;position:relative}
-.mk-board canvas{border-radius:20px;box-shadow:0 0 0 4px #5b8a3a;touch-action:none}
+.mk-board canvas{border-radius:20px;box-shadow:0 0 0 4px #4f7f30,0 0 0 7px #8a6a48,0 8px 18px 7px rgba(0,0,0,.18);touch-action:none}
 .mk-pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px;flex:none}
 .mk-pad button{border:0;border-radius:18px;background:var(--card,#fff);font-size:1.8rem;cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 0 0 3px var(--line,#C6D1DF);color:var(--ink,#1D2842)}
 .mk-pad button:active{transform:translateY(2px)}
@@ -113,28 +113,62 @@
       cv.width = L.cols * cell * dpr; cv.height = L.rows * cell * dpr; cv.style.width = L.cols * cell + 'px'; cv.style.height = L.rows * cell + 'px';
       g.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
     }
+    // Gräsmattan ritas en gång per storlek; masken, frukten och stenarna ritas ovanpå. Samma blanka stil som
+    // Bygg bilen: masken är en glänsande slang med ljusa prickar, stenarna är grå med glans.
+    let bgCv = null, bgKey = '';
+    const hsh = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    function paintBoard(b, c){
+      const w = L.cols * c, h = L.rows * c;
+      for(let y = 0; y < L.rows; y++) for(let x = 0; x < L.cols; x++){ const gr = b.createLinearGradient(0, y * c, 0, y * c + c); const dark = (x + y) % 2;
+        gr.addColorStop(0, dark ? '#9ad466' : '#a8dc76'); gr.addColorStop(1, dark ? '#8cc75a' : '#9bd26a'); b.fillStyle = gr; b.fillRect(x * c, y * c, c, c); }
+      b.strokeStyle = 'rgba(40,100,30,.22)'; b.lineWidth = Math.max(1, c * 0.035); b.lineCap = 'round';
+      for(let i = 0; i < L.cols * L.rows; i++){ const x = hsh(i) * w, y = hsh(i + 9) * h; b.beginPath(); b.moveTo(x, y); b.lineTo(x - c * 0.06, y - c * 0.14); b.moveTo(x, y); b.lineTo(x + c * 0.05, y - c * 0.12); b.stroke(); }
+      const vg = b.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(255,255,255,.08)'); vg.addColorStop(1, 'rgba(0,40,0,.18)'); b.fillStyle = vg; b.fillRect(0, 0, w, h);
+    }
+    function rock(x, y, c, i){
+      const cx = x * c + c / 2, cy = y * c + c / 2 + c * 0.05, r = c * 0.4;
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(cx, cy + r * 0.55, r * 0.95, r * 0.3, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); for(let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2, rr = r * (0.8 + hsh(i * 8 + k) * 0.25); g.lineTo(cx + Math.cos(a) * rr * 1.08, cy + Math.sin(a) * rr * 0.85); } g.closePath();
+      const gr = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.1); gr.addColorStop(0, '#d5d9de'); gr.addColorStop(0.5, '#8a929c'); gr.addColorStop(1, '#4a5059');
+      g.fillStyle = gr; g.fill(); g.strokeStyle = '#3a3f47'; g.lineWidth = Math.max(1, c * 0.04); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(cx - r * 0.35, cy - r * 0.35, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2); g.fill();
+    }
     function draw(){
       if(!snake) return;
-      const c = cell;
-      for(let y = 0; y < L.rows; y++) for(let x = 0; x < L.cols; x++){ g.fillStyle = (x + y) % 2 ? '#9fd56b' : '#a9dc77'; g.fillRect(x * c, y * c, c, c); }
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `${Math.floor(c * 0.8)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`;
-      rocks.forEach(r => g.fillText('🪨', r[0] * c + c / 2, r[1] * c + c / 2 + 1));
-      if(!done) g.fillText(fruit, food[0] * c + c / 2, food[1] * c + c / 2 + 1);
-      // Kroppen: runda leder från mörkgrön vid huvudet till ljusgrön vid svansen.
-      for(let i = snake.length - 1; i >= 0; i--){
-        const p = snake[i], k = i / Math.max(1, snake.length - 1), r = c * (i === 0 ? 0.5 : 0.44 - k * 0.08);
-        g.fillStyle = `hsl(${150 - k * 30} 70% ${26 + k * 14}%)`;
-        g.beginPath(); g.arc(p[0] * c + c / 2, p[1] * c + c / 2, r, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(0,40,10,.45)'; g.lineWidth = Math.max(1.5, c * 0.05); g.stroke();
+      const c = cell, dpr = window.devicePixelRatio || 1, key = c + '|' + dpr;
+      if(!bgCv || bgKey !== key){ bgCv = document.createElement('canvas'); bgCv.width = Math.round(L.cols * c * dpr); bgCv.height = Math.round(L.rows * c * dpr); const b = bgCv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); paintBoard(b, c); bgKey = key; }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCv, 0, 0); g.restore();
+      rocks.forEach((r, i) => rock(r[0], r[1], c, i));
+      if(!done){ const fx = food[0] * c + c / 2, fy = food[1] * c + c / 2, bob = Math.sin(performance.now() / 300) * c * 0.04;
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(fx, fy + c * 0.36, c * 0.28, c * 0.08, 0, 0, Math.PI * 2); g.fill();
+        const gl = g.createRadialGradient(fx, fy, 0, fx, fy, c * 0.7); gl.addColorStop(0, 'rgba(255,255,200,.55)'); gl.addColorStop(1, 'rgba(255,255,200,0)'); g.fillStyle = gl; g.beginPath(); g.arc(fx, fy, c * 0.7, 0, Math.PI * 2); g.fill();
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.floor(c * 0.8)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.fillStyle = '#000'; g.fillText(fruit, fx, fy + 1 + bob); }
+      // Kroppen: först en mörk kontur, sedan en grön slang mellan grannleder (inte genom väggen), sedan blanka leder.
+      const P = snake.map(p => [p[0] * c + c / 2, p[1] * c + c / 2]), n = snake.length;
+      const links = []; for(let i = 1; i < n; i++){ if(Math.abs(snake[i][0] - snake[i - 1][0]) + Math.abs(snake[i][1] - snake[i - 1][1]) === 1) links.push(i); }
+      const tube = (col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.beginPath(); links.forEach(i => { g.moveTo(P[i - 1][0], P[i - 1][1]); g.lineTo(P[i][0], P[i][1]); }); g.stroke(); };
+      g.fillStyle = 'rgba(0,0,0,.18)'; P.forEach(([x, y], i) => { const r = c * (i === 0 ? 0.5 : 0.42 - i / Math.max(1, n - 1) * 0.08); g.beginPath(); g.ellipse(x + c * 0.05, y + c * 0.12, r, r * 0.9, 0, 0, Math.PI * 2); g.fill(); });
+      tube('#1f5a26', c * 0.8); tube('#3fa04a', c * 0.66);
+      for(let i = n - 1; i >= 0; i--){
+        const [x, y] = P[i], k = i / Math.max(1, n - 1), r = c * (i === 0 ? 0.5 : 0.42 - k * 0.08);
+        const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+        gr.addColorStop(0, `hsl(${120 - k * 20} 75% ${72 - k * 6}%)`); gr.addColorStop(0.55, `hsl(${130 - k * 20} 62% ${42 + k * 8}%)`); gr.addColorStop(1, `hsl(${140 - k * 20} 70% ${24 + k * 8}%)`);
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(0,40,10,.5)'; g.lineWidth = Math.max(1.2, c * 0.04); g.stroke();
+        if(i > 0 && i % 2 === 0){ g.fillStyle = 'rgba(255,240,120,.85)'; g.beginPath(); g.arc(x, y, r * 0.22, 0, Math.PI * 2); g.fill(); }
       }
-      // Huvudet med ögon som tittar framåt.
+      // Huvudet: glans, rosa kinder, ögon med ljuspunkt och ett leende.
       const h = snake[0], [dx, dy] = DIRS[dir], hx = h[0] * c + c / 2, hy = h[1] * c + c / 2;
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(hx - c * 0.16, hy - c * 0.2, c * 0.14, c * 0.08, -0.6, 0, Math.PI * 2); g.fill();
+      [-1, 1].forEach(s => { g.fillStyle = 'rgba(255,120,150,.55)'; g.beginPath(); g.arc(hx + dx * c * 0.02 - dy * s * c * 0.3, hy + dy * c * 0.02 + dx * s * c * 0.3, c * 0.08, 0, Math.PI * 2); g.fill(); });
       [-1, 1].forEach(s => {
         const ex = hx + dx * c * 0.15 - dy * s * c * 0.2, ey = hy + dy * c * 0.15 + dx * s * c * 0.2;
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, c * 0.13, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#1D2842'; g.beginPath(); g.arc(ex + dx * c * 0.04, ey + dy * c * 0.04, c * 0.07, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, c * 0.14, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(0,40,10,.5)'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = '#1D2842'; g.beginPath(); g.arc(ex + dx * c * 0.04, ey + dy * c * 0.04, c * 0.075, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + dx * c * 0.04 - c * 0.025, ey + dy * c * 0.04 - c * 0.025, c * 0.025, 0, Math.PI * 2); g.fill();
       });
+      const mx = hx + dx * c * 0.32, my = hy + dy * c * 0.32, ang = Math.atan2(dy, dx);
+      g.strokeStyle = '#1f3a1a'; g.lineWidth = Math.max(1.5, c * 0.05); g.lineCap = 'round'; g.beginPath(); g.arc(mx - dx * c * 0.1, my - dy * c * 0.1, c * 0.12, ang - 0.9, ang + 0.9); g.stroke();
     }
 
     el.querySelectorAll('.mk-pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); turn(b.dataset.d); }));

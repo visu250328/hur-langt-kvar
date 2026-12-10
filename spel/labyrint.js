@@ -89,7 +89,7 @@
       // Fast frö per nummer och nivå; efter den sista storleken blir varje labyrint ny men lika stor.
       walls = makeMaze(W, H, (level === 'big' ? 7000 : 3000) + num * 97, level === 'big' ? 0.45 : 0);
       path = [[0, 0]]; mouse = {x: 0, y: 0};
-      numEl.textContent = `Labyrint ${num}`; endEl.classList.remove('on');
+      numEl.textContent = `Labyrint ${num} · ${THEMES[(num - 1) % THEMES.length].name}`; endEl.classList.remove('on');
       layout(); idle();
     }
     const open = (x, y, wi) => !walls[y][x][wi];
@@ -144,30 +144,87 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0); dirty = true;
     }
     let clock = 0;
-    function draw(){
-      if(!walls) return;
-      const c = cell, w = W * c, h = H * c;
-      g.fillStyle = '#fff6e0'; g.fillRect(0, 0, w, h);
-      // Ledtråd: prickar på de närmaste stegen.
-      hint.forEach(([x, y], i) => { g.fillStyle = `rgba(245,192,46,${0.75 - i * 0.15 + Math.sin(clock * 5) * 0.1})`; g.beginPath(); g.arc(x * c + c / 2, y * c + c / 2, c * 0.16, 0, Math.PI * 2); g.fill(); });
-      // Spåret.
-      if(path.length > 1){ g.strokeStyle = 'rgba(47,111,214,.45)'; g.lineWidth = c * 0.28; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); path.forEach(([x, y], i) => { const px = x * c + c / 2, py = y * c + c / 2; if(i) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke(); }
-      // Väggar.
-      g.strokeStyle = '#6b4f2a'; g.lineWidth = Math.max(4, c * 0.12); g.lineCap = 'round'; g.beginPath();
+    // Teman som växlar för varje labyrint: häck i en trädgård, grotta med lykta, isväggar i snön och en
+    // rymdstation. Golvet och väggarna ritas en gång per labyrint och storlek; varje bildruta lägger bara ut den
+    // bilden och ritar spåret, ledtråden, osten och musen ovanpå.
+    const THEMES = [
+      {name: 'Häcken', floor: ['#8fd27a', '#6fb85e'], wall: '#3f8f3c', hi: '#7ccf6a', sh: 'rgba(20,60,20,.45)', trail: 'rgba(236,222,190,.95)', trailEdge: 'rgba(170,150,110,.6)'},
+      {name: 'Grottan', floor: ['#5a4a3e', '#3e332b'], wall: '#7a6a5c', hi: '#a8978a', sh: 'rgba(0,0,0,.55)', trail: 'rgba(255,214,110,.75)', trailEdge: 'rgba(255,170,60,.35)', dark: true},
+      {name: 'Isslottet', floor: ['#f4f9fd', '#d6e6f3'], wall: '#6fb4e0', hi: '#e8f7ff', sh: 'rgba(40,90,150,.45)', trail: 'rgba(90,150,230,.55)', trailEdge: 'rgba(90,150,230,.25)'},
+      {name: 'Rymden', floor: ['#1b2550', '#0d1430'], wall: '#8a95a8', hi: '#e6ecf5', sh: 'rgba(0,0,0,.5)', trail: 'rgba(80,230,255,.7)', trailEdge: 'rgba(80,230,255,.3)', dark: true}
+    ];
+    const theme = () => THEMES[(num - 1) % THEMES.length];
+    const hsh = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    let bgCv = null, bgKey = '';
+    function paintMaze(b, T, c){
+      const w = W * c, h = H * c;
+      b.fillStyle = (() => { const gr = b.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, T.floor[0]); gr.addColorStop(1, T.floor[1]); return gr; })(); b.fillRect(0, 0, w, h);
+      // Golvets struktur.
+      if(T.name === 'Häcken'){ for(let y = 0; y < H; y++){ b.fillStyle = y % 2 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.04)'; b.fillRect(0, y * c, w, c); }
+        b.fillStyle = 'rgba(0,70,0,.18)'; for(let i = 0; i < W * H * 6; i++) b.fillRect(hsh(i) * w, hsh(i + 7) * h, 1.5, 4); }
+      else if(T.name === 'Grottan'){ for(let i = 0; i < W * H * 3; i++){ const x = hsh(i) * w, y = hsh(i + 3) * h, r = 2 + hsh(i + 9) * c * 0.08; b.fillStyle = 'rgba(0,0,0,.18)'; b.beginPath(); b.ellipse(x, y, r * 1.4, r, 0.3, 0, Math.PI * 2); b.fill(); b.fillStyle = 'rgba(255,255,255,.06)'; b.beginPath(); b.ellipse(x - 1, y - 1, r, r * 0.6, 0.3, 0, Math.PI * 2); b.fill(); } }
+      else if(T.name === 'Isslottet'){ b.fillStyle = 'rgba(255,255,255,.9)'; for(let i = 0; i < W * H * 3; i++){ b.beginPath(); b.arc(hsh(i) * w, hsh(i + 5) * h, 1 + hsh(i + 2) * 1.5, 0, Math.PI * 2); b.fill(); }
+        b.strokeStyle = 'rgba(120,160,200,.15)'; b.lineWidth = 1; for(let i = 0; i < W * H; i++){ const x = hsh(i + 30) * w, y = hsh(i + 40) * h; b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(x + c * 0.3, y - 3, x + c * 0.6, y); b.stroke(); } }
+      else { b.fillStyle = '#fff'; for(let i = 0; i < W * H * 4; i++){ b.globalAlpha = 0.3 + hsh(i + 4) * 0.6; b.beginPath(); b.arc(hsh(i) * w, hsh(i + 8) * h, 0.6 + hsh(i + 2) * 1.2, 0, Math.PI * 2); b.fill(); } b.globalAlpha = 1;
+        b.strokeStyle = 'rgba(120,160,255,.12)'; b.lineWidth = 1; for(let x = 0; x <= W; x++){ b.beginPath(); b.moveTo(x * c, 0); b.lineTo(x * c, h); b.stroke(); } for(let y = 0; y <= H; y++){ b.beginPath(); b.moveTo(0, y * c); b.lineTo(w, y * c); b.stroke(); } }
+      // Blommor i häcken och kristaller i grottan, i några rutor.
+      for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const k = hsh(x * 31 + y * 17 + num); if(k > 0.82 && !(x === 0 && y === 0) && !(x === W - 1 && y === H - 1)){
+        const px = x * c + c * (0.25 + hsh(k * 99) * 0.5), py = y * c + c * (0.25 + hsh(k * 77) * 0.5);
+        if(T.name === 'Häcken'){ b.fillStyle = ['#ff6f91', '#fff', '#ffd34d', '#b77dff'][Math.floor(k * 40) % 4]; for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; b.beginPath(); b.arc(px + Math.cos(a) * c * 0.05, py + Math.sin(a) * c * 0.05, c * 0.045, 0, Math.PI * 2); b.fill(); } b.fillStyle = '#ffd34d'; b.beginPath(); b.arc(px, py, c * 0.035, 0, Math.PI * 2); b.fill(); }
+        else if(T.name === 'Grottan'){ ['#9b7cff', '#6fd3ff'].forEach((col, i) => { b.fillStyle = col; b.beginPath(); b.moveTo(px + i * c * 0.08, py + c * 0.08); b.lineTo(px + i * c * 0.08 - c * 0.04, py - c * 0.02); b.lineTo(px + i * c * 0.08, py - c * 0.12 - i * c * 0.04); b.lineTo(px + i * c * 0.08 + c * 0.04, py - c * 0.02); b.closePath(); b.fill(); b.fillStyle = 'rgba(255,255,255,.5)'; b.fillRect(px + i * c * 0.08 - 1, py - c * 0.08, 2, c * 0.08); }); }
+        else if(T.name === 'Isslottet'){ b.strokeStyle = 'rgba(140,190,230,.7)'; b.lineWidth = 1.5; for(let i = 0; i < 3; i++){ const a = i / 3 * Math.PI; b.beginPath(); b.moveTo(px - Math.cos(a) * c * 0.08, py - Math.sin(a) * c * 0.08); b.lineTo(px + Math.cos(a) * c * 0.08, py + Math.sin(a) * c * 0.08); b.stroke(); } }
+        else { b.fillStyle = 'rgba(255,255,255,.2)'; b.beginPath(); b.arc(px, py, c * 0.1, 0, Math.PI * 2); b.fill(); b.fillStyle = '#ffd34d'; b.beginPath(); b.arc(px, py, c * 0.05, 0, Math.PI * 2); b.fill(); }
+      } }
+      // Väggarna, ritade som upphöjda murar: skugga nedåt, väggens färg och en ljus ovankant.
+      const segs = [];
       for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
         const X = x * c, Y = y * c, wl = walls[y][x];
-        if(wl[0]){ g.moveTo(X, Y); g.lineTo(X + c, Y); }
-        if(wl[3]){ g.moveTo(X, Y); g.lineTo(X, Y + c); }
-        if(x === W - 1 && wl[1]){ g.moveTo(X + c, Y); g.lineTo(X + c, Y + c); }
-        if(y === H - 1 && wl[2]){ g.moveTo(X, Y + c); g.lineTo(X + c, Y + c); }
+        if(wl[0]) segs.push([X, Y, X + c, Y]); if(wl[3]) segs.push([X, Y, X, Y + c]);
+        if(x === W - 1 && wl[1]) segs.push([X + c, Y, X + c, Y + c]); if(y === H - 1 && wl[2]) segs.push([X, Y + c, X + c, Y + c]);
       }
-      g.stroke();
+      const th = Math.max(5, c * 0.2), stroke = (col, wd, dy) => { b.strokeStyle = col; b.lineWidth = wd; b.lineCap = 'round'; b.beginPath(); segs.forEach(([x0, y0, x1, y1]) => { b.moveTo(x0, y0 + dy); b.lineTo(x1, y1 + dy); }); b.stroke(); };
+      if(T.name === 'Rymden'){ b.shadowColor = 'rgba(80,200,255,.8)'; b.shadowBlur = c * 0.25; }
+      stroke(T.sh, th, th * 0.35);
+      b.shadowBlur = 0;
+      stroke(mixC(T.wall, -0.25), th + 2, 0);
+      stroke(T.wall, th, 0);
+      stroke(T.hi, th * 0.32, -th * 0.22);
+      // Väggarnas struktur: blad, sten, isglans eller lampor.
+      segs.forEach(([x0, y0, x1, y1], i) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / (th * 0.9)));
+        for(let k = 0; k <= n; k++){ const t = k / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, r = hsh(i * 13 + k);
+          if(T.name === 'Häcken'){ b.fillStyle = r > 0.5 ? 'rgba(30,90,30,.55)' : 'rgba(150,220,120,.5)'; b.beginPath(); b.ellipse(x + (r - 0.5) * th * 0.5, y + (hsh(r * 9) - 0.5) * th * 0.5, th * 0.18, th * 0.11, r * 3, 0, Math.PI * 2); b.fill(); }
+          else if(T.name === 'Grottan'){ b.fillStyle = r > 0.5 ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.14)'; b.beginPath(); b.arc(x + (r - 0.5) * th * 0.4, y + (hsh(r * 7) - 0.5) * th * 0.4, th * 0.14, 0, Math.PI * 2); b.fill(); }
+          else if(T.name === 'Isslottet' && r > 0.6){ b.fillStyle = 'rgba(255,255,255,.85)'; b.beginPath(); b.arc(x, y - th * 0.15, th * 0.09, 0, Math.PI * 2); b.fill(); }
+          else if(T.name === 'Rymden' && k % 2 === 0){ b.fillStyle = r > 0.5 ? '#50e6ff' : '#ff6fb8'; b.beginPath(); b.arc(x, y, th * 0.12, 0, Math.PI * 2); b.fill(); }
+        } });
+      // Start och mål: en matta vid musen och en tallrik under osten.
+      b.fillStyle = T.dark ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.45)'; b.beginPath(); b.ellipse(c / 2, c / 2 + c * 0.22, c * 0.3, c * 0.1, 0, 0, Math.PI * 2); b.fill();
+      const gx = (W - 1) * c + c / 2, gy = (H - 1) * c + c / 2; b.fillStyle = '#f4f6f8'; b.beginPath(); b.ellipse(gx, gy + c * 0.18, c * 0.32, c * 0.12, 0, 0, Math.PI * 2); b.fill(); b.strokeStyle = '#b9c0c9'; b.lineWidth = 1.5; b.stroke();
+    }
+    function mixC(c, k){ const a = c.replace('#', ''), v = [0, 2, 4].map(i => parseInt(a.substr(i, 2), 16)); return '#' + v.map(x => Math.max(0, Math.min(255, Math.round(k < 0 ? x * (1 + k) : x + (255 - x) * k))).toString(16).padStart(2, '0')).join(''); }
+    function draw(){
+      if(!walls) return;
+      const c = cell, w = W * c, h = H * c, T = theme(), dpr = window.devicePixelRatio || 1;
+      const key = num + '|' + W + 'x' + H + '|' + c + '|' + dpr;
+      if(!bgCv || bgKey !== key){ bgCv = document.createElement('canvas'); bgCv.width = Math.round(w * dpr); bgCv.height = Math.round(h * dpr); const b = bgCv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); paintMaze(b, T, c); bgKey = key; }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCv, 0, 0); g.restore();
+      // Ledtråd: prickar på de närmaste stegen.
+      hint.forEach(([x, y], i) => { g.fillStyle = `rgba(245,192,46,${0.8 - i * 0.15 + Math.sin(clock * 5) * 0.1})`; g.beginPath(); g.arc(x * c + c / 2, y * c + c / 2, c * 0.16, 0, Math.PI * 2); g.fill(); });
+      // Spåret: grusgång, glödande spår eller fotspår efter temat.
+      if(path.length > 1){ const line = (col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); path.forEach(([x, y], i) => { const px = x * c + c / 2, py = y * c + c / 2; if(i) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke(); };
+        line(T.trailEdge, c * 0.36); line(T.trail, c * 0.26); }
       // Osten och musen (musen glider mjukt mellan rutorna).
       g.fillStyle = '#000'; g.globalAlpha = 1;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.floor(c * 0.62)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`;
       const gl = goal(); if(!done) g.fillText('🧀', gl[0] * c + c / 2, gl[1] * c + c / 2 + 2);
       const t = path[path.length - 1]; mouse.x += (t[0] - mouse.x) * 0.35; mouse.y += (t[1] - mouse.y) * 0.35;
-      g.fillText('🐭', mouse.x * c + c / 2, mouse.y * c + c / 2 + 2);
+      const mx = mouse.x * c + c / 2, my = mouse.y * c + c / 2;
+      // Grottan: musen bär en lykta som lyser upp omgivningen (resten är dunkelt men syns).
+      if(T.name === 'Grottan'){ const R = Math.max(c * 2.6, Math.min(w, h) * 0.45), lg = g.createRadialGradient(mx, my, c * 0.5, mx, my, R);
+        lg.addColorStop(0, 'rgba(10,6,2,0)'); lg.addColorStop(0.6, 'rgba(10,6,2,.25)'); lg.addColorStop(1, 'rgba(10,6,2,.5)'); g.fillStyle = lg; g.fillRect(0, 0, w, h);
+        const warm = g.createRadialGradient(mx, my, 0, mx, my, c * 1.4); warm.addColorStop(0, 'rgba(255,200,100,.35)'); warm.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = warm; g.beginPath(); g.arc(mx, my, c * 1.4, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(mx, my + c * 0.24, c * 0.22, c * 0.07, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#000'; g.fillText('🐭', mx, my + 2);
     }
     // Dra med fingret: musen följer rutan under fingret. Ett tryck på en ruta nära musen fungerar också.
     const cellAt = e => { const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1); return [Math.floor((e.clientX - r.left) * k / cell), Math.floor((e.clientY - r.top) * k / cell)]; };   // k: om sidan visas förminskad
@@ -201,7 +258,7 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'labyrint', title: 'Labyrinten', icon: '🐭',
-    about: 'Dra musen med fingret genom labyrinten till osten. Labyrinterna växer för varje klarad. Liten: en väg. Stor: större labyrinter med flera vägar.',
+    about: 'Dra musen med fingret genom labyrinten till osten. Labyrinterna växer för varje klarad, och miljön växlar mellan häck, grotta, isslott och rymdstation. Liten: en väg. Stor: större labyrinter med flera vägar.',
     start
   });
 })();

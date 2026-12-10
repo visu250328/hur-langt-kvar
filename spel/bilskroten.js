@@ -53,43 +53,163 @@
   const rnd = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- Rita ett fordon (vrak eller ikon). Origo: vänster nederkant. ----------
-  function drawVehicle(g, type, col, wreck, seed){
-    const T = TYPES[type], c = COLORS[col].hex, dark = '#1e2329', glass = wreck ? '#3a4652' : '#9fd6ff';
-    g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#1e2329';
-    const wheel = (x, r, flat) => { g.fillStyle = dark; g.beginPath(); flat ? g.ellipse(x, -r * 0.8, r, r * 0.8, 0, 0, Math.PI * 2) : g.arc(x, -r, r, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#9aa4b0'; g.beginPath(); g.arc(x, flat ? -r * 0.8 : -r, r * 0.42, 0, Math.PI * 2); g.fill(); };
-    const shape = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke(); };
+  // Samma ritstil som Bygg bilen: blank lack där nyanserna räknas fram ur färgen, tunna konturer, tonat glas med
+  // reflexer och fälgar med djup. Vraken har blekt lack, rost, bucklor, spruckna rutor, repor och smuts.
+  const hexRgb = c => { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); };
+  const rgbHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (c, k) => rgbHex(hexRgb(c).map(v => k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  const toward = (c, d, k) => { const a = hexRgb(c), b = hexRgb(d); return rgbHex(a.map((v, i) => v + (b[i] - v) * k)); };
+  const lumOf = c => hexRgb(c).reduce((s, v, i) => s + v * [0.3, 0.59, 0.11][i], 0) / 255;
+  const INK = '#1a1d22';
+  // Lackens toning: ljus himmel upptill, skarp ljus linje vid skulderlinjen (andel sh av höjden), mörk underkant.
+  function paint(g, c, top, bot, sh){
+    const L = lumOf(c), k = L > 0.7 ? 0.45 : 1, gr = g.createLinearGradient(0, top, 0, bot);
+    gr.addColorStop(0, mix(c, L < 0.2 ? 0.4 : 0.5)); gr.addColorStop(Math.max(0, sh - 0.2), mix(c, 0.18)); gr.addColorStop(sh - 0.03, c);
+    gr.addColorStop(sh, mix(c, 0.32)); gr.addColorStop(Math.min(1, sh + 0.04), mix(c, -0.3 * k)); gr.addColorStop(1, mix(c, -0.55 * k));
+    return gr;
+  }
+  const edge = c => mix(c, lumOf(c) > 0.7 ? -0.62 : -0.78);
+  function poly(g, pts){ g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+  // Glas: mörk toning, snedställda reflexer och en ljus kant upptill.
+  function glassFill(g, pts, top, bot, broken, seed){
+    const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, broken ? '#55606b' : '#6a7f96'); gr.addColorStop(0.4, broken ? '#2a333d' : '#22303f'); gr.addColorStop(1, '#0d131a');
+    poly(g, pts); g.fillStyle = gr; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#0b0d10'; g.stroke();
+    g.save(); poly(g, pts); g.clip();
+    const xs = pts.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    g.fillStyle = 'rgba(255,255,255,.14)'; for(let x = x0 + 4; x < x1; x += 22){ g.beginPath(); g.moveTo(x, bot); g.lineTo(x + (bot - top) * 0.8, top); g.lineTo(x + (bot - top) * 0.8 + 7, top); g.lineTo(x + 7, bot); g.closePath(); g.fill(); }
+    if(broken){
+      // Sprickor ut från en träffpunkt.
+      const cx = x0 + (x1 - x0) * (0.3 + (seed % 3) * 0.2), cy = top + (bot - top) * 0.45;
+      g.strokeStyle = 'rgba(230,238,245,.85)'; g.lineWidth = 0.9;
+      for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2 + seed, r = 6 + (i % 3) * 5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5 + 1); g.lineTo(cx + Math.cos(a) * r * 1.4, cy + Math.sin(a) * r * 1.4); g.stroke(); }
+      g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+  // Hjul: däck med sidovägg, fälgkant, ekrar och nav. flat = punktering, rusty = rostig fälg utan navkapsel.
+  function wheelAt(g, x, r, flat, rusty){
+    const cy = flat ? -r * 0.84 : -r;
+    g.save(); g.translate(x, cy); if(flat) g.scale(1.06, 0.84);
+    const ty = g.createRadialGradient(0, 0, r * 0.5, 0, 0, r); ty.addColorStop(0, '#2c2f34'); ty.addColorStop(0.85, '#1a1c20'); ty.addColorStop(1, '#0c0d0f');
+    g.fillStyle = ty; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = r * 0.08; g.beginPath(); g.arc(0, 0, r * 0.84, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    const rim = r * 0.62, m = g.createLinearGradient(-rim, -rim, rim, rim);
+    if(rusty){ m.addColorStop(0, '#b08458'); m.addColorStop(0.5, '#7a5634'); m.addColorStop(1, '#4e3520'); }
+    else { m.addColorStop(0, '#f2f4f6'); m.addColorStop(0.5, '#aab1ba'); m.addColorStop(1, '#6d747d'); }
+    g.fillStyle = '#25282d'; g.beginPath(); g.arc(0, 0, rim, 0, Math.PI * 2); g.fill();
+    g.fillStyle = m;
+    for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2 - Math.PI / 2, w = 0.2; g.beginPath(); g.moveTo(Math.cos(a - w) * rim * 0.25, Math.sin(a - w) * rim * 0.25);
+      g.lineTo(Math.cos(a - w * 0.55) * rim * 0.95, Math.sin(a - w * 0.55) * rim * 0.95); g.lineTo(Math.cos(a + w * 0.55) * rim * 0.95, Math.sin(a + w * 0.55) * rim * 0.95);
+      g.lineTo(Math.cos(a + w) * rim * 0.25, Math.sin(a + w) * rim * 0.25); g.closePath(); g.fill(); }
+    g.lineWidth = r * 0.1; g.strokeStyle = m; g.beginPath(); g.arc(0, 0, rim, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = rusty ? '#5a3e26' : '#d5d9de'; g.beginPath(); g.arc(0, 0, rim * 0.28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2a2d32'; g.beginPath(); g.arc(0, 0, rim * 0.1, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  // Mörka hjulhus bakom hjulen.
+  function arch(g, x, r){ g.fillStyle = '#0f1114'; g.beginPath(); g.arc(x, -r - 1, r + 4, Math.PI, 0); g.lineTo(x + r + 4, -8); g.lineTo(x - r - 4, -8); g.closePath(); g.fill(); }
+  // Kaross: fyll med lack, lägg glans, kontur.
+  function body(g, pts, c, top, bot, sh){
+    poly(g, pts); g.fillStyle = paint(g, c, top, bot, sh); g.fill();
+    return () => { poly(g, pts); g.lineWidth = 1.5; g.strokeStyle = edge(c); g.lineJoin = 'round'; g.stroke(); };
+  }
+  function drawVehicle(g, type, colKey, wreck, seed){
+    seed = seed || 0;
+    const T = TYPES[type], base = COLORS[colKey].hex;
+    // Vrakens lack har blekts i solen.
+    const c = wreck ? toward(base, '#9a9488', lumOf(base) > 0.7 ? 0.18 : 0.25) : base, hi = mix(c, 0.55), ed = edge(c);
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    const line = (pts, col, w, a) => { g.globalAlpha = a == null ? 1 : a; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.globalAlpha = 1; };
+    const lamp = (x, y, w, h, col) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 2) : g.rect(x, y, w, h); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + 1, y + 1, w - 2, 1.4); };
+    const broken = wreck && (seed & 1) === 1, flatI = wreck ? seed % 3 : -1;
+    let pts, outline;
     if(type === 'bil'){
-      shape([[2, -12], [2, -30], [10, -36], [30, -38], [42, -54], [84, -54], [98, -38], [116, -34], [118, -12]], c);
-      shape([[46, -51], [64, -51], [64, -38], [36, -38]], glass); shape([[68, -51], [82, -51], [94, -38], [68, -38]], glass);
-      wheel(26, 13, wreck && seed % 3 === 0); wheel(94, 13);
+      arch(g, 26, 12); arch(g, 94, 12);
+      pts = [[3, -13], [3, -27], [6, -33], [13, -35], [32, -37], [40, -48], [48, -53], [80, -53], [88, -51], [100, -37], [112, -34], [117, -28], [117, -13], [110, -10], [109, -12], [106, -20], [100, -25], [94, -26], [88, -25], [82, -20], [79, -12], [41, -12], [38, -20], [32, -25], [26, -26], [20, -25], [14, -20], [11, -12], [6, -10]];
+      outline = body(g, pts, c, -53, -10, 0.52);
+      line([[8, -29], [60, -30], [112, -29]], '#fff', 1.4, 0.55); line([[8, -27], [60, -28], [112, -27]], ed, 1.6, 0.3);
+      line([[36, -36], [46, -50], [80, -50]], '#fff', 1.4, 0.5);
+      glassFill(g, [[41, -48], [62, -49], [62, -38], [35, -38]], -50, -38, broken, seed);
+      glassFill(g, [[66, -49], [80, -49], [86, -46], [94, -38], [66, -38]], -50, -38, broken && seed > 4, seed + 1);
+      line([[64, -37], [64, -13]], ed, 1, 0.8); line([[37, -36], [38, -14]], ed, 1, 0.6); line([[96, -36], [97, -27]], ed, 1, 0.6);
+      g.fillStyle = mix(c, -0.4); g.fillRect(52, -32, 8, 2); g.fillRect(84, -32, 7, 2);
+      g.fillStyle = c; g.strokeStyle = ed; g.lineWidth = 1; poly(g, [[93, -38], [96, -42], [101, -41], [100, -38]]); g.fill(); g.stroke();
+      lamp(110, -31, 7, 5, wreck && seed % 4 === 2 ? '#6b6f75' : '#f4f8fb'); lamp(3, -29, 5, 6, '#c8261c'); lamp(110, -24, 6, 3, '#f28a2e');
+      g.fillStyle = '#23262b'; g.fillRect(3, -16, 9, 4); g.fillRect(108, -16, 9, 4);
+      outline(); wheelAt(g, 26, 12, flatI === 0, wreck && seed > 5); wheelAt(g, 94, 12, false, wreck && seed === 3);
     }else if(type === 'buss'){
-      shape([[2, -12], [2, -60], [10, -64], [160, -64], [166, -56], [166, -12]], c);
-      for(let i = 0; i < 5; i++) shape([[12 + i * 28, -56], [34 + i * 28, -56], [34 + i * 28, -38], [12 + i * 28, -38]], glass);
-      shape([[148, -56], [160, -56], [162, -36], [148, -36]], glass);
-      wheel(30, 13); wheel(136, 13, wreck && seed % 2 === 0);
+      arch(g, 30, 12); arch(g, 136, 12);
+      pts = [[2, -12], [2, -58], [5, -63], [12, -64], [156, -64], [162, -62], [165, -55], [166, -40], [166, -12], [151, -12], [148, -20], [142, -25], [136, -26], [130, -25], [124, -20], [121, -12], [45, -12], [42, -20], [36, -25], [30, -26], [24, -25], [18, -20], [15, -12]];
+      outline = body(g, pts, c, -64, -12, 0.55);
+      g.fillStyle = '#f4f6f8'; g.fillRect(2, -34, 164, 3.5); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(2, -30.5, 164, 1);
+      line([[6, -61], [156, -61], [162, -58]], '#fff', 1.6, 0.55);
+      for(let i = 0; i < 5; i++) glassFill(g, [[11 + i * 26, -57], [33 + i * 26, -57], [33 + i * 26, -39], [11 + i * 26, -39]], -57, -39, broken && i === seed % 5, seed + i);
+      glassFill(g, [[140, -57], [151, -57], [151, -16], [140, -16]], -57, -16, false, 0);
+      glassFill(g, [[154, -57], [159, -57], [164, -40], [154, -40]], -57, -40, false, 0);
+      line([[138, -58], [138, -13]], ed, 1.2, 0.9); line([[153, -58], [153, -13]], ed, 1.2, 0.9);
+      g.fillStyle = '#23262b'; g.fillRect(2, -20, 164, 8);
+      lamp(160, -24, 6, 4, wreck && seed % 4 === 1 ? '#6b6f75' : '#f4f8fb'); lamp(2, -27, 4, 7, '#c8261c');
+      g.fillStyle = '#c9ced4'; g.strokeStyle = '#6b7179'; g.lineWidth = 0.8; g.fillRect(60, -68, 40, 4); g.strokeRect(60, -68, 40, 4);
+      outline(); wheelAt(g, 30, 12, false, wreck && seed > 5); wheelAt(g, 136, 12, flatI === 1, false);
     }else if(type === 'lastbil'){
-      shape([[2, -14], [2, -50], [100, -50], [100, -14]], c);
-      shape([[104, -14], [104, -58], [130, -58], [146, -40], [146, -14]], c);
-      shape([[110, -54], [128, -54], [140, -40], [110, -40]], glass);
-      wheel(24, 13); wheel(70, 13, wreck && seed % 3 === 1); wheel(124, 13);
+      arch(g, 24, 12); arch(g, 70, 12); arch(g, 124, 12);
+      // Skåpet: ljusgrå med räfflor; hytten i fordonets färg.
+      const box = [[2, -15], [2, -56], [4, -58], [98, -58], [100, -56], [100, -15]];
+      poly(g, box); const bg = g.createLinearGradient(0, -58, 0, -15); bg.addColorStop(0, wreck ? '#cfcac0' : '#f4f6f8'); bg.addColorStop(1, wreck ? '#8f897e' : '#b9c0c9'); g.fillStyle = bg; g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; for(let x = 10; x < 100; x += 8){ g.beginPath(); g.moveTo(x, -56); g.lineTo(x, -16); g.stroke(); }
+      g.fillStyle = c; g.fillRect(2, -40, 98, 8); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(2, -40, 98, 1.5);
+      poly(g, box); g.strokeStyle = '#4a4e55'; g.lineWidth = 1.4; g.stroke();
+      pts = [[104, -14], [104, -55], [107, -58], [128, -58], [134, -54], [145, -41], [146, -34], [146, -14], [137, -12], [134, -20], [130, -24], [124, -25], [118, -24], [114, -20], [111, -12]];
+      outline = body(g, pts, c, -58, -12, 0.5);
+      line([[107, -55], [128, -55], [134, -51]], '#fff', 1.4, 0.55);
+      glassFill(g, [[110, -54], [127, -54], [139, -41], [110, -41]], -54, -41, broken, seed);
+      line([[126, -40], [127, -15]], ed, 1, 0.8); g.fillStyle = mix(c, -0.4); g.fillRect(116, -36, 7, 2);
+      g.fillStyle = '#23262b'; g.fillRect(2, -18, 144, 4);
+      lamp(141, -32, 5, 5, wreck && seed % 4 === 3 ? '#6b6f75' : '#f4f8fb'); lamp(2, -26, 4, 6, '#c8261c');
+      g.fillStyle = '#9aa1aa'; g.fillRect(101, -60, 3, 46);
+      outline(); wheelAt(g, 24, 12, false, wreck && seed > 5); wheelAt(g, 70, 12, flatI === 1, false); wheelAt(g, 124, 12, false, false);
     }else{
-      shape([[4, -18], [4, -46], [52, -46], [52, -74], [90, -74], [94, -40], [94, -22]], c);
-      shape([[58, -68], [84, -68], [86, -46], [58, -46]], glass);
-      g.fillStyle = '#5b6470'; g.fillRect(14, -58, 6, 12);
-      wheel(72, 24); wheel(18, 13, wreck && seed % 2 === 1);
+      // Traktorn: fronten åt vänster, litet framhjul och stort bakhjul, motorhuv med galler och avgasrör.
+      g.fillStyle = '#3a3f47'; g.fillRect(12, -64, 6, 20); g.fillStyle = '#6b7179'; g.fillRect(12, -64, 2, 20); g.fillStyle = '#1a1d22'; g.fillRect(11, -66, 8, 3);
+      pts = [[4, -18], [4, -42], [7, -46], [52, -47], [52, -71], [55, -74], [88, -74], [91, -71], [94, -42], [94, -22], [50, -22], [48, -18]];
+      outline = body(g, pts, c, -74, -18, 0.62);
+      line([[8, -44], [50, -45]], '#fff', 1.6, 0.6); line([[55, -71], [88, -71]], '#fff', 1.4, 0.55);
+      g.fillStyle = '#1a1d22'; g.fillRect(4, -40, 6, 18); g.strokeStyle = '#6b7179'; g.lineWidth = 1; for(let y = -38; y < -22; y += 4){ g.beginPath(); g.moveTo(5, y); g.lineTo(9, y); g.stroke(); }
+      glassFill(g, [[57, -69], [86, -69], [88, -48], [57, -48]], -69, -48, broken, seed);
+      line([[72, -70], [72, -48]], '#0b0d10', 2.2, 1);
+      lamp(4, -46, 6, 4, wreck && seed % 4 === 0 ? '#6b6f75' : '#f4f8fb');
+      g.fillStyle = '#23262b'; g.fillRect(20, -22, 30, 4);
+      outline(); wheelAt(g, 18, 13, flatI === 1, wreck && seed > 5);
+      // Stort bakhjul med grova mönster.
+      g.save(); g.translate(72, -24); g.strokeStyle = '#2e3136'; g.lineWidth = 5; g.setLineDash([5, 5]); g.beginPath(); g.arc(0, 0, 22, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.restore();
+      wheelAt(g, 72, 24, false, wreck && seed === 2);
     }
     if(wreck){
-      // Rost, bucklor och en sprucken ruta.
-      g.fillStyle = 'rgba(122,74,31,.55)'; [[0.2, 0.55], [0.55, 0.7], [0.8, 0.45]].forEach(([fx, fy], i) => { if((seed >> i) & 1){ g.beginPath(); g.ellipse(T.w * fx, -T.h * fy * 0.6 - 10, 7, 5, 0.4, 0, Math.PI * 2); g.fill(); } });
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(T.w * 0.3, -22); g.quadraticCurveTo(T.w * 0.4, -28, T.w * 0.5, -21); g.stroke();
+      // Rost (mjuka bruna fläckar), bucklor (skugga och ljus kant), repor och smuts nedtill.
+      g.save(); poly(g, pts); g.clip();
+      const spots = [[0.18, 0.4], [0.5, 0.62], [0.8, 0.35], [0.35, 0.78]];
+      spots.forEach(([fx, fy], i) => { if(((seed + 1) >> i) & 1 || i === seed % 4){ const x = T.w * fx, y = -T.h * fy - 4, r = 6 + ((seed + i) % 3) * 2;
+        const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(110,58,22,.85)'); rg.addColorStop(0.6, 'rgba(150,84,36,.55)'); rg.addColorStop(1, 'rgba(150,84,36,0)');
+        g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, r * 1.3, r, 0.3, 0, Math.PI * 2); g.fill(); } });
+      const dx = T.w * (0.3 + (seed % 4) * 0.12), dy = -T.h * 0.36;
+      const dg = g.createRadialGradient(dx - 2, dy - 2, 0, dx, dy, 9); dg.addColorStop(0, 'rgba(0,0,0,.4)'); dg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = dg; g.beginPath(); g.ellipse(dx, dy, 10, 6, -0.3, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1; g.beginPath(); g.ellipse(dx + 1, dy + 1, 9, 5, -0.3, 0.2, 1.8); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; for(let i = 0; i < 3; i++){ const sx = T.w * (0.15 + ((seed + i * 3) % 7) * 0.1), sy = -T.h * (0.3 + i * 0.08); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 14, sy - 3 + i); g.stroke(); }
+      const dirt = g.createLinearGradient(0, -T.h * 0.45, 0, 0); dirt.addColorStop(0, 'rgba(90,70,45,0)'); dirt.addColorStop(1, 'rgba(90,70,45,.45)');
+      g.fillStyle = dirt; g.fillRect(0, -T.h, T.w, T.h);
+      g.restore();
     }
+    g.restore();
   }
-  // Färgklick för uppdrag med bara färg.
+  // Färgklick för uppdrag med bara färg: en blank lackklick.
   function drawSwatch(g, col){
-    g.fillStyle = COLORS[col].hex; g.strokeStyle = '#1e2329'; g.lineWidth = 3;
+    const c = COLORS[col].hex, gr = g.createRadialGradient(28, 12, 2, 36, 20, 28);
+    gr.addColorStop(0, mix(c, 0.6)); gr.addColorStop(0.5, c); gr.addColorStop(1, mix(c, -0.45));
+    g.fillStyle = gr; g.strokeStyle = edge(c); g.lineWidth = 1.5;
     g.beginPath(); g.ellipse(36, 20, 26, 15, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(28, 14, 8, 4, -0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(27, 13, 8, 3.5, -0.4, 0, Math.PI * 2); g.fill();
   }
 
   function start(root, opts){
@@ -285,26 +405,93 @@
     const PART_XY = {motor: [0.78, 0.6], dorrar: [0.48, 0.62], hjul: [0.25, 0.86], kaross: [0.3, 0.6], tak: [0.5, 0.33], lampor: [0.93, 0.62]};
     const partPos = k => [BP.x + BP.w * PART_XY[k][0], BP.y + 34 + (BP.h - 44) * PART_XY[k][1]];
     function drawNewCar(gx, gy, sc, fullColor){
-      // Ny bil: kaross, tak, dörrar, motor (huv), hjul och lampor. Saknade delar streckade.
+      // Ny bil: kaross, tak, dörrar, motor (huv), hjul och lampor, var och en i sin färg med blank lack.
+      // Delar som saknas är streckade som på en ritning.
       const P = k => fullColor || parts[k] || (partsUsed.some(p => p.k === k) ? null : '#c6ccd4');
-      g.save(); g.translate(gx, gy); g.scale(sc, sc); g.lineJoin = 'round';
-      const part = (k, path, after) => {
+      g.save(); g.translate(gx, gy); g.scale(sc, sc); g.lineJoin = 'round'; g.lineCap = 'round';
+      const part = (k, path, top, bot, sh, after) => {
         const c = P(k); g.beginPath(); path(); g.closePath();
-        if(c){ g.fillStyle = c; g.fill(); g.setLineDash([]); g.strokeStyle = '#1e2329'; g.lineWidth = 3; g.stroke(); }
+        if(c){ g.fillStyle = paint(g, c, top, bot, sh); g.fill(); g.setLineDash([]); g.strokeStyle = edge(c); g.lineWidth = 1.6; g.stroke(); }
         else { g.setLineDash([7, 6]); g.strokeStyle = '#2f6fd6'; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]); }
         if(after) after(c);
       };
-      part('kaross', () => { g.moveTo(10, 110); g.lineTo(10, 78); g.quadraticCurveTo(14, 68, 30, 66); g.lineTo(150, 62); g.lineTo(150, 110); });
-      part('motor', () => { g.moveTo(150, 62); g.lineTo(200, 66); g.quadraticCurveTo(222, 70, 224, 86); g.lineTo(226, 110); g.lineTo(150, 110); });
-      part('tak', () => { g.moveTo(52, 66); g.lineTo(78, 34); g.lineTo(140, 34); g.lineTo(166, 64); }, c => { g.fillStyle = c ? '#9fd6ff' : 'rgba(47,111,214,.08)'; g.beginPath(); g.moveTo(66, 62); g.lineTo(84, 40); g.lineTo(106, 40); g.lineTo(106, 62); g.closePath(); g.moveTo(112, 62); g.lineTo(112, 40); g.lineTo(136, 40); g.lineTo(154, 62); g.closePath(); g.fill(); });
-      part('dorrar', () => { g.moveTo(64, 70); g.lineTo(150, 68); g.lineTo(150, 104); g.lineTo(64, 104); }, c => { if(c){ g.strokeStyle = '#1e2329'; g.lineWidth = 2; g.beginPath(); g.moveTo(107, 69); g.lineTo(107, 104); g.stroke(); g.fillStyle = '#d9dde3'; g.fillRect(90, 80, 12, 4); g.fillRect(134, 80, 12, 4); } });
-      part('lampor', () => { g.rect(212, 76, 14, 10); }, null);
-      const lc = P('lampor'); g.beginPath(); g.rect(8, 76, 9, 10); if(lc){ g.fillStyle = lc === '#c6ccd4' ? lc : '#e8302a'; g.fill(); g.strokeStyle = '#1e2329'; g.lineWidth = 2; g.stroke(); } else { g.setLineDash([5, 5]); g.strokeStyle = '#2f6fd6'; g.stroke(); g.setLineDash([]); }
       const hc = P('hjul');
-      [50, 186].forEach(x => { g.beginPath(); g.arc(x, 110, 22, 0, Math.PI * 2);
-        if(hc){ g.fillStyle = '#1e2329'; g.fill(); g.fillStyle = hc; g.beginPath(); g.arc(x, 110, 11, 0, Math.PI * 2); g.fill(); }
-        else { g.setLineDash([7, 6]); g.strokeStyle = '#2f6fd6'; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]); } });
+      if(hc) [50, 186].forEach(x => { g.fillStyle = '#0f1114'; g.beginPath(); g.arc(x, 108, 27, Math.PI, 0); g.closePath(); g.fill(); });
+      part('kaross', () => { g.moveTo(10, 108); g.lineTo(10, 82); g.quadraticCurveTo(12, 70, 28, 68); g.lineTo(150, 63); g.lineTo(150, 108); }, 60, 110, 0.45,
+        c => { if(c){ g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, 74); g.lineTo(148, 68); g.stroke(); } });
+      part('motor', () => { g.moveTo(150, 63); g.lineTo(198, 67); g.quadraticCurveTo(222, 72, 225, 88); g.lineTo(226, 108); g.lineTo(150, 108); }, 60, 110, 0.45,
+        c => { if(c){ g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(154, 66); g.lineTo(198, 70); g.quadraticCurveTo(216, 74, 220, 84); g.stroke(); } });
+      part('tak', () => { g.moveTo(52, 67); g.quadraticCurveTo(66, 44, 84, 36); g.lineTo(136, 35); g.quadraticCurveTo(150, 40, 168, 65); }, 34, 68, 0.9, c => {
+        const pane = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+        if(c){ const gl = g.createLinearGradient(0, 40, 0, 64); gl.addColorStop(0, '#6a7f96'); gl.addColorStop(0.45, '#22303f'); gl.addColorStop(1, '#0d131a');
+          g.fillStyle = gl; pane([[66, 63], [80, 44], [106, 41], [106, 63]]); g.fill(); pane([[112, 63], [112, 41], [134, 41], [154, 63]]); g.fill();
+          g.fillStyle = 'rgba(255,255,255,.15)'; pane([[78, 63], [94, 42], [100, 42], [84, 63]]); g.fill(); pane([[120, 63], [134, 42], [139, 42], [125, 63]]); g.fill(); }
+        else { g.fillStyle = 'rgba(47,111,214,.08)'; pane([[66, 63], [80, 44], [106, 41], [106, 63]]); g.fill(); pane([[112, 63], [112, 41], [134, 41], [154, 63]]); g.fill(); } });
+      part('dorrar', () => { g.moveTo(64, 70); g.lineTo(150, 67); g.lineTo(150, 104); g.lineTo(64, 104); }, 66, 106, 0.3, c => {
+        if(c){ g.strokeStyle = edge(c); g.lineWidth = 1.4; g.beginPath(); g.moveTo(107, 68.5); g.lineTo(107, 104); g.stroke();
+          g.fillStyle = mix(c, -0.45); g.fillRect(90, 80, 12, 3); g.fillRect(134, 79, 12, 3); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(90, 80, 12, 1); g.fillRect(134, 79, 12, 1); } });
+      const lc = P('lampor');
+      const lampShape = (x, y, w, h) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 3) : g.rect(x, y, w, h); };
+      if(lc){ lampShape(208, 76, 16, 9); g.fillStyle = '#0d1014'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+        g.fillStyle = lc === '#c6ccd4' ? lc : '#f4fbff'; lampShape(210, 78, 12, 3); g.fill(); g.fillStyle = lc === '#c6ccd4' ? lc : lc; g.beginPath(); g.arc(219, 82.5, 2, 0, Math.PI * 2); g.fill();
+        lampShape(8, 76, 9, 10); g.fillStyle = lc === '#c6ccd4' ? lc : '#d42a1e'; g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(9, 77, 7, 1.4); }
+      else { g.setLineDash([5, 5]); g.strokeStyle = '#2f6fd6'; g.lineWidth = 2; lampShape(208, 76, 16, 9); g.stroke(); lampShape(8, 76, 9, 10); g.stroke(); g.setLineDash([]); }
+      [50, 186].forEach(x => {
+        if(hc){
+          const ty = g.createRadialGradient(x, 110, 11, x, 110, 22); ty.addColorStop(0, '#2c2f34'); ty.addColorStop(0.85, '#1a1c20'); ty.addColorStop(1, '#0c0d0f');
+          g.fillStyle = ty; g.beginPath(); g.arc(x, 110, 22, 0, Math.PI * 2); g.fill();
+          const m = g.createLinearGradient(x - 13, 97, x + 13, 123); m.addColorStop(0, mix(hc, 0.6)); m.addColorStop(0.5, hc); m.addColorStop(1, mix(hc, -0.5));
+          g.fillStyle = '#25282d'; g.beginPath(); g.arc(x, 110, 13, 0, Math.PI * 2); g.fill();
+          g.fillStyle = m; for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.moveTo(x + Math.cos(a - 0.22) * 3.5, 110 + Math.sin(a - 0.22) * 3.5);
+            g.lineTo(x + Math.cos(a - 0.12) * 12.5, 110 + Math.sin(a - 0.12) * 12.5); g.lineTo(x + Math.cos(a + 0.12) * 12.5, 110 + Math.sin(a + 0.12) * 12.5); g.lineTo(x + Math.cos(a + 0.22) * 3.5, 110 + Math.sin(a + 0.22) * 3.5); g.closePath(); g.fill(); }
+          g.strokeStyle = m; g.lineWidth = 2.4; g.beginPath(); g.arc(x, 110, 13, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = '#d5d9de'; g.beginPath(); g.arc(x, 110, 3.5, 0, Math.PI * 2); g.fill();
+        }else{ g.beginPath(); g.arc(x, 110, 22, 0, Math.PI * 2); g.setLineDash([7, 6]); g.strokeStyle = '#2f6fd6'; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]); }
+      });
       g.restore();
+    }
+    // Bakgrunden (himmel, skrothögar långt bort, nätstängsel, mark) ändras aldrig och ritas en gång per storlek
+    // till en egen bild. Vraken ritas också en gång per sort, färg och skada och återanvänds sedan.
+    let bgCv = null, sprites = new Map();
+    function makeBg(){
+      bgCv = document.createElement('canvas'); bgCv.width = cv.width; bgCv.height = cv.height;
+      const b = bgCv.getContext('2d');
+      b.fillStyle = '#cfe3f2'; b.fillRect(0, 0, bgCv.width, bgCv.height);
+      b.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
+      b.beginPath(); b.rect(0, 0, VW, VH); b.clip();
+      const sky = b.createLinearGradient(0, 0, 0, GROUND); sky.addColorStop(0, '#7fb8e8'); sky.addColorStop(0.6, '#bfdcf3'); sky.addColorStop(1, '#eef4f8'); b.fillStyle = sky; b.fillRect(0, 0, VW, GROUND);
+      // Moln.
+      b.fillStyle = 'rgba(255,255,255,.88)'; [[160, 150, 1], [430, 110, 0.8], [600, 200, 0.6]].forEach(([x, y, k]) => { b.beginPath(); [[0, 0, 30], [28, -10, 24], [52, 2, 26], [24, 8, 26]].forEach(([dx, dy, r]) => { b.moveTo(x + dx * k + r * k, y + dy * k); b.arc(x + dx * k, y + dy * k, r * k, 0, Math.PI * 2); }); b.fill(); });
+      // Skrothögar långt bort, i dis.
+      const pile = (x0, w, h, col) => { b.fillStyle = col; b.beginPath(); b.moveTo(x0, 480); for(let i = 0; i <= 12; i++){ const t = i / 12, x = x0 + w * t, y = 480 - h * Math.sin(Math.PI * t) * (0.8 + 0.2 * Math.sin(i * 2.3)); b.lineTo(x, y); } b.lineTo(x0 + w, 480); b.closePath(); b.fill(); };
+      pile(-40, 360, 120, '#a9b6c4'); pile(260, 300, 90, '#9fadbc'); pile(520, 340, 140, '#a9b6c4');
+      // Konturer av gamla bilar i högarna.
+      b.fillStyle = 'rgba(120,132,146,.55)'; [[70, 446], [210, 430], [360, 452], [600, 420], [700, 446], [480, 460]].forEach(([x, y], i) => { b.save(); b.translate(x, y); b.rotate((i % 3 - 1) * 0.25); b.beginPath(); b.moveTo(-26, 6); b.lineTo(-26, -4); b.lineTo(-12, -6); b.lineTo(-6, -14); b.lineTo(12, -14); b.lineTo(18, -6); b.lineTo(28, -4); b.lineTo(28, 6); b.closePath(); b.fill(); b.restore(); });
+      // Nätstängsel: stolpar, överliggare och ett rombmönster.
+      b.save(); b.beginPath(); b.rect(0, 470, VW, 170); b.clip();
+      b.strokeStyle = 'rgba(110,120,132,.55)'; b.lineWidth = 1.2;
+      for(let x = -200; x < VW + 200; x += 16){ b.beginPath(); b.moveTo(x, 470); b.lineTo(x + 170, 640); b.stroke(); b.beginPath(); b.moveTo(x, 470); b.lineTo(x - 170, 640); b.stroke(); }
+      b.restore();
+      for(let x = 0; x < VW; x += 130){ const pg2 = b.createLinearGradient(x, 0, x + 8, 0); pg2.addColorStop(0, '#c9ced4'); pg2.addColorStop(1, '#6b7179'); b.fillStyle = pg2; b.fillRect(x, 462, 8, 178); }
+      const rail = b.createLinearGradient(0, 466, 0, 474); rail.addColorStop(0, '#d5d9de'); rail.addColorStop(1, '#7d848d'); b.fillStyle = rail; b.fillRect(0, 466, VW, 7);
+      // Marken: grus med stenar och oljefläckar, mörkare längre fram.
+      const gr = b.createLinearGradient(0, GROUND, 0, VH); gr.addColorStop(0, '#9a8064'); gr.addColorStop(1, '#6e5842'); b.fillStyle = gr; b.fillRect(0, GROUND, VW, VH - GROUND);
+      b.fillStyle = 'rgba(60,45,30,.35)'; b.fillRect(0, GROUND, VW, 3);
+      for(let i = 0; i < 140; i++){ const x = (i * 71.3) % VW, y = GROUND + 6 + (i * 29.7) % (VH - GROUND - 8), r = 1 + (i % 4) * 0.7; b.fillStyle = i % 3 ? 'rgba(70,55,40,.5)' : 'rgba(200,185,160,.5)'; b.beginPath(); b.ellipse(x, y, r * 1.5, r, 0, 0, Math.PI * 2); b.fill(); }
+      b.fillStyle = 'rgba(20,20,30,.18)'; [[180, 668, 40], [520, 676, 30], [400, 655, 22]].forEach(([x, y, r]) => { b.beginPath(); b.ellipse(x, y, r, r * 0.25, 0, 0, Math.PI * 2); b.fill(); });
+    }
+    function sprite(type, col, seed){
+      const res = Math.round(scale * dpr * 4) / 4, key = type + '|' + col + '|' + seed + '|' + res;
+      let s = sprites.get(key);
+      if(!s){
+        const T = TYPES[type], pad = 8, c = document.createElement('canvas');
+        c.width = Math.ceil((T.w + pad * 2) * res); c.height = Math.ceil((T.h + pad * 2) * res);
+        const sg = c.getContext('2d'); sg.setTransform(res, 0, 0, res, pad * res, (T.h + pad) * res);
+        drawVehicle(sg, type, col, true, seed);
+        s = {c, pad, res}; sprites.set(key, s);
+        if(sprites.size > 120) sprites.delete(sprites.keys().next().value);
+      }
+      return s;
     }
 
     // ---------- Simulering ----------
@@ -368,63 +555,93 @@
       const w = area.clientWidth, h = area.clientHeight; if(!w || !h) return;
       dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
       scale = Math.min(w / VW, h / VH); ox = (w - VW * scale) / 2; oy = (h - VH * scale) / 2;
+      bgCv = null;
     }
+    const steel = (x0, y0, x1, y1, a, b) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     function draw(){
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#cfe3f2'; g.fillRect(0, 0, cv.width, cv.height);
+      if(!bgCv) makeBg();
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCv, 0, 0);
       g.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
-      // Himmel, staket och mark.
-      const sky = g.createLinearGradient(0, 0, 0, GROUND); sky.addColorStop(0, '#a9d4f5'); sky.addColorStop(1, '#e3f1fb'); g.fillStyle = sky; g.fillRect(0, 0, VW, GROUND);
-      g.fillStyle = '#9aa4b0'; for(let x = 0; x < VW; x += 26) g.fillRect(x, 470, 4, 170);
-      g.fillStyle = '#8a929c'; g.fillRect(0, 500, VW, 5); g.fillRect(0, 560, VW, 5);
-      g.fillStyle = '#8a6a48'; g.fillRect(0, GROUND, VW, VH - GROUND); g.fillStyle = '#6f553a'; for(let x = 10; x < VW; x += 46) g.fillRect(x, GROUND + 14 + (x % 3) * 8, 18, 5);
-      // Ritningen på väggen.
-      g.fillStyle = '#1f4f8f'; g.strokeStyle = '#e3eefb'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(BP.x, BP.y, BP.w, BP.h, 14) : g.rect(BP.x, BP.y, BP.w, BP.h); g.fill(); g.stroke();
+      // Ritningen på väggen: blått ritpapper med rutnät, skugga och fästen i hörnen.
+      g.fillStyle = 'rgba(0,0,0,.18)'; rr(BP.x + 5, BP.y + 7, BP.w, BP.h, 14); g.fill();
+      g.fillStyle = steel(0, BP.y, 0, BP.y + BP.h, '#2a61a8', '#173f78'); rr(BP.x, BP.y, BP.w, BP.h, 14); g.fill();
+      g.strokeStyle = '#e3eefb'; g.lineWidth = 3; g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; for(let x = BP.x + 12; x < BP.x + BP.w; x += 16){ g.beginPath(); g.moveTo(x, BP.y + 4); g.lineTo(x, BP.y + BP.h - 4); g.stroke(); }
       for(let y = BP.y + 12; y < BP.y + BP.h; y += 16){ g.beginPath(); g.moveTo(BP.x + 4, y); g.lineTo(BP.x + BP.w - 4, y); g.stroke(); }
       g.fillStyle = '#fff'; g.font = 'bold 18px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText('RITNING: NY BIL', BP.x + 14, BP.y + 26);
-      g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect ? g.roundRect(BP.x + 10, BP.y + 36, BP.w - 20, BP.h - 46, 10) : g.rect(BP.x + 10, BP.y + 36, BP.w - 20, BP.h - 46); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.94)'; rr(BP.x + 10, BP.y + 36, BP.w - 20, BP.h - 46, 10); g.fill();
+      [[BP.x + 8, BP.y + 8], [BP.x + BP.w - 8, BP.y + 8], [BP.x + 8, BP.y + BP.h - 8], [BP.x + BP.w - 8, BP.y + BP.h - 8]].forEach(([x, y]) => { g.fillStyle = '#c9ced4'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill(); });
       drawNewCar(BP.x + 12, BP.y + 40, 1.08, null);
       if(task && !finishing){ const [px, py] = partPos(task.part.k); g.strokeStyle = '#f5c02e'; g.lineWidth = 4; g.globalAlpha = 0.6 + Math.sin(clock * 5) * 0.4; g.beginPath(); g.arc(px, py, 20, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
-      // Krossen (bakre del).
-      g.fillStyle = '#5b6470'; g.fillRect(CR.x0, CR.mouth, CR.x1 - CR.x0, GROUND - CR.mouth);
-      g.fillStyle = '#3a3f47'; g.fillRect(CR.in0, CR.mouth + 10, CR.in1 - CR.in0, GROUND - CR.mouth - 20);
-      // Vrak i högen.
+      // Krossen (bakre del): stålram och mörk öppning med räfflade väggar.
+      g.fillStyle = steel(CR.x0, 0, CR.x1, 0, '#6b7380', '#3e444d'); g.fillRect(CR.x0, CR.mouth, CR.x1 - CR.x0, GROUND - CR.mouth);
+      g.fillStyle = steel(0, CR.mouth, 0, GROUND, '#1e2228', '#33383f'); g.fillRect(CR.in0, CR.mouth + 10, CR.in1 - CR.in0, GROUND - CR.mouth - 20);
+      g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2; for(let x = CR.in0 + 14; x < CR.in1; x += 18){ g.beginPath(); g.moveTo(x, CR.mouth + 12); g.lineTo(x, GROUND - 12); g.stroke(); }
+      // Skuggor under vraken på marken, sedan vraken.
+      const shadow = w => { if(w.y < GROUND - 4) return; const T = TYPES[w.type]; g.fillStyle = 'rgba(30,22,14,.32)'; g.beginPath(); g.ellipse(w.x + T.w / 2, GROUND + 2, T.w * 0.55, 6, 0, 0, Math.PI * 2); g.fill(); };
+      cols.forEach(st => st.forEach(w => { if(w !== carry) shadow(w); }));
       cols.forEach(st => st.forEach(w => { if(w === carry) return; drawWreckAt(w); }));
       drops.forEach(w => { if(w.target === 'pile' && !cols.some(st => st.includes(w))) drawWreckAt(w); });
       if(inCrusher) drawWreckAt(inCrusher);
-      // Pressen.
+      // Pressen: bom, hydraulkolv i krom och en tung pressplatta.
       const py = CR.mouth - 60 + press * 120;
       // Pressens bom sitter strax ovanför krossen, så att kolven inte skymmer ritningen.
-      const boomY = 318; g.fillStyle = '#4a5059'; g.fillRect(CR.x0 + 6, boomY, CR.x1 - CR.x0 - 12, 18); g.fillRect(CR.x0 + 6, boomY, 14, CR.mouth - boomY); g.fillRect(CR.x1 - 20, boomY, 14, CR.mouth - boomY);
-      g.fillStyle = '#5b6470'; g.fillRect((CR.in0 + CR.in1) / 2 - 10, boomY + 18, 20, py - boomY - 18);
-      g.fillStyle = '#8a929c'; g.fillRect(CR.in0 + 6, py, CR.in1 - CR.in0 - 12, 26);
-      // Krossens front och skylt.
-      g.fillStyle = '#f5c02e'; g.fillRect(CR.x0, CR.mouth - 8, CR.x1 - CR.x0, 18); g.fillStyle = '#1e2329'; for(let x = CR.x0; x < CR.x1; x += 24){ g.beginPath(); g.moveTo(x, CR.mouth - 8); g.lineTo(x + 12, CR.mouth - 8); g.lineTo(x, CR.mouth + 10); g.closePath(); g.fill(); }
-      g.fillStyle = '#4a5059'; g.fillRect(CR.x0, 560, CR.x1 - CR.x0, 80);
-      g.fillStyle = '#fff'; g.font = 'bold 26px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('KROSS', (CR.x0 + CR.x1) / 2, 610);
+      const boomY = 318;
+      g.fillStyle = steel(0, boomY, 0, boomY + 18, '#7d8590', '#454b54'); g.fillRect(CR.x0 + 6, boomY, CR.x1 - CR.x0 - 12, 18);
+      g.fillStyle = steel(CR.x0, 0, CR.x0 + 14, 0, '#7d8590', '#3e444d'); g.fillRect(CR.x0 + 6, boomY, 14, CR.mouth - boomY);
+      g.fillStyle = steel(CR.x1 - 20, 0, CR.x1 - 6, 0, '#7d8590', '#3e444d'); g.fillRect(CR.x1 - 20, boomY, 14, CR.mouth - boomY);
+      g.fillStyle = '#c9ced4'; for(let x = CR.x0 + 16; x < CR.x1 - 10; x += 22){ g.beginPath(); g.arc(x, boomY + 9, 2, 0, Math.PI * 2); g.fill(); }
+      const cx = (CR.in0 + CR.in1) / 2;
+      g.fillStyle = steel(cx - 16, 0, cx + 16, 0, '#4a5059', '#2e3238'); g.fillRect(cx - 16, boomY + 18, 32, 40);
+      g.fillStyle = steel(cx - 8, 0, cx + 8, 0, '#f4f6f8', '#7d848d'); g.fillRect(cx - 8, boomY + 58, 16, Math.max(0, py - boomY - 58));
+      g.fillStyle = steel(0, py, 0, py + 26, '#a9b0b9', '#5b6470'); g.fillRect(CR.in0 + 6, py, CR.in1 - CR.in0 - 12, 26);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(CR.in0 + 6, py + 22, CR.in1 - CR.in0 - 12, 4);
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(CR.in0 + 6, py, CR.in1 - CR.in0 - 12, 2);
+      // Krossens front: varningsrand, plåt med nitar och skylt.
+      g.fillStyle = '#f5c02e'; g.fillRect(CR.x0, CR.mouth - 8, CR.x1 - CR.x0, 18); g.fillStyle = INK;
+      for(let x = CR.x0; x < CR.x1; x += 24){ g.beginPath(); g.moveTo(x, CR.mouth - 8); g.lineTo(x + 12, CR.mouth - 8); g.lineTo(x, CR.mouth + 10); g.closePath(); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(CR.x0, CR.mouth - 8, CR.x1 - CR.x0, 2);
+      g.fillStyle = steel(0, 560, 0, 640, '#5b6470', '#353a42'); g.fillRect(CR.x0, 560, CR.x1 - CR.x0, 80);
+      g.fillStyle = '#9aa1aa'; for(let x = CR.x0 + 10; x < CR.x1; x += 30){ g.beginPath(); g.arc(x, 568, 2.2, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x, 632, 2.2, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#f5c02e'; rr((CR.x0 + CR.x1) / 2 - 64, 584, 128, 38, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+      g.fillStyle = INK; g.font = 'bold 26px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('KROSS', (CR.x0 + CR.x1) / 2, 612);
       // Ledtråd.
       if(hintOn && cols.some(st => st.includes(hintOn))){ const T = TYPES[hintOn.type]; g.strokeStyle = '#f5c02e'; g.lineWidth = 5; g.setLineDash([10, 8]); g.globalAlpha = 0.5 + Math.sin(clock * 5) * 0.4;
         g.beginPath(); g.ellipse(hintOn.x + T.w / 2, hintOn.y - T.h / 2, T.w / 2 + 16, T.h / 2 + 16, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-      // Kranen.
-      g.fillStyle = '#e0a800'; g.fillRect(20, RAIL - 10, VW - 40, 12); g.fillStyle = '#b8860b'; for(let x = 30; x < VW - 30; x += 40) g.fillRect(x, RAIL - 10, 4, 12);
-      g.fillStyle = '#e0a800'; g.fillRect(20, RAIL, 14, GROUND - RAIL); g.fillRect(VW - 34, RAIL, 14, GROUND - RAIL);
+      // Kranen: fackverksbalk i gult stål på två ben.
+      g.fillStyle = steel(0, RAIL - 12, 0, RAIL + 4, '#ffd34d', '#c48f00'); g.fillRect(20, RAIL - 12, VW - 40, 16);
+      g.strokeStyle = '#a87a00'; g.lineWidth = 2; g.beginPath(); for(let x = 24; x < VW - 30; x += 24){ g.moveTo(x, RAIL - 10); g.lineTo(x + 12, RAIL + 2); g.lineTo(x + 24, RAIL - 10); } g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(20, RAIL - 12, VW - 40, 2);
+      [20, VW - 36].forEach(x => { g.fillStyle = steel(x, 0, x + 16, 0, '#ffd34d', '#b88400'); g.fillRect(x, RAIL, 16, GROUND - RAIL);
+        g.fillStyle = INK; for(let y = GROUND - 40; y < GROUND; y += 16){ g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y + 14); g.lineTo(x, y + 6); g.closePath(); g.fill(); }
+        g.fillStyle = '#3a3f47'; g.fillRect(x - 6, GROUND - 6, 28, 6); });
       const mx = crane.x + Math.sin(crane.a) * (crane.y - RAIL), my = crane.y;
-      g.fillStyle = '#3a3f47'; g.fillRect(crane.x - 30, RAIL - 16, 60, 24); g.fillStyle = '#f5c02e'; g.fillRect(crane.x - 26, RAIL - 12, 52, 8);
-      g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(crane.x, RAIL + 8); g.lineTo(mx, my); g.stroke();
+      // Vagnen med hjul på balken.
+      g.fillStyle = steel(0, RAIL - 18, 0, RAIL + 10, '#5b6470', '#2e3238'); rr(crane.x - 32, RAIL - 18, 64, 28, 5); g.fill();
+      g.fillStyle = '#f5c02e'; g.fillRect(crane.x - 26, RAIL - 12, 52, 6); g.fillStyle = INK; [-20, 20].forEach(dx => { g.beginPath(); g.arc(crane.x + dx, RAIL - 18, 5, 0, Math.PI * 2); g.fill(); });
+      // Vajer (två trådar) till magneten.
+      g.strokeStyle = '#2a2d32'; g.lineWidth = 2; g.beginPath(); g.moveTo(crane.x - 3, RAIL + 10); g.lineTo(mx - 3, my); g.moveTo(crane.x + 3, RAIL + 10); g.lineTo(mx + 3, my); g.stroke();
       if(carry) drawWreckAt(carry);
-      g.fillStyle = '#2e3238'; g.beginPath(); g.roundRect ? g.roundRect(mx - 34, my, 68, 18, 6) : g.rect(mx - 34, my, 68, 18); g.fill();
-      g.fillStyle = '#c9342a'; g.fillRect(mx - 34, my + 12, 68, 6);
-      if(carry){ g.strokeStyle = 'rgba(245,192,46,.8)'; g.lineWidth = 2; [-20, 0, 20].forEach(dx => { g.beginPath(); g.moveTo(mx + dx, my + 20); g.lineTo(mx + dx + Math.sin(clock * 20 + dx) * 3, my + 30); g.stroke(); }); }
-      // Kuber som flyger till ritningen.
-      cubes.forEach(c => { const s = 30 * (c.s || 1); g.fillStyle = c.col; g.strokeStyle = '#1e2329'; g.lineWidth = 2.5; g.fillRect(c.x - s / 2, c.y - s / 2, s, s); g.strokeRect(c.x - s / 2, c.y - s / 2, s, s); });
+      // Magneten: blank stålskiva med röd kant och fäste; den lyser svagt när den håller något.
+      g.fillStyle = steel(0, my - 8, 0, my, '#8a929c', '#3a3f47'); rr(mx - 8, my - 8, 16, 10, 3); g.fill();
+      g.fillStyle = steel(0, my, 0, my + 20, '#6b7380', '#22262b'); rr(mx - 36, my, 72, 20, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(mx - 32, my + 2, 64, 2);
+      g.fillStyle = '#c9342a'; g.fillRect(mx - 36, my + 13, 72, 6); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(mx - 36, my + 13, 72, 1.4);
+      if(carry){ g.strokeStyle = 'rgba(245,192,46,.85)'; g.lineWidth = 2; [-22, 0, 22].forEach(dx => { g.beginPath(); g.moveTo(mx + dx, my + 21); g.lineTo(mx + dx + Math.sin(clock * 20 + dx) * 3, my + 31); g.stroke(); }); }
+      // Kuber som flyger till ritningen: hoppressad plåt i vrakets färg med veck.
+      cubes.forEach(c => { const s = 30 * (c.s || 1), x = c.x - s / 2, y = c.y - s / 2;
+        g.fillStyle = steel(x, y, x + s, y + s, mix(c.col, 0.35), mix(c.col, -0.45)); g.fillRect(x, y, s, s);
+        g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.2; for(let i = 1; i < 4; i++){ g.beginPath(); g.moveTo(x, y + s * i / 4 + (i % 2 ? 2 : -2)); g.lineTo(x + s * 0.5, y + s * i / 4); g.lineTo(x + s, y + s * i / 4 + (i % 2 ? -2 : 2)); g.stroke(); }
+        g.strokeStyle = edge(c.col); g.lineWidth = 1.5; g.strokeRect(x, y, s, s); });
       // Den färdiga bilen kör iväg.
-      if(finishing){ const t = finishing.t, x = -260 + t * 420; drawNewCar(x, GROUND - 134, 1.0, null); }
+      if(finishing){ const t = finishing.t, x = -260 + t * 420; g.fillStyle = 'rgba(30,22,14,.3)'; g.beginPath(); g.ellipse(x + 118, GROUND + 2, 120, 7, 0, 0, Math.PI * 2); g.fill(); drawNewCar(x, GROUND - 134, 1.0, null); }
     }
     function drawWreckAt(w){
-      const T = TYPES[w.type];
+      const T = TYPES[w.type], s = sprite(w.type, w.col, w.seed);
       g.save(); g.translate(w.x, w.y);
       if(w.squash){ const k = 1 - w.squash * 0.7; g.translate(T.w * (1 - k) / 2, 0); g.scale(k, 1 - w.squash * 0.6); }
-      drawVehicle(g, w.type, w.col, true, w.seed); g.restore();
+      g.drawImage(s.c, -s.pad, -T.h - s.pad, s.c.width / s.res, s.c.height / s.res); g.restore();
     }
 
     // ---------- Styrning ----------

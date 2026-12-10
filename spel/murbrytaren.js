@@ -189,35 +189,73 @@
       if(typeof opts.onFinish === 'function') opts.onFinish();
     }
     endEl.querySelector('button').addEventListener('click', () => load((prog.current + 1) % BANOR.length));
+    // Blank stil som i Bygg bilen: klossar med toning, fasad kant och glans, en kromad platta och en blank boll
+    // med svans. Bakgrunden och varje sorts kloss ritas en gång per storlek och återanvänds.
+    let bgCv = null, bgKey = '', bricksImg = new Map(), kRes = 1;
+    const hexRgb = c => { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); };
+    const mix = (c, k) => '#' + hexRgb(c).map(v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))).toString(16).padStart(2, '0')).join('');
+    const hsh = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+    function paintBg(b){
+      const sky = b.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#141f45'); sky.addColorStop(0.6, '#24335f'); sky.addColorStop(1, '#3b4a6b'); b.fillStyle = sky; b.fillRect(0, 0, W, H);
+      [[160, 160, '#5a3ca8'], [620, 260, '#2a6fb0'], [380, 420, '#8a3a8a']].forEach(([x, y, col]) => { const ng = b.createRadialGradient(x, y, 10, x, y, 220); ng.addColorStop(0, col + '55'); ng.addColorStop(1, col + '00'); b.fillStyle = ng; b.fillRect(0, 0, W, H); });
+      b.fillStyle = '#fff'; for(let i = 0; i < 140; i++){ b.globalAlpha = 0.25 + hsh(i + 3) * 0.6; b.beginPath(); b.arc(hsh(i) * W, hsh(i + 50) * H, 0.6 + hsh(i + 7) * 1.4, 0, Math.PI * 2); b.fill(); } b.globalAlpha = 1;
+      b.strokeStyle = 'rgba(120,170,255,.08)'; b.lineWidth = 1; for(let y = 470; y < H; y += 16){ b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); }
+    }
+    function brickSprite(col, hp, max){
+      const key = col + '|' + hp + '|' + max + '|' + kRes; let s = bricksImg.get(key); if(s) return s;
+      const pad = 4, c = document.createElement('canvas'); c.width = Math.ceil((BW + pad * 2) * kRes); c.height = Math.ceil((BH + pad * 2) * kRes);
+      const b = c.getContext('2d'); b.setTransform(kRes, 0, 0, kRes, pad * kRes, pad * kRes);
+      const base = max === 2 && hp === 2 ? mix(col, -0.35) : col;
+      b.fillStyle = 'rgba(0,0,0,.35)'; rr(b, 1.5, 3, BW, BH, 6); b.fill();
+      const gr = b.createLinearGradient(0, 0, 0, BH); gr.addColorStop(0, mix(base, 0.45)); gr.addColorStop(0.45, base); gr.addColorStop(0.5, mix(base, -0.12)); gr.addColorStop(1, mix(base, -0.4));
+      rr(b, 0, 0, BW, BH, 6); b.fillStyle = gr; b.fill(); b.strokeStyle = mix(base, -0.6); b.lineWidth = 1.4; b.stroke();
+      rr(b, 3, 3, BW - 6, BH - 6, 4); b.strokeStyle = 'rgba(255,255,255,.25)'; b.lineWidth = 1; b.stroke();
+      b.fillStyle = 'rgba(255,255,255,.55)'; rr(b, 5, 2.5, BW - 10, 5, 2.5); b.fill();
+      if(max === 2 && hp === 2){ b.fillStyle = 'rgba(255,255,255,.28)'; [[8, BH / 2], [BW - 8, BH / 2]].forEach(([x, y]) => { b.beginPath(); b.arc(x, y, 2.2, 0, Math.PI * 2); b.fill(); }); }
+      if(max === 2 && hp === 1){ b.strokeStyle = 'rgba(0,0,0,.45)'; b.lineWidth = 1.6; b.beginPath(); b.moveTo(BW * 0.28, 3); b.lineTo(BW * 0.46, BH * 0.55); b.lineTo(BW * 0.38, BH - 3); b.moveTo(BW * 0.46, BH * 0.55); b.lineTo(BW * 0.62, BH * 0.4); b.stroke(); }
+      s = {c, pad}; bricksImg.set(key, s); return s;
+    }
     function draw(){
-      const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#20305a'); sky.addColorStop(1, '#3b4a6b');
-      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      const k = cv.width / W;
+      if(Math.abs(k - kRes) > 0.01){ kRes = k; bricksImg = new Map(); }
+      const bk = cv.width + 'x' + cv.height;
+      if(!bgCv || bgKey !== bk){ bgCv = document.createElement('canvas'); bgCv.width = cv.width; bgCv.height = cv.height; const b = bgCv.getContext('2d'); b.setTransform(k, 0, 0, k, 0, 0); paintBg(b); bgKey = bk; }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCv, 0, 0); g.restore();
       bricks.forEach(b => {
         if(b.hp <= 0) return;
-        g.fillStyle = b.col; roundRect(b.x, b.y, BW, BH, 6); g.fill();
-        g.fillStyle = 'rgba(255,255,255,.35)'; roundRect(b.x + 4, b.y + 3, BW - 8, 6, 3); g.fill();
-        if(b.max === 2 && b.hp === 2){ g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; roundRect(b.x + 2, b.y + 2, BW - 4, BH - 4, 5); g.stroke(); }
-        if(b.max === 2 && b.hp === 1){ g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x + 20, b.y + 4); g.lineTo(b.x + 34, b.y + 16); g.lineTo(b.x + 28, b.y + 25); g.stroke(); }
+        const sp = brickSprite(b.col, b.hp, b.max); g.drawImage(sp.c, b.x - sp.pad, b.y - sp.pad, sp.c.width / kRes, sp.c.height / kRes);
         if(b.pu){
-          // Stjärnklossen: en vit rund bricka med stjärna, som pulserar lite så att den syns på alla färger.
-          const k = 1 + Math.sin(clock * 5) * 0.08;
-          g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x + BW / 2, b.y + BH / 2, 12 * k, 0, Math.PI * 2); g.fill();
-          g.font = `${Math.round(17 * k)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⭐', b.x + BW / 2, b.y + BH / 2 + 1);
+          // Stjärnklossen: en vit rund bricka med stjärna och glöd, som pulserar lite så att den syns på alla färger.
+          const kk = 1 + Math.sin(clock * 5) * 0.08, cx = b.x + BW / 2, cy = b.y + BH / 2;
+          const gl = g.createRadialGradient(cx, cy, 4, cx, cy, 24); gl.addColorStop(0, 'rgba(255,240,150,.7)'); gl.addColorStop(1, 'rgba(255,240,150,0)'); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, 24, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 12 * kk, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke();
+          g.font = `${Math.round(17 * kk)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText('⭐', cx, cy + 1);
         }
       });
-      sparks.forEach(s => { g.globalAlpha = Math.max(0, s.life / 0.6); g.fillStyle = s.col; g.fillRect(s.x - 3, s.y - 3, 6, 6); }); g.globalAlpha = 1;
-      const pwW = padW(), fire = pw.fire > clock;
-      g.fillStyle = pw.wide > clock ? '#7ad6ff' : '#f5c02e'; roundRect(px - pwW / 2, 560, pwW, 18, 9); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.5)'; roundRect(px - pwW / 2 + 8, 563, pwW - 16, 5, 3); g.fill();
+      // Gnistor: små glödande bitar.
+      sparks.forEach(s => { const a = Math.max(0, s.life / 0.6); g.globalAlpha = a; g.fillStyle = s.col; g.beginPath(); g.arc(s.x, s.y, 3.2, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(s.x, s.y, 1.3, 0, Math.PI * 2); g.fill(); }); g.globalAlpha = 1;
+      // Plattan: krom eller guld med neonkant och ett sken under.
+      const pwW = padW(), fire = pw.fire > clock, wide = pw.wide > clock, x0 = px - pwW / 2;
+      const glow = g.createRadialGradient(px, 572, 4, px, 572, pwW * 0.7); glow.addColorStop(0, wide ? 'rgba(122,214,255,.35)' : 'rgba(245,192,46,.3)'); glow.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = glow; g.fillRect(x0 - 40, 540, pwW + 80, 60);
+      const pg = g.createLinearGradient(0, 560, 0, 578); if(wide){ pg.addColorStop(0, '#d9f4ff'); pg.addColorStop(0.5, '#4fb8ea'); pg.addColorStop(1, '#1f6f9a'); } else { pg.addColorStop(0, '#fff3c4'); pg.addColorStop(0.5, '#f5c02e'); pg.addColorStop(1, '#a87a00'); }
+      g.fillStyle = pg; roundRect(x0, 560, pwW, 18, 9); g.fill(); g.strokeStyle = wide ? '#13506e' : '#6e4f00'; g.lineWidth = 1.4; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.65)'; roundRect(x0 + 8, 562, pwW - 16, 4, 2); g.fill();
+      g.fillStyle = '#3a3f47'; [x0 + 10, x0 + pwW - 10].forEach(x => { g.beginPath(); g.arc(x, 569, 3, 0, Math.PI * 2); g.fill(); });
       balls.forEach(b => {
-        if(fire){ g.fillStyle = 'rgba(255,120,30,.45)'; g.beginPath(); g.arc(b.x, b.y, b.r + 7, 0, Math.PI * 2); g.fill(); }
-        g.fillStyle = fire ? '#ffb02e' : '#fff'; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+        // Svans bakåt längs farten.
+        const sp = Math.hypot(b.vx, b.vy) || 1;
+        for(let i = 1; i <= 5; i++){ const t = i * 0.012; g.globalAlpha = 0.28 - i * 0.05; g.fillStyle = fire ? '#ff8a2e' : '#bfe3ff'; g.beginPath(); g.arc(b.x - b.vx * t, b.y - b.vy * t, b.r * (1 - i * 0.12), 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+        if(fire){ const fg = g.createRadialGradient(b.x, b.y, b.r * 0.5, b.x, b.y, b.r + 10); fg.addColorStop(0, 'rgba(255,160,40,.6)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = fg; g.beginPath(); g.arc(b.x, b.y, b.r + 10, 0, Math.PI * 2); g.fill(); }
+        const bg = g.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+        if(fire){ bg.addColorStop(0, '#fff6c2'); bg.addColorStop(0.5, '#ffb02e'); bg.addColorStop(1, '#c8501a'); } else { bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.6, '#dfe6ee'); bg.addColorStop(1, '#8a95a8'); }
+        g.fillStyle = bg; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
       });
       // Aktiva effekter uppe till vänster, med sekunder kvar.
-      const act = ['wide', 'fire', 'slow'].filter(k => pw[k] > clock);
+      const act = ['wide', 'fire', 'slow'].filter(k2 => pw[k2] > clock);
       g.font = '22px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      act.forEach((k, n) => { const x = 14 + n * 86; g.fillStyle = 'rgba(255,255,255,.85)'; roundRect(x, 12, 78, 30, 15); g.fill();
-        g.fillStyle = '#1D2842'; g.fillText(PU[k].icon + ' ' + Math.ceil(pw[k] - clock), x + 10, 28); });
+      act.forEach((k2, n) => { const x = 14 + n * 86; g.fillStyle = 'rgba(255,255,255,.88)'; roundRect(x, 12, 78, 30, 15); g.fill();
+        g.fillStyle = '#1D2842'; g.fillText(PU[k2].icon + ' ' + Math.ceil(pw[k2] - clock), x + 10, 28); });
     }
     function roundRect(x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
     function layout(){

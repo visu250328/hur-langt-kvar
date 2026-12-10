@@ -414,7 +414,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v29). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v35). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -510,7 +510,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v29), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v35), så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -781,7 +781,7 @@ Tre bilder visas på saker som börjar på samma bokstav, med ordet under. Förs
 
 ## Spel: Slangbellan
 
-En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella och släpper, och bollen flyger mot ett torn av träklossar. Målet är att få loss alla tre stjärnorna. Det finns obegränsat antal skott, så det går inte att misslyckas. Kameran står still och hela banan syns hela tiden, så att ingen blir åksjuk. Figurerna är egna: en röd boll med glatt ansikte, träklossar och stjärnor.
+En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella och släpper, och bollen flyger mot ett torn av träklossar. Målet är att få loss alla tre stjärnorna. Det finns obegränsat antal skott, så det går inte att misslyckas. Kameran står still och hela banan syns hela tiden, så att ingen blir åksjuk. Figurerna är egna: en röd boll med glatt ansikte, block och stjärnor, i sex olika miljöer.
 
 **Banor.** Spelet har 12 banor med stigande svårighet. Varje bana har tre stjärnor.
 
@@ -802,7 +802,20 @@ En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella oc
 
 **Välja bana.** Uppe finns en knapp per bana, numrerade 1–12. Klara banor är gula, och den valda har en blå ring. Ett tryck på en knapp byter bana direkt. När en bana är klar leder Nästa bana till nästa, och efter bana 12 börjar man om från bana 1.
 
-**Sten.** Grå block är sten som sitter fast och inte påverkas av bollen. Övriga block är trä.
+**Sten.** Sten sitter fast och påverkas inte av bollen. Övriga block rör sig. Hur stenen och de rörliga blocken ser ut beror på temat (se Teman).
+
+**Teman.** Banorna ligger två och två i sex miljöer. Temat ändrar bara utseendet; banorna, fysiken och svårigheten är desamma i alla teman. Temats namn står uppe till vänster i bilden och läses upp i banknapparnas beskrivning.
+
+| Banor | Tema | Miljö | Rörliga block | Sten |
+| --- | --- | --- | --- | --- |
+| 1–2 | Ängen | Blå himmel med sol och moln, gröna kullar, lövträd och blommor i gräset | Ljust trä | Grå sten |
+| 3–4 | Stranden | Hav med vågor och en segelbåt, palmer och sandstrand med snäckor | Drivved | Våt klippa |
+| 5–6 | Öknen | Varm orange himmel, stor sol, sanddyner, pyramider långt bort och kaktusar | Sandsten i lager | Röd klippa |
+| 7–8 | Skogen | Kvällshimmel, lila berg, granskog i två lager och flugsvampar | Mörkt trä | Mossig sten |
+| 9–10 | Vintern | Snöiga berg, snötäckta granar, snöflingor och snö på marken | Genomskinlig is | Snötäckt sten |
+| 11–12 | Natten | Stjärnhimmel, fullmåne och ett slott i silhuett med tända fönster | Trä, och stjärnorna lyser | Tegel |
+
+**Grafik.** Slangbellan ritas i samma stil som Bygg bilen och Bilskroten. Trä har ådring och spikar, och nästan kvadratiska träblock är lådor med ram och kryss. Is är genomskinlig med reflexer och sprickor, och sten har egen struktur per tema. Stjärnorna är blanka guldstjärnor med kontur och glans, och när en stjärna lossnar snurrar den uppåt med gnistor. Bollen är blank med glatt ansikte, och glansfläcken står still när bollen rullar. Slangbellan är en träklyka med ådring, gummiband och en läderlapp bakom bollen. Block, boll och slangbella har skugga på marken. Bakgrunden ritas en gång per tema och skärmstorlek och varje block en gång per storlek och tema, så att varje bild bara lägger ut färdiga bilder. Ritstilen och temana kom till i december 2026. Kontroll: alla tolv banor visades utan fel, ett skott på bana 11 rev tornet som vanligt, och lösningsprovet gav samma resultat som förut för bana 1, 5 och 11.
 
 **Nivåer:**
 
@@ -951,7 +964,7 @@ Frågan läses upp, till exempel tre gånger fyra. Under sakerna står en hjälp
 
 ## Spel: Parkera
 
-Ett bilspel med två olika varianter: Parkera bilarna på liten nivå och Ut ur garaget på stor nivå. Bilarna och lastbilarna ritas uppifrån av spelet.
+Ett bilspel med två olika varianter: Parkera bilarna på liten nivå och Ut ur garaget på stor nivå. Bilarna och lastbilarna ritas uppifrån av spelet, i samma stil som Bygg bilen: blank lack som är ljusast längs mitten där tak och huv buktar, tonade rutor med reflexer, ett ljusare tak med glansfläck, backspeglar, LED-strålkastare, röda baklampor och mönstrade däck som sticker ut lite på sidorna. Lastbilarna har en hytt i fordonets färg och ett räfflat skåp i aluminium med en rand i samma färg. Parkeringen är asfalt med struktur och gul kantlinje, rutorna är målade vita linjer med en färgad markering och vägen har en gul streckad mittlinje. Garaget har ett betonggolv med målade rutor, en mörk kant med gul rand och en grön utgångsskylt. Grafiken uppgraderades i december 2026.
 
 ### Liten nivå: Parkera bilarna
 
@@ -1088,7 +1101,9 @@ En gitarrhals med sex strängar, stämda som en vanlig gitarr, och sex ackordkna
 
 Ett skapande spel i stil med Klä på dockan, fast med bilar. Barnet väljer en biltyp, byter delar, färg och dekor fritt, väljer motor och kan sedan starta motorn och varva med en gaspedal. Bilen ses från sidan med fronten åt höger, och allt ritas av spelet i lager.
 
-**Biltyper.** Sportbil, SUV, Pickup, Buss och Formelbil. Sportbilen är en egen kilformad superbil med mittmotor: vass låg nos och rak motorhuv som stiger mot en mycket lutande vindruta, kort låg kupé framför bakaxeln och en lång, låg motorkåpa med ventiler som sluttar ned mot en rak bakdel. Den har större hjul bak än fram, ett stort luftintag med lameller framför bakhjulet, en skarp kilformad sidolinje, tonat glas med kromram, backspegel i bilens färg, infällt dörrhandtag och svart tröskel. Allt följer med när färgen byts. SUV:n är en egen modern SUV, ritad från grunden: upprätt och robust med korta överhäng, hög motorhuv, lutande vindruta, nästan plant tak, en rak bakdel med lite lutning och stora hjul. Den har tre sidorutor med svarta stolpar emellan (taket ser ut att sväva), två dörrar i profil med handtag, mörka skärmbreddare runt hjulen och längs tröskeln, ett hasskydd fram och en backspegel i bilens färg vid vindrutans fot. Pickupen har förarhytt och flak, och bussen är lång med sex sidofönster och en dörr fram. Alla bilar har glans upptill och skugga nedtill i lacken; alla utom formelbilen har tonat glas med reflexer och kromram. Pickupen har dessutom flakkant, skärmbreddare, dörrhandtag och backspegel, och bussen en ljus sidolinje och en kromlist. Formelbilen är en egen modern formelbil, omritad från grunden: lång och låg, med en spetsig nos som sluttar ned mot frontvingen (med ändplatta och vingklaff i bilens färg), sidolåda med luftintag, en motorkåpa som stiger mot ett luftintag ovanför förarens huvud och bakvingen över bakhjulet. Föraren i gul hjälm sitter i cockpit, så att hjälmen sticker upp ur öppningen, med en skyddsbåge (halo) över. Länkarmarna mellan karossen och de fritt stående hjulen syns, liksom en mörk bottenplatta. Startnumret sitter på sidan bakom framhjulet. Som standard är den röd med racingdekor, GT-vinge och V12. Varje typ har sin egen form, sina egna fästpunkter för delarna och sparar sin egen uppsättning. Byt bil går tillbaka till valet av typ.
+**Biltyper.** Sportbil, SUV, Pickup, Buss och Formelbil. Alla fem är egna konstruktioner som inte liknar något riktigt märke (ingen grill, inga emblem från riktiga märken). Sportbilen är en kompakt mittmotorcoupé med proportioner mitt emellan två kända mittmotorbilar: kort front med skärmar som reser sig över huven, kupén mitt på med ett långt rutparti och en lutande framruta, ett tak som flyter ut i en sluttande motorkåpa med en liten spoilerkant, korta överhäng, rundade bakskärmar och ett stort skulpterat luftintag framför bakhjulet, där dörren har en fördjupning som leder in i intaget. Sidorutan är droppformad med en liten bakre ruta. SUV:n är upprätt och robust med korta överhäng, lutande vindruta, långt nästan plant tak med takreling, tre sidorutor med svarta stolpar emellan (taket ser ut att sväva), mörka skärmbreddare och tröskelpaneler, en skarp skulderlinje under rutorna och en rak bakdel. Pickupen har hög motorhuv, upprätt hytt och ett flak med svart flakkant och baklucka, mörka skärmbreddare, kromade stötfångare och en skulderlinje som löper från fronten längs hela flaket. Bussen är en modern stadsbuss med rundad takkant, sju sidorutor, en dubbeldörr med höga glaspartier framför framhjulet, ett aggregat på taket, en ljus list under rutorna, mörk kjol nedtill och en backspegel på en arm framtill. Formelbilen är lång och låg med spetsig nos, sidolåda med luftintag och underskärning, motorkåpa som stiger mot ett luftintag ovanför förarens huvud och bakvinge över bakhjulet; föraren sitter i cockpit med blank gul hjälm och mörkt visir under en skyddsbåge (halo), och länkarmar, bottenplatta och frontvinge är i kolfiber med ändplatta i bilens färg. Som standard är formelbilen röd med racingdekor, GT-vinge och V12. Varje typ har sin egen form, sina egna fästpunkter för delarna och sparar sin egen uppsättning. Byt bil går tillbaka till valet av typ.
+
+**Ritstil.** Bilarna ritas i en detaljerad stil inspirerad av bilspel med trimmade bilar. Lacken är blank: ljus himmel speglas på ovansidan, en skarp ljus linje går längs skulderlinjen och undersidan är mörkare. Nyanserna räknas fram ur den valda färgen, så att varje färg får egna toner, och ljusa färger mörkas mindre så att vit lack inte blir grå. Konturerna är tunna, plåtskarvar och dörrhandtag syns, och det finns glansfläckar på huv och tak, mörka hjulhus, skugga kring hjulhusen och kolfiber på trösklar, diffusor och splitter. Rutorna är tonade med reflexer. Fälgarna har djup: däck med sidovägg, en blank fälgkant, ekrar med skugga och bakom dem en bromsskiva med hål och ett rött bromsok. Bromsoket står still när hjulet snurrar. Framlamporna är mörka lamphus med lins och LED, baklamporna har LED och blinkers och backljus sitter i lamphusen. Vingar, huvar och takljus är ritade i samma stil, med lack i bilens färg och kolfiber. Dekoren läggs under lackens glans, så att ränder och text också blänker. Ritstilen ändrades i december 2026; formerna togs fram tillsammans med föräldern, och sportbilen ritades om flera gånger innan den godkändes.
 
 **Tuta.** Knappen Tuta, med symbolen för signalhorn som på ratten (ett smalt rör som vidgar sig i en trumpetformad tratt), i gruppen Tuta och taklampa, bredvid blinkersknapparna, tutar, både i verkstaden och när man kör, och den fungerar även när motorn är avstängd. Varje bil har sin egen tuta:
 
@@ -1119,7 +1134,7 @@ För att slippa tut-spam i den riktiga bilen går det bara att tuta en gång var
 
 Förhandsbilderna i flikarna zoomar in på just den del som byts, så att skillnaden syns; Färg och Dekor visar hela bilen och Motor visar kort med namn och beskrivning. Delar i bilens färg, som vinge och huv, får samma färg som bilen. Dekoren håller sig inom bilens kaross. Ett tryck på ett val byter delen och läser upp namnet.
 
-**Höjd och hjul.** Fliken har två reglage med minus och plus och staplar som visar steget; stapeln med mörk ram är det normala läget. Höjden flyttar hela karossen med alla delar upp eller ned, 12 enheter per steg, medan hjulen står kvar på marken. Hjulstorleken ändrar hjulens storlek med 10 procent per steg, och hjulen står fortfarande på marken. Hjulhusen i karossen följer hjulen. Är karossen höjd så mycket att det blir ett glapp mellan kaross och hjul syns fjädringen där, en stötdämpare och en orange spiralfjäder, i monstertruck-stil. Strålkastarnas ljuskägla och avgasröken följer karossens höjd. Höjd och hjulstorlek sparas per fordon.
+**Höjd och hjul.** Fliken har två reglage med minus och plus och staplar som visar steget; stapeln med mörk ram är det normala läget. Höjden flyttar hela karossen med alla delar upp eller ned, 12 enheter per steg, medan hjulen står kvar på marken. Hjulstorleken ändrar hjulens storlek med 10 procent per steg, och hjulen står fortfarande på marken. Hjulen ritas framför karossen, så med de största hjulen går däcken ut över hjulhusens kant. Är karossen höjd så mycket att det blir ett glapp mellan kaross och hjul syns fjädringen där, en stötdämpare och en orange spiralfjäder, i monstertruck-stil. Strålkastarnas ljuskägla och avgasröken följer karossens höjd. Höjd och hjulstorlek sparas per fordon.
 
 **Motorerna:**
 
@@ -1131,7 +1146,7 @@ Förhandsbilderna i flikarna zoomar in på just den del som byts, så att skilln
 | V12 | Skriker | 650 | 8 500 | 4 |
 | Diesel | Knattrar | 600 | 3 800 | 1 grovt |
 
-**Motorsymboler och emblem.** I fliken Motor har varje motor en egen symbol, så att skillnaden syns: V6, V8 och V12 ritas som riktiga V-motorer framifrån, med oljetråg, motorblock, två cylinderbankar i V-form, ventilkåpor i motorns färg (orange, röd respektive lila), insugsgrenrör med motorns namn, avgasgrenrör samt remskivor och rem. Tändstiften längs varje bank visar antalet cylindrar, 3, 4 eller 6 per sida. V6:an har ett avlångt luftfilter, V8:an ett klassiskt runt luftfilter och V12:an två spjällhus. Dieseln är en rak sexa från sidan med sex insprutare och bränsleledningar, turbo, fläkt och rök. Elmotorn är en cylindrisk turkos motor med kylflänsar, axel, fästen och orange högvoltskablar till en kopplingsbox med blixt. Bilen får dessutom ett emblem baktill, ovanför bakhjulet, med texten V6, V8, V12, D eller EL i motorns färg.
+**Motorsymboler och emblem.** I fliken Motor har varje motor en egen symbol, så att skillnaden syns: V6, V8 och V12 ritas som riktiga V-motorer framifrån, med oljetråg, motorblock, två cylinderbankar i V-form, ventilkåpor i motorns färg (orange, röd respektive lila), insugsgrenrör med motorns namn, avgasgrenrör samt remskivor och rem. Tändstiften längs varje bank visar antalet cylindrar, 3, 4 eller 6 per sida. V6:an har ett avlångt luftfilter, V8:an ett klassiskt runt luftfilter och V12:an två spjällhus. Dieseln är en rak sexa från sidan med sex insprutare och bränsleledningar, turbo, fläkt och rök. Elmotorn är en cylindrisk turkos motor med kylflänsar, axel, fästen och orange högvoltskablar till en kopplingsbox med blixt. Bilen får dessutom ett litet emblem på bakre delen av sidan med texten V6, V8, V12, D eller EL i motorns färg.
 
 **Starta och varva.** START startar motorn, med en kort startmotor för förbränningsmotorerna, och knappen blir STOPP. Lamporna tänds med en egen knapp, se nedan. Gaspedalen fungerar bara när motorn går: håll inne för att varva upp mot maxvarvet, släpp för att gå ned till tomgång. Vid maxvarvet slår varvbegränsaren till. Varvräknaren visar varvtalet i tusental med rött fält i toppen och motorns namn. Bilen skakar lite i takt med motorn, utom elbilen, och vid höga varv kommer rök ur avgasrören, mörkare för diesel. Byts motor medan bilen går stängs den av och förblir avstängd; den nya motorn startas med START.
 
@@ -1234,7 +1249,7 @@ Ett rutnät där strecken går från ruta till ruta, upp, ned eller åt sidan, o
 
 ## Spel: Kontrollpanelen
 
-En "busy board" där det inte är självklart vad som styr vad. Reglagen (knappar, vred, brytare, spak, reglage och knappsats) och det de styr (lampor, fläkt, varningsljus, klocka, trafikljus, kugghjul, lysdioder, visare och display) sitter ihop i moduler, varje sak med sitt reglage. Kopplingen är fast, så samma reglage styr alltid samma sak: varje gång ett reglage används blinkar en gul ring kort runt brickan som påverkades. Det finns inget rätt eller fel, men när barnet har provat alla reglage minst en gång visas Du har provat allt! 🎉 med en fanfar, och spelet anropar att det är klart. Allt ritas av spelet, och alla ljud skapas av enheten.
+En "busy board" där det inte är självklart vad som styr vad. Reglagen (knappar, vred, brytare, spak, reglage och knappsats) och det de styr (lampor, fläkt, varningsljus, klocka, trafikljus, kugghjul, lysdioder, visare och display) sitter ihop i moduler, varje sak med sitt reglage. Kopplingen är fast, så samma reglage styr alltid samma sak: varje gång ett reglage används blinkar en gul ring kort runt brickan som påverkades. Det finns inget rätt eller fel, men när barnet har provat alla reglage minst en gång visas Du har provat allt! 🎉 med en fanfar, och spelet anropar att det är klart. Allt ritas av spelet, och alla ljud skapas av enheten. Panelen ser ut som en riktig manöverpanel: plattan är borstad metall med en skruv i varje hörn, modulerna är försänkta med fasade kanter och skylt i mörk emalj, och brickorna är borstat aluminium med blanka skruvar. Knapparna är blanka med glansfläck och kromring, nödstoppet och den stora knappen glänser, lamporna har glas med reflexer och lyser starkt med sken när de är tända, brytarna har kromade spakar, lysdioderna är blanka, knappsatsens tangenter är vita med fasad kant och displayen har glödande gröna siffror med linjer som på en gammal skärm. Ritstilen uppgraderades i december 2026.
 
 **Det som styrs och reglagen:**
 
@@ -1301,7 +1316,7 @@ Med nyckeln av fungerar ingenting: knapparna ger bara ett dovt klick och nyckeln
 
 ## Spel: Masken
 
-Barnet styr en mask till frukterna så att den blir längre (som det klassiska Snake). Masken dör aldrig: den går genom väggarna och kommer ut på andra sidan, och krockar den med sig själv biter den bara av svansen där och kör vidare.
+Barnet styr en mask till frukterna så att den blir längre (som det klassiska Snake). Masken dör aldrig: den går genom väggarna och kommer ut på andra sidan, och krockar den med sig själv biter den bara av svansen där och kör vidare. Masken är en blank grön slang med gula prickar, skugga och ett huvud med glans, rosa kinder, ögon med ljuspunkt och ett leende som tittar åt det håll den kör. Frukten guppar lite och har ett ljust sken och en skugga, stenarna är grå med glans, och gräsmattan har strån och en ram av jord. Gräsmattan ritas en gång per storlek. Grafiken uppgraderades i december 2026.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
@@ -1320,7 +1335,7 @@ Barnet styr en mask till frukterna så att den blir längre (som det klassiska S
 
 ## Spel: Murbrytaren
 
-Barnet flyttar en platta i sidled med fingret och studsar en boll mot färgade klossar (som det klassiska Breakout). Missar man bollen kommer en ny på plattan med texten Ny boll!; det finns inga liv som tar slut. Ett tryck skjuter iväg bollen. Var bollen träffar plattan avgör studsvinkeln, så att barnet kan sikta.
+Barnet flyttar en platta i sidled med fingret och studsar en boll mot färgade klossar (som det klassiska Breakout). Missar man bollen kommer en ny på plattan med texten Ny boll!; det finns inga liv som tar slut. Ett tryck skjuter iväg bollen. Var bollen träffar plattan avgör studsvinkeln, så att barnet kan sikta. Klossarna är blanka med toning, fasad kant, glansrand och skugga; de tåliga klossarna på stor nivå är mörkare med nitar och får en spricka efter första träffen. Stjärnklossen lyser. Plattan är blank guld (blå när den är bred) med ett sken under, bollen är blank med en svans bakom sig (eldig med glöd under Eldboll) och gnistorna glöder. Bakgrunden är en stjärnhimmel med färgade nebulosor. Bakgrunden och varje sorts kloss ritas en gång per storlek. Grafiken uppgraderades i december 2026.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
@@ -1425,7 +1440,7 @@ Hoppet räcker cirka 3,8 rutor långt på liten nivå och 4,7 på stor, och cirk
 
 ## Spel: Labyrinten
 
-En mus 🐭 ska hitta genom labyrinten till osten 🧀. Musen börjar uppe till vänster och osten ligger nere till höger. Barnet drar musen med fingret längs gångarna; musen följer rutan under fingret om den går att nå på högst fyra steg utan att gå genom en vägg, så att den aldrig hoppar över väggar även om fingret rör sig fort. Ett tryck på en ruta nära musen fungerar också, och på dator piltangenterna. Mot en vägg händer ingenting.
+En mus 🐭 ska hitta genom labyrinten till osten 🧀. Musen börjar uppe till vänster och osten ligger nere till höger. Barnet drar musen med fingret längs gångarna; musen följer rutan under fingret om den går att nå på högst fyra steg utan att gå genom en vägg, så att den aldrig hoppar över väggar även om fingret rör sig fort. Ett tryck på en ruta nära musen fungerar också, och på dator piltangenterna. Mot en vägg händer ingenting. Miljön växlar för varje labyrint mellan fyra teman, och temats namn står bredvid numret (till exempel Labyrint 2 · Grottan): Häcken (gräsmatta med klippta ränder, gröna häckar med blad och blommor i gångarna, spåret som en grusgång), Grottan (stengolv, klippväggar och kristaller; musen bär en lykta som lyser upp omkring sig medan resten är dunkelt men syns, och spåret glöder), Isslottet (snögolv med glitter och väggar av blank is) och Rymden (stjärnhimmel med rutnät, metallväggar med lampor som lyser blått och ett spår som lyser turkos). Väggarna ritas som upphöjda murar med skugga och ljus ovankant, musen har en skugga och osten ligger på en tallrik. Golv och väggar ritas en gång per labyrint och storlek. Teman och grafik kom till i december 2026.
 
 **Spåret.** Efter musen ritas ett blått spår. Går musen tillbaka suddas spåret, och kommer musen till en ruta där den redan har varit klipps spåret dit, som när man ritar med penna och suddar.
 
@@ -1543,7 +1558,7 @@ Ett kastspel i stil med Paper Toss. Ett rum med fönster och trägolv i perspekt
 
 ## Spel: Brandkåren
 
-Ett hus brinner, och till vänster står brandbilen med en vattenkanon och en stege. Mellan dem står ett träd med en katt i. Barnet håller fingret där vattnet ska landa: kanonen vrids dit och sprutar vatten i en båge, med vattenljud. Varje eld krymper när vattnet träffar (fräs) och slocknar med ett större fräs, lite rök och ett plingande ljud; i fönstret visas sedan ett glatt ansikte. Uppe står hur många bränder som är kvar och hur många omgångar man klarat (🚒). Spelet börjar med en siren och Det brinner! Spruta vatten på elden!. Ett kort tryck sprutar en halv sekund.
+Ett hus brinner, och till vänster står brandbilen med en vattenkanon och en stege. Mellan dem står ett träd med en katt i. Allt ritas i samma stil som Bygg bilen: brandbilen har blank röd lack, rullgardinsluckor i aluminium, reflexrand, tonad hytt, en blåljusramp som lyser upp omgivningen när den blinkar, kromad stötfångare och vattenkanon, fälgar och en stege i aluminium. Huset har panel, tegeltak, skorsten, takränna, vita fönsterkarmar med gardiner, en dörr med fönster och lampa och blomlådor. Brinnande fönster lyser orange inifrån, lågorna är tonade och kastar ett varmt sken på väggen, och gnistor stiger. Släckta fönster får sot ovanför. Vattnet är blanka droppar som stänker, och röken är mjuk. Bakom huset syns en stad i dis, och framför ligger gräs, trottoar och en gata. Trädet har en lummig krona med äpplen. Bakgrunden ritas en gång per skärmstorlek och fasaden en gång per husfärg. Grafiken uppgraderades i december 2026. Barnet håller fingret där vattnet ska landa: kanonen vrids dit och sprutar vatten i en båge, med vattenljud. Varje eld krymper när vattnet träffar (fräs) och slocknar med ett större fräs, lite rök och ett plingande ljud; i fönstret visas sedan ett glatt ansikte. Uppe står hur många bränder som är kvar och hur många omgångar man klarat (🚒). Spelet börjar med en siren och Det brinner! Spruta vatten på elden!. Ett kort tryck sprutar en halv sekund.
 
 **Katten.** När alla bränder är släckta säger rösten att katten måste räddas, och katten får en pulserande gul ring. Ett tryck på katten fäller ut stegen till trädet, katten klättrar ned och hoppar in i brandbilen, och slutrutan Alla bränder är släckta! 🚒 visas med knappen En gång till. Spelet anropar att det är klart, och antalet omgångar sparas per nivå. Varje omgång har ett hus i ny färg och bränder i andra fönster.
 
@@ -1608,7 +1623,9 @@ En bilskrot med en kran som går på en skena överst, en magnet i kranens lina,
 
 **Rätt vrak** krossas med ett rejält ljud till en kub som flyger upp till ritningen, och delen får vrakets färg (en röd bil ger en röd motor). Sedan kommer nästa uppdrag. **Fel vrak** är inget misslyckande: krossen säger till exempel Det där var en röd traktor. Motorn behöver ett blått vrak!, och vraket flyger tillbaka till högen. Efter varje krossat vrak faller ett nytt ned i högen. Uppdragen utgår alltid från vrak som finns i högen, så de går alltid att lösa.
 
-**Vraken** är personbilar, bussar, lastbilar och traktorer i rött, blått, grönt, gult, svart och vitt, med rost, bucklor och ibland ett platt däck.
+**Vraken** är personbilar, bussar, lastbilar och traktorer i rött, blått, grönt, gult, svart och vitt, med blekt lack, rost, bucklor, repor, smuts nedtill, ibland en sprucken ruta, en trasig lampa, en rostig fälg eller ett platt däck.
+
+**Grafik.** Bilskroten ritas i samma stil som Bygg bilen. Fordonen har blank lack där nyanserna räknas fram ur färgen, tunna konturer, tonade rutor med reflexer, mörka hjulhus, lampor och fälgar med ekrar och fälgkant; lastbilen har ett räfflat skåp och traktorn ett grovmönstrat bakhjul. Bakgrunden har himmel med moln, skrothögar i dis med konturer av gamla bilar, ett nätstängsel med stolpar och en grusplan med stenar och oljefläckar, och vraken har skugga på marken. Kranen är en gul fackverksbalk med varningsränder på benen, en vagn med hjul, dubbel vajer och en blank magnet med röd kant. Krossen har stålram med nitar, en hydraulkolv i krom, en tung pressplatta och en gul skylt. Kuberna är hoppressad plåt i vrakets färg med veck, och den nya bilen på ritningen har blank lack i delarnas färger, tonade rutor och fälgar i hjulens färg. Bakgrunden ritas en gång per skärmstorlek och varje vrak en gång per sort, färg och skada, så att varje bild bara behöver lägga ut färdiga bilder för bakgrund och vrak. Ritstilen ändrades i december 2026. Kontroll: en hel ny bil byggdes på stor nivå i webbläsaren, med vrak som först fick flyttas, utan fel.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |

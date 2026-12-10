@@ -1,6 +1,6 @@
 // Hur långt är det kvar – sparar appen i enheten så att den går att öppna utan uppkoppling.
 // Ligger i samma mapp som hur-langt-kvar.html. Byt versionsnummer när appens filer ändras.
-const SHELL = 'hlk-app-v29';
+const SHELL = 'hlk-app-v35';
 // Appen, spelvärden och alla spel, så att spelen fungerar utan nät under resan.
 const GAME_FILES = ['bilbingo', 'memory', 'monster', 'pussel', 'kurragomma', 'forstabokstaven', 'slangbellan', 'ballonger',
   'helikoptern', 'klapadockan', 'rakna', 'parkera', 'godis', 'farglagg', 'prickar', 'musik', 'byggbilen', 'koppla', 'panelen',
