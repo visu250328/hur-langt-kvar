@@ -15,31 +15,49 @@
 })();
 
 /* Ljudfix för iPad/iPhone (Safari):
-   1. Ljudet spelas som "uppspelning", så att det hörs även när iPaden står på ljudlöst (klockan i Kontrollcenter).
-   2. Alla ljudkanaler som spelen skapar väcks igen vid nästa tryck om Safari har pausat dem
-      ("suspended" eller "interrupted", till exempel efter att iPaden har låsts, en annan app har spelat
-      ljud eller ett samtal har kommit). */
+   Safari på iPad blir tyst när en ljudkanal (AudioContext) stängs och en ny öppnas, vilket hände varje gång
+   man bytte spel. Därför delar hela appen EN riktig ljudkanal som aldrig stängs. Varje spel får en egen
+   "kanal" som i själva verket är en volymkontroll på den gemensamma; när spelet stänger sin kanal kopplas
+   bara dess volymkontroll bort, så att spelets ljud tystnar men den gemensamma kanalen lever vidare.
+   Dessutom: ljudet spelas som "uppspelning" (hörs även på ljudlöst), och den gemensamma kanalen väcks vid
+   nästa tryck om Safari har pausat den (låst iPad, annan app, samtal). */
 (function(){
   try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
   const Orig = window.AudioContext || window.webkitAudioContext; if(!Orig || Orig.__hlk) return;
-  const live = new Set();
-  function Wrapped(...a){ const c = new Orig(...a); live.add(c);
-    try{ c.addEventListener('statechange', () => { if(c.state === 'closed') live.delete(c); }); }catch(e){}
-    return c; }
-  Wrapped.prototype = Orig.prototype; Wrapped.__hlk = true;
-  window.AudioContext = Wrapped; if(window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+  let real = null;
+  const getReal = () => { if(!real || real.state === 'closed') real = new Orig(); return real; };
+  function Shared(){
+    const r = getReal(); let closed = false;
+    const out = r.createGain(); out.connect(r.destination);
+    const fake = {
+      get destination(){ return out; },
+      get state(){ return closed ? 'closed' : r.state; },
+      close(){ if(!closed){ closed = true; try{ out.disconnect(); }catch(e){} } return Promise.resolve(); },
+      suspend(){ return Promise.resolve(); },
+      resume(){ return closed ? Promise.resolve() : r.resume(); }
+    };
+    return new Proxy(r, {
+      get(t, k){ if(k in fake) return Object.getOwnPropertyDescriptor(fake, k).get ? fake[k] : fake[k].bind(fake);
+        const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; },
+      set(t, k, v){ t[k] = v; return true; }
+    });
+  }
+  Shared.prototype = Orig.prototype; Shared.__hlk = true;
+  window.AudioContext = Shared; if(window.webkitAudioContext) window.webkitAudioContext = Shared;
+  window.HLK_AUDIO = {real: () => real};
   let silent = null;
   function wake(){
     try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
-    live.forEach(c => { try{ if(c.state !== 'running' && c.state !== 'closed') c.resume(); }catch(e){} });
+    try{ const r = getReal(); if(r.state !== 'running') r.resume(); }catch(e){}
     // Äldre iPadOS saknar audioSession: en kort tyst ljudfil i ett audio-element slår på uppspelningsläget.
     if(!navigator.audioSession && !silent){ try{
       silent = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
-      silent.setAttribute('playsinline', ''); silent.loop = false; const p = silent.play(); if(p && p.catch) p.catch(() => { silent = null; });
+      silent.setAttribute('playsinline', ''); const p = silent.play(); if(p && p.catch) p.catch(() => { silent = null; });
     }catch(e){ silent = null; } }
     try{ if(window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, wake, {passive: true, capture: true}));
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) live.forEach(c => { try{ if(c.state !== 'running' && c.state !== 'closed') c.resume(); }catch(e){} }); });
-  window.addEventListener('pageshow', () => live.forEach(c => { try{ if(c.state !== 'running' && c.state !== 'closed') c.resume(); }catch(e){} }));
+  const soft = () => { try{ if(real && real.state !== 'running' && real.state !== 'closed') real.resume(); }catch(e){} };
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) soft(); });
+  window.addEventListener('pageshow', soft);
 })();
