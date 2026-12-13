@@ -14,50 +14,68 @@
   window.HLK_ROST = {voice, voices, quality, get, set: uri => { try{ localStorage.setItem(KEY, uri || ''); }catch(e){} }};
 })();
 
-/* Ljudfix för iPad/iPhone (Safari):
-   Safari på iPad blir tyst när en ljudkanal (AudioContext) stängs och en ny öppnas, vilket hände varje gång
-   man bytte spel. Därför delar hela appen EN riktig ljudkanal som aldrig stängs. Varje spel får en egen
-   "kanal" som i själva verket är en volymkontroll på den gemensamma; när spelet stänger sin kanal kopplas
-   bara dess volymkontroll bort, så att spelets ljud tystnar men den gemensamma kanalen lever vidare.
-   Dessutom: ljudet spelas som "uppspelning" (hörs även på ljudlöst), och den gemensamma kanalen väcks vid
-   nästa tryck om Safari har pausat den (låst iPad, annan app, samtal). */
+/* Ljud på iPad.
+   Hela appen använder EN riktig ljudkanal (AudioContext), som ägs av huvudsidan. Spelen körs i en ram (iframe)
+   och lånar huvudsidans kanal i stället för att öppna egna; varje spel får bara en egen volymkontroll som kopplas
+   bort när spelet stängs. Så öppnas aldrig nya kanaler när man byter spel, vilket Safari på iPad har svårt för.
+   Hänger kanalen sig (tiden står still, eller den vägrar starta) byts den mot en ny vid nästa tryck.
+   Ljudet spelas som "uppspelning" och hörs även när iPaden står på ljudlöst. */
 (function(){
-  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
   const Orig = window.AudioContext || window.webkitAudioContext; if(!Orig || Orig.__hlk) return;
-  let real = null;
-  const getReal = () => { if(!real || real.state === 'closed') real = new Orig(); return real; };
-  function Shared(){
-    const r = getReal(); let closed = false;
-    const out = r.createGain(); out.connect(r.destination);
-    const fake = {
-      get destination(){ return out; },
-      get state(){ return closed ? 'closed' : r.state; },
-      close(){ if(!closed){ closed = true; try{ out.disconnect(); }catch(e){} } return Promise.resolve(); },
-      suspend(){ return Promise.resolve(); },
-      resume(){ return closed ? Promise.resolve() : r.resume(); }
+  let host = null;
+  try{ if(window.parent && window.parent !== window && window.parent.HLK_AUDIO && window.parent.HLK_AUDIO.getReal) host = window.parent.HLK_AUDIO; }catch(e){ host = null; }
+  if(!host){
+    let real = null, stuck = false, lastT = -1, lastCheck = 0, silent = null;
+    const make = () => { try{ if(real && real.state !== 'closed') real.close(); }catch(e){} real = new Orig(); stuck = false; lastT = -1; return real; };
+    const getReal = () => (!real || real.state === 'closed') ? make() : real;
+    // Kontroll efter ett tryck: startar kanalen inte, eller står tiden still fast den säger "running", är den trasig.
+    const check = () => { const r = real; if(!r) return; const t0 = r.currentTime;
+      setTimeout(() => { if(r !== real) return;
+        if(r.state !== 'running' || r.currentTime === t0) stuck = true; }, 900); };
+    const wake = () => {
+      try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
+      try{ const r = stuck ? make() : getReal(); if(r.state !== 'running'){ const p = r.resume(); if(p && p.catch) p.catch(() => { stuck = true; }); }
+        const now = Date.now(); if(now - lastCheck > 3000){ lastCheck = now; check(); } }catch(e){ stuck = true; }
+      if(!navigator.audioSession && !silent){ try{
+        silent = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+        silent.setAttribute('playsinline', ''); const p = silent.play(); if(p && p.catch) p.catch(() => { silent = null; });
+      }catch(e){ silent = null; } }
+      try{ if(window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
     };
-    return new Proxy(r, {
+    const status = () => real ? {state: real.state, t: real.currentTime, stuck, rate: real.sampleRate} : {state: 'ingen', t: 0, stuck};
+    host = {getReal, wake, status, renew: make, real: () => real};
+    window.HLK_AUDIO = host;
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+    const soft = () => { try{ if(real && real.state !== 'running' && real.state !== 'closed') real.resume(); }catch(e){} };
+    document.addEventListener('visibilitychange', () => { if(!document.hidden) soft(); });
+    window.addEventListener('pageshow', soft);
+  } else {
+    window.HLK_AUDIO = host;
+  }
+  // Varje "new AudioContext()" ger en låtsaskanal ovanpå den gemensamma. Den följer med om kanalen byts ut.
+  const mine = [];
+  function Shared(){
+    let closed = false, outFor = null, out = null;
+    const dest = () => { const r = host.getReal();
+      if(outFor !== r){ try{ out && out.disconnect(); }catch(e){} out = r.createGain(); if(!closed) out.connect(r.destination); outFor = r; }
+      return out; };
+    const fake = {
+      get destination(){ return dest(); },
+      get state(){ return closed ? 'closed' : host.getReal().state; },
+      close(){ if(!closed){ closed = true; try{ out && out.disconnect(); }catch(e){} } return Promise.resolve(); },
+      suspend(){ return Promise.resolve(); },
+      resume(){ if(closed) return Promise.resolve(); try{ host.wake(); }catch(e){} return Promise.resolve(); }
+    };
+    const self = {close: () => fake.close()}; mine.push(self);
+    return new Proxy(host.getReal(), {
       get(t, k){ if(k in fake) return Object.getOwnPropertyDescriptor(fake, k).get ? fake[k] : fake[k].bind(fake);
-        const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; },
-      set(t, k, v){ t[k] = v; return true; }
+        const r = host.getReal(); const v = r[k]; return typeof v === 'function' ? v.bind(r) : v; },
+      set(t, k, v){ host.getReal()[k] = v; return true; }
     });
   }
   Shared.prototype = Orig.prototype; Shared.__hlk = true;
   window.AudioContext = Shared; if(window.webkitAudioContext) window.webkitAudioContext = Shared;
-  window.HLK_AUDIO = {real: () => real};
-  let silent = null;
-  function wake(){
-    try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
-    try{ const r = getReal(); if(r.state !== 'running') r.resume(); }catch(e){}
-    // Äldre iPadOS saknar audioSession: en kort tyst ljudfil i ett audio-element slår på uppspelningsläget.
-    if(!navigator.audioSession && !silent){ try{
-      silent = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
-      silent.setAttribute('playsinline', ''); const p = silent.play(); if(p && p.catch) p.catch(() => { silent = null; });
-    }catch(e){ silent = null; } }
-    try{ if(window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
-  }
-  ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, wake, {passive: true, capture: true}));
-  const soft = () => { try{ if(real && real.state !== 'running' && real.state !== 'closed') real.resume(); }catch(e){} };
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) soft(); });
-  window.addEventListener('pageshow', soft);
+  ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, () => { try{ host.wake(); }catch(e){} }, {passive: true, capture: true}));
+  // När ramen med ett spel laddas om eller stängs tystnar spelets ljud direkt.
+  window.addEventListener('pagehide', () => { mine.forEach(m => m.close()); });
 })();

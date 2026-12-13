@@ -445,6 +445,8 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   <div class="seg" id="gsoundSeg" role="group" aria-label="Ljud i spelen" style="margin-top:8px">
     <button type="button" data-v="1">Ljud på</button><button type="button" data-v="0">Ljud av</button>
   </div>
+  <button type="button" class="end" id="soundTest" style="margin-top:8px">🔊 Testa ljudet</button>
+  <p class="status" id="soundStatus"></p>
   <div class="seg" id="gonSeg" role="group" aria-label="Spel under resan" style="margin-top:8px">
     <button type="button" data-v="1">Spel på</button><button type="button" data-v="0">Spel av</button>
   </div>
@@ -706,6 +708,8 @@ function processFix(T, p, speed, acc, t, src){
   if(acc > 100) return;                       // för osäker för att bygga spår på
   const prev = T.lastFix;
   T.lastFix = {p, t}; T.lastSrc = src || 'gps';
+  // Telefonen räknas som rullande bara om den faktiskt har flyttat sig, inte för att GPS:en fladdrar när den ligger still.
+  if(src === 'phone') T.phoneMoved = !!(prev && hav(prev.p, p) > 150);
   // Telefonen skickar en position var 3:e till 6:e minut (ntfy.sh:s gräns), så först efter 13 minuter är det en lucka.
   if(prev && t - prev.t > (src === 'phone' ? PHONE_FRESH : GAP_MS)){
     T.lastSpeed = (speed != null && speed >= 0) ? speed : null;
@@ -818,6 +822,7 @@ const EST_AFTER = 10, EST_MAX = 300, EST_FACTOR = 0.8;
 function estimateAhead(T, now, g){
   const lf = T.lastFix;
   if(!lf || isStopped(T) || !(T.lastSpeed > 2)) return null;
+  if(T.lastSrc === 'phone' && !T.phoneMoved) return null;
   const dt = (now - lf.t) / 1000;
   if(dt < EST_AFTER) return null;
   const base = project(g, lf.p[0], lf.p[1]);
@@ -871,6 +876,10 @@ function startGps(){
     const c = pos.coords, good = c.accuracy <= 100;
     // Positioner sämre än 100 m (till exempel ungefärlig plats via nätet) flyttar inte bilen; efter en minut utan
     // användbar position tar klockan över.
+    // Är iPaden inställd på telefonens position används dess egen bara om den är riktig GPS (bättre än 25 m), även
+    // när telefonen tystnar en stund. En ungefärlig plats via wifi kan ligga långt efter; förut stängde den av
+    // klockan och drog bilen bakåt, gång på gång, så att inga spel låstes upp.
+    if(phoneUse && c.accuracy > 25){ if(!phoneFresh() && !(trip && trip.clock)) gpsStatus('Väntar på position från telefonen.'); return; }
     if(good){ lastRealFix = Date.now(); clockOff(); }
     else if(phoneFresh()) return;
     else { gpsStatus(`Bara ungefärlig plats (±${Math.round(c.accuracy)} m).` + (trip && trip.clock ? ' Appen räknar med klockan.' : ' Väntar på bättre GPS.')); return; }
@@ -921,6 +930,12 @@ function initClock(){
   // Börja där bilen är nu (om man byter till klockan mitt i resan), annars från början.
   let adj = 0;
   try{ const S0 = stateOf(trip), done = Math.max(0, 1 - S0.remM / Math.max(1, trip.route.distance)); adj = done * trip.route.duration; }catch(e){}
+  // Rullade bilen vid den sista positionen (till exempel telefonen som slutade skicka) räknas tiden sedan dess som körtid.
+  try{ const lf = trip.lastFix;
+    if(lf && trip.lastSpeed > 2 && !isStopped(trip)){ const g = geoOf(trip), pr = project(g, lf.p[0], lf.p[1]);
+      if(pr.d < 200) adj = Math.max(adj, pr.along / g.len * trip.route.duration + (Date.now() - lf.t) / 1000 / paceOf(trip).pace); } }catch(e){}
+  // Aldrig bakåt jämfört med var klockan var förra gången den räknade.
+  if(trip.clockMax && trip.clockMax.v === trip.route.version) adj = Math.max(adj, trip.clockMax.sec);
   trip.clock = {t0: Date.now(), pausedMs: 0, pauseAt: null, adj};
   save();
 }
@@ -930,6 +945,7 @@ function clockTick(){
   if(mode !== 'gps' || !trip || !trip.clock) return;
   const C = trip.clock, now = Date.now(), R = trip.route, g = geoOf(trip);
   const frac = Math.min(1, clockDriveSec(C, now) / Math.max(1, R.duration));
+  trip.clockMax = {v: R.version, sec: Math.min(R.duration, clockDriveSec(C, now))};
   const pt = pointAlong(g, R.coords, frac * g.len).pt;
   processFix(trip, pt, C.pauseAt || frac >= 1 ? 0 : R.distance / R.duration, 5, now);
   paintClock(); saveSoon(); render();
@@ -1187,7 +1203,7 @@ async function phoneCmd(o){
     if(o.c === 'ljud'){ gset.sound = !!o.v; saveGset(); paintGameSegs(); hello(); return; }
     if(o.c === 'niva'){ gset.level = o.v === 'big' ? 'big' : 'small'; saveGset(); paintGameSegs(); hello(); return; }
     if(!T || T.isSim) return;
-    if(o.c === 'spel'){ gmOf(T).bonus++; shelfKey = ''; render(); return; }
+    if(o.c === 'spel'){ unlockNext(T); return; }
     if(o.c === 'skipmat'){ $('#skipFood').click(); return; }
     if(o.c === 'avsluta'){ endTrip(); hello(); return; }
     if(T.flight) return;
@@ -2126,6 +2142,9 @@ function orderOf(T, cat){
   for(let i = ids.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   return ids;
 }
+// Lås upp nästa spel nu: ger alltid ett spel till direkt, även om schemat av någon anledning ligger före.
+// Senare spel kommer på sina vanliga tider.
+function unlockNext(T){ const G = gmOf(T); G.bonus = Math.max(G.bonus, G.list.length - (G.base || 0)) + 1; shelfKey = ''; render(); }
 function gmOf(T){ if(!T.gm) T.gm = {startRem: T.plan.duration, list: [], bonus: 0, ptr: {}}; return T.gm; }
 // Nytt spel var 10:e minut på resor upp till 4 timmar (10-minutersprickar), annars var 15:e minut.
 const gInterval = () => dotUnit() === 600 ? 600 : 900;
@@ -2158,6 +2177,28 @@ function chime(){
 }
 // iPad tillåter ljud först efter en beröring; väck ljudet vid första tryck.
 document.addEventListener('pointerdown', () => { try{ if(gAudio && gAudio.state === 'suspended') gAudio.resume(); else if(!gAudio && gset.sound) gAudio = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }, {passive: true});
+// Ljudtest i vuxenpanelen: spelar en ton, läser upp en mening och visar hur ljudkanalen mår.
+function testSound(){
+  const out = $('#soundStatus'); const A = window.HLK_AUDIO;
+  try{ const st0 = A && A.status(); if(st0 && (st0.stuck || st0.state === 'closed' || st0.state === 'interrupted')) A.renew(); A && A.wake(); }catch(e){}
+  try{ const ctx = A ? A.getReal() : null;
+    if(ctx){ [660, 880].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + 0.05 + i * 0.18;
+      o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.35); }); } }catch(e){}
+  let spoke = 'saknas';
+  try{ if(window.speechSynthesis){ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('Ljudet fungerar'); u.lang = 'sv-SE';
+    const v = window.HLK_ROST ? HLK_ROST.voice() : null; if(v) u.voice = v; speechSynthesis.speak(u); spoke = v ? v.name : 'standardröst'; } }catch(e){ spoke = 'fel'; }
+  const t0 = A && A.real() ? A.real().currentTime : 0;
+  out.textContent = 'Testar …';
+  setTimeout(() => {
+    const st = A ? A.status() : {state: 'saknas', t: 0};
+    const names = {running: 'igång', suspended: 'pausad', interrupted: 'avbruten', closed: 'stängd', ingen: 'inte startad', saknas: 'saknas'};
+    const moving = st.t > t0;
+    const home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    out.textContent = `Ljudkanal: ${names[st.state] || st.state} · tiden går: ${moving ? 'ja' : 'nej'} · röst: ${spoke} · ljud i spelen: ${gset.sound ? 'på' : 'av'} · öppnad från hemskärmen: ${home ? 'ja' : 'nej'}`;
+  }, 1200);
+}
+$('#soundTest').addEventListener('click', testSound);
 function sayGame(text){
   if(!gset.sound || !window.speechSynthesis) return;
   try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE'; u.rate = 0.95;
@@ -2168,11 +2209,18 @@ function updateGames(T, S){
   const shelf = $('#shelf');
   if(!gset.on){ shelf.innerHTML = ''; shelfKey = ''; [...$('#dots').children].forEach(d => { delete d.dataset.g; d.classList.remove('gnextdot'); }); gInfo = null; gameStatusText(T); return; }
   const G = gmOf(T), iv = gInterval(), now = S.now;
-  const rem = S.remM < 100 ? 0 : S.remPlannedSec;
+  // Spelen räknar med hur långt resan som mest har kommit, så att en position som hoppar bakåt inte nollställer
+  // ringen. Framåt får resan bara gå ungefär så fort som tiden går (1,6 gånger planerad takt), så att en felaktig
+  // position nära resmålet inte låser upp alla spel på en gång och lämnar resten av resan utan nya spel.
+  const rem0 = S.remM < 100 ? 0 : S.remPlannedSec;
+  if(G.minRem == null || G.remT == null || now < G.remT){ G.minRem = rem0; G.remT = now; }
+  else{ if(rem0 < G.minRem) G.minRem = Math.max(rem0, G.minRem - (now - G.remT) / 1000 * 1.6); G.remT = now; }
+  const rem = G.minRem;
   // Punkterna ligger på j × intervallet från resmålet; den första minst 15 minuter in på resan.
   const J0 = Math.floor((G.startRem - 900) / iv);
   const c = Math.max(1, Math.ceil(rem / iv - 1e-6));
-  const reached = Math.max(0, J0 - c + 1) + G.bonus;
+  G.base = Math.max(0, J0 - c + 1);
+  const reached = G.base + G.bonus;
   let added = null;
   while(G.list.length < reached){
     const k = G.list.length, j = J0 - k + G.bonus;
@@ -2281,7 +2329,7 @@ function paintGameSegs(){
 document.querySelectorAll('#lvlSeg button').forEach(b => b.addEventListener('click', () => { gset.level = b.dataset.v; saveGset(); paintGameSegs(); try{ hello(); }catch(e){} }));
 document.querySelectorAll('#gsoundSeg button').forEach(b => b.addEventListener('click', () => { gset.sound = b.dataset.v === '1'; saveGset(); paintGameSegs(); try{ hello(); }catch(e){} }));
 document.querySelectorAll('#gonSeg button').forEach(b => b.addEventListener('click', () => { gset.on = b.dataset.v === '1'; saveGset(); paintGameSegs(); shelfKey = ''; render(); }));
-$('#unlockBtn').addEventListener('click', () => { if(!trip) return; gmOf(active()).bonus++; shelfKey = ''; render(); });
+$('#unlockBtn').addEventListener('click', () => { if(!trip) return; unlockNext(active()); });
 paintGameSegs();
 
 /* ================= Välj bil =================
