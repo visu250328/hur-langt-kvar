@@ -1,4 +1,7 @@
-/* Färglägg – välj en färg och tryck på en yta i bilden för att fylla den. Åtta egna svartvita bilder.
+/* Färglägg – fyra målarböcker med 24 bilder. Välj en färg och tryck på en yta för att fylla den, eller måla med
+   pensel på stor nivå. Klar! gör teckningen levande i 3D med barnets egna färger.
+   Varje bild är en liten 3D-modell som beskrivs i kod (bygg). Teckningens ytor och konturer räknas ut ur modellen
+   sedd rakt framifrån, och därför hamnar varje penseldrag på rätt ställe när figuren reser sig ur pappret.
    Följer spelbibliotekets gränssnitt: se bilbingo.js. */
 (function(){
   const CSS = `
@@ -11,8 +14,6 @@
 .fl-main{flex:1;min-height:0;display:flex;gap:14px}
 .fl-main.port{flex-direction:column}
 .fl-pic{flex:1;min-width:0;min-height:0;display:grid;place-items:center;background:var(--card,#fff);border-radius:24px;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);position:relative;overflow:hidden}
-.fl-pic svg{width:96%;height:96%}
-.fl-pic .fr{cursor:pointer;transition:fill .15s}
 .fl-side{display:flex;flex-direction:column;gap:10px;justify-content:center}
 .fl-main.port .fl-side{flex-direction:column}
 .fl-tools{display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -26,329 +27,567 @@
 .fl-sw{border:0;border-radius:50%;width:64px;height:64px;cursor:pointer;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18);padding:0}
 .fl-main.port .fl-sw{width:52px;height:52px;justify-self:center}
 .fl-sw[aria-pressed="true"]{box-shadow:0 0 0 4px var(--card,#fff),0 0 0 8px var(--accent,#2F6FD6)}
-.fl-list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;align-content:start;padding:2px}
+.fl-list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(var(--b,215px),22.5%),1fr));gap:14px;align-content:start;padding:2px}
 .fl-thumb{border:0;background:var(--card,#fff);border-radius:20px;cursor:pointer;padding:8px 8px 10px;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:inherit}
-.fl-thumb svg{width:100%;height:auto;aspect-ratio:4/3;pointer-events:none}
+.fl-thumb canvas{width:100%;height:auto;aspect-ratio:4/3;pointer-events:none;border-radius:13px;background:#fff}
 .fl-thumb .nm{font-weight:800;font-size:1.05rem}
 .fl button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}
-.fl-yay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:4%;pointer-events:none}
-.fl-yay.on{display:flex}
-.fl-yay .big{font-size:clamp(2rem,6vmin,3.4rem);font-weight:800;line-height:1;text-shadow:0 0 14px #fff,0 0 4px #fff}
-.fl-yay .stars{font-size:clamp(1.8rem,6vmin,3rem);line-height:1;animation:fl-hop .8s ease-out 2}
-@keyframes fl-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px)}}
-@media (prefers-reduced-motion: reduce){ .fl-pic .fr{transition:none} .fl-yay .stars{animation:none} }`;
+.fl-flikar{display:flex;gap:6px;flex-wrap:wrap}
+.fl-flikar button{border:0;font:inherit;font-weight:800;font-size:1.05rem;color:inherit;background:var(--card,#fff);border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:inset 0 0 0 2.5px var(--line,#C6D1DF)}
+.fl-flikar button[aria-pressed=true]{background:var(--accent,#2F6FD6);color:#fff;box-shadow:none}
+.fl-ark{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #26221f}
+.fl-duk{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas.fl-duk + canvas.fl-duk{cursor:pointer}
+.fl-kd{pointer-events:none}
+.fl-pal[hidden],.fl-kpal[hidden]{display:none}
+.fl-tool canvas{width:36px;height:36px;display:block}
+.fl-kpal{display:grid;grid-template-columns:repeat(2,60px);gap:8px;align-content:center;justify-content:center}
+.fl-km{border:0;padding:3px;width:60px;height:60px;border-radius:16px;background:var(--card,#fff);cursor:pointer;box-shadow:inset 0 0 0 2.5px var(--line,#C6D1DF);display:grid;place-items:center}
+.fl-km canvas{width:92%;height:92%;pointer-events:none}
+.fl-km[aria-pressed="true"]{box-shadow:inset 0 0 0 4px var(--accent,#2F6FD6);background:#e6f0ff}
+.fl-main.port .fl-kpal{grid-template-columns:repeat(8,1fr)}.fl-main.port .fl-km{width:100%;max-width:60px;height:auto;aspect-ratio:1;justify-self:center}
+.fl-scen{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#ffffff,#d9ecfb 60%,#a9cbe6)}
+.fl-scen canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.fl-knr{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:12px;justify-content:center;pointer-events:none}
+.fl-knr .fl-btn{pointer-events:auto;font-size:1.15rem;padding:9px 20px;box-shadow:0 4px 12px rgba(20,40,70,.25)}
+.fl-sag{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(29,40,66,.86);color:#fff;font-weight:800;font-size:1.1rem;border-radius:999px;padding:8px 20px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+.fl-sag.on{opacity:1}
+.fl.vaken .fl-side{opacity:.25;pointer-events:none}.fl.vaken .fl-top .fl-btn:not([data-a=list]){visibility:hidden}
+.fl-main.mel .fl-pal{grid-template-columns:repeat(2,50px);gap:8px}.fl-main.mel .fl-sw{width:50px;height:50px}
+.fl-main.mel .fl-kpal{grid-template-columns:repeat(3,46px);gap:6px}.fl-main.mel .fl-km{width:46px;height:46px}.fl-main.lag .fl-kpal{grid-template-columns:repeat(4,40px);gap:6px}.fl-main.lag .fl-km{width:40px;height:40px;border-radius:11px}
+.fl-main.lag .fl-side{flex-direction:row;align-items:center}.fl-main.lag .fl-trow{flex-direction:column}.fl-main.lag .fl-tool,.fl-main.lag .fl-size{width:40px;height:40px}.fl-main.lag .fl-pal{grid-template-columns:repeat(3,40px);gap:8px}.fl-main.lag .fl-sw{width:40px;height:40px}
+@media (max-width:560px){.fl{padding:8px;gap:8px}.fl-title{font-size:1.25rem}.fl-list{--b:150px;gap:9px}.fl-flikar button{font-size:.92rem;padding:7px 11px}.fl-btn{padding:4px 10px;font-size:.92rem}.fl-knr .fl-btn{font-size:1rem;padding:8px 13px}.fl-main.port .fl-pal{grid-auto-rows:42px;gap:6px}.fl-main.port .fl-sw{width:42px;height:42px}.fl-sag{font-size:.92rem}}`;
 
+  // ---------- Former ----------
+  // Bilden är 4 × 3 enheter: x från -2 till 2, y från 0 (nederst) till 3. z pekar mot betraktaren.
+  // En form är {v: hörn, n: normaler, i: trianglar}. Teckningen ritas ur samma former som 3D-figuren.
+  const PI = Math.PI, sin = Math.sin, cos = Math.cos, hyp = Math.hypot;
+  const geo = () => ({v: [], n: [], i: []});
+  const nrm = (x, y, z) => { const l = hyp(x, y, z) || 1; return [x / l, y / l, z / l]; };
+  function sam(...gs){ const g = geo(); gs.flat().forEach(q => { const o = g.v.length / 3; g.v = g.v.concat(q.v); g.n = g.n.concat(q.n); q.i.forEach(k => g.i.push(k + o)); }); return g; }
+  // Flytta, vrid (z, sedan y, sedan x) och skala en form.
+  function T(g, o){ const s = o.s || [1, 1, 1], p = o.p || [0, 0, 0], q = geo(); q.i = g.i.slice(); const R = (x, y, z) => { if(o.rz){ const c = cos(o.rz), d = sin(o.rz); [x, y] = [x * c - y * d, x * d + y * c]; } if(o.ry){ const c = cos(o.ry), d = sin(o.ry); [x, z] = [x * c + z * d, -x * d + z * c]; } if(o.rx){ const c = cos(o.rx), d = sin(o.rx); [y, z] = [y * c - z * d, y * d + z * c]; } return [x, y, z]; };
+    for(let k = 0; k < g.v.length; k += 3){ const a = R(g.v[k] * s[0], g.v[k + 1] * s[1], g.v[k + 2] * s[2]); q.v.push(a[0] + p[0], a[1] + p[1], a[2] + p[2]); const b = R(g.n[k] / s[0], g.n[k + 1] / s[1], g.n[k + 2] / s[2]); q.n.push(...nrm(...b)); } return q; }
+  // Två likadana delar, en på var sida: fb(z => form).
+  const fb = f => sam(f(1), f(-1));
+  function ell(x, y, z, rx, ry, rz, rot, seg){ const S = seg || 36, V = S >> 1, g = geo(); for(let a = 0; a <= V; a++) for(let b = 0; b <= S; b++){ const t = PI * a / V, u = 2 * PI * b / S, X = sin(t) * cos(u), Y = cos(t), Z = sin(t) * sin(u); g.v.push(X * rx, Y * ry, Z * rz); g.n.push(...nrm(X / rx, Y / ry, Z / rz)); }
+    for(let a = 0; a < V; a++) for(let b = 0; b < S; b++){ const k = a * (S + 1) + b; g.i.push(k, k + 1, k + S + 2, k, k + S + 2, k + S + 1); } return T(g, {rz: rot || 0, p: [x, y, z]}); }
+  // Svarvad form: P = [[radie, höjd]...], runt axeln ax.
+  function lat(P, o){ o = o || {}; const S = o.seg || 44, ax = o.ax || 'y', g = geo(), N = P.slice(1).map((p, k) => { const dr = p[0] - P[k][0], dh = p[1] - P[k][1], l = hyp(dr, dh) || 1; return [dh / l, -dr / l]; });
+    N.forEach((n, k) => { [0, 1].forEach(e => { const m = N[k + (e ? 1 : -1)], mj = m && m[0] * n[0] + m[1] * n[1] > .68, q = mj ? nrm(n[0] + m[0], n[1] + m[1], 0) : n, [r, h] = P[k + e]; for(let b = 0; b <= S; b++){ const u = 2 * PI * b / S, c = cos(u), s = sin(u); if(ax === 'y'){ g.v.push(r * c, h, r * s); g.n.push(q[0] * c, q[1], q[0] * s); } else if(ax === 'z'){ g.v.push(r * c, r * s, h); g.n.push(q[0] * c, q[0] * s, q[1]); } else { g.v.push(h, r * c, r * s); g.n.push(q[1], q[0] * c, q[0] * s); } } });
+      const o0 = k * 2 * (S + 1); for(let b = 0; b < S; b++){ const a = o0 + b, d = a + S + 1; g.i.push(a, a + 1, d + 1, a, d + 1, d); } });
+    return o.p || o.rz || o.s || o.rx || o.ry ? T(g, o) : g; }
+  function kurva(P, n){ n = n || 8; const Q = [P[0].map((v, k) => 2 * v - P[1][k]), ...P, P[P.length - 1].map((v, k) => 2 * v - P[P.length - 2][k])], o = []; for(let i = 1; i < Q.length - 2; i++) for(let k = 0; k < n; k++){ const t = k / n; o.push(P[0].map((_, j) => { const a = Q[i - 1][j], b = Q[i][j], c = Q[i + 1][j], d = Q[i + 2][j]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); })); } o.push(P[P.length - 1]); return o; }
+  // Rör med varierande tjocklek längs punkter [x, y, z, radie]. zs plattar till det i djupled.
+  function tub(P, o){ o = o || {}; const S = o.seg || 24, zs = o.zs || 1, C = o.rak ? P : kurva(P, o.n || 8), g = geo(), R = [];
+    const tan = k => { const a = C[Math.max(0, k - 1)], b = C[Math.min(C.length - 1, k + 1)]; return nrm(b[0] - a[0], b[1] - a[1], b[2] - a[2]); };
+    const ring = (c, r, t, sl) => R.push([c, Math.max(r, .0008), t, sl]);
+    const t0 = tan(0), t1 = tan(C.length - 1), a = C[0], b = C[C.length - 1]; for(let k = 5; k > 0; k--){ const f = k / 5 * PI / 2; ring([a[0] - t0[0] * a[3] * sin(f), a[1] - t0[1] * a[3] * sin(f), a[2] - t0[2] * a[3] * sin(f)], a[3] * cos(f), t0, -sin(f)); }
+    C.forEach((c, k) => ring(c, c[3], tan(k), 0)); for(let k = 1; k <= 5; k++){ const f = k / 5 * PI / 2; ring([b[0] + t1[0] * b[3] * sin(f), b[1] + t1[1] * b[3] * sin(f), b[2] + t1[2] * b[3] * sin(f)], b[3] * cos(f), t1, sin(f)); }
+    R.forEach(([c, r, t, sl]) => { let ref = Math.abs(t[2]) > .9 ? [1, 0, 0] : [0, 0, 1], N = nrm(t[1] * ref[2] - t[2] * ref[1], t[2] * ref[0] - t[0] * ref[2], t[0] * ref[1] - t[1] * ref[0]), B = [N[1] * t[2] - N[2] * t[1], N[2] * t[0] - N[0] * t[2], N[0] * t[1] - N[1] * t[0]]; const cs = Math.sqrt(1 - sl * sl);
+      for(let k = 0; k <= S; k++){ const u = 2 * PI * k / S, x = cos(u), y = sin(u), d = [0, 1, 2].map(j => N[j] * x + B[j] * y); g.v.push(c[0] + d[0] * r, c[1] + d[1] * r, c[2] + d[2] * r * zs); g.n.push(...nrm(d[0] * cs + t[0] * sl, d[1] * cs + t[1] * sl, (d[2] * cs + t[2] * sl) / zs)); } });
+    for(let a2 = 0; a2 < R.length - 1; a2++) for(let k = 0; k < S; k++){ const q = a2 * (S + 1) + k; g.i.push(q, q + 1, q + S + 2, q, q + S + 2, q + S + 1); } return g; }
+  const rr = (x, y, w, h, r, n) => { n = n || 6; r = Math.min(r, w / 2, h / 2); const P = []; [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 90], [-w / 2 + r, -h / 2 + r, 180], [w / 2 - r, -h / 2 + r, 270]].forEach(([a, b, s]) => { for(let k = 0; k <= n; k++){ const t = (s + 90 * k / n) * PI / 180; P.push([x + a + r * cos(t), y + b + r * sin(t)]); } }); return P; };
+  const circ = (x, y, r, ry, n) => Array.from({length: n || 48}, (_, k) => [x + r * cos(2 * PI * k / (n || 48)), y + (ry || r) * sin(2 * PI * k / (n || 48))]);
+  // Mjuk sluten kontur genom punkter.
+  const mju = (P, n) => { const N = P.length, o = []; n = n || 7; for(let i = 0; i < N; i++) for(let k = 0; k < n; k++){ const t = k / n, [a, b, c, d] = [0, 1, 2, 3].map(j => P[(i + j - 1 + N) % N]); o.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } return o; };
+  const stj = (x, y, r, k, n, v) => Array.from({length: 2 * (n || 5)}, (_, i) => { const a = PI / 2 + (v || 0) + i * PI / (n || 5), q = i % 2 ? r * (k || .45) : r; return [x + q * cos(a), y + q * sin(a)]; });
+  const area = P => { let a = 0; P.forEach((p, k) => { const q = P[(k + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; }); return a / 2; };
+  function oron(P){ const I = P.map((_, k) => k), o = [], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); let vakt = 0;
+    while(I.length > 3 && vakt++ < 4000){ let ok = false; for(let k = 0; k < I.length; k++){ const a = I[(k + I.length - 1) % I.length], b = I[k], c = I[(k + 1) % I.length]; if(cr(P[a], P[b], P[c]) <= 1e-12) continue; if(I.some(j => j !== a && j !== b && j !== c && cr(P[a], P[b], P[j]) >= 0 && cr(P[b], P[c], P[j]) >= 0 && cr(P[c], P[a], P[j]) >= 0)) continue; o.push(a, b, c); I.splice(k, 1); ok = true; break; } if(!ok){ I.splice(0, 1); } }
+    if(I.length === 3) o.push(...I); return o; }
+  // Platta med rundade kanter: konturen P, från z0 till z1, fas b.
+  function ext(P, z0, z1, b, o){ P = P.filter((p, k) => { const q = P[(k + 1) % P.length]; return hyp(p[0] - q[0], p[1] - q[1]) > 1e-5; }); if(area(P) < 0) P = P.slice().reverse(); b = Math.min(b === undefined ? .04 : b, (z1 - z0) / 2); const N = P.length, g = geo(), en = P.map((p, k) => { const q = P[(k + 1) % N]; return nrm(q[1] - p[1], p[0] - q[0], 0); }), vn = P.map((_, k) => { const a = en[(k + N - 1) % N], c = en[k], d = Math.max(.35, 1 + a[0] * c[0] + a[1] * c[1]); return [(a[0] + c[0]) / d, (a[1] + c[1]) / d]; });
+    const inn = d => P.map((p, k) => [p[0] - vn[k][0] * d, p[1] - vn[k][1] * d]), L = []; for(let k = 0; k <= 4; k++){ const f = k / 4 * PI / 2; L.push([b * (1 - sin(f)), z1 - b * (1 - cos(f)), sin(f), cos(f)]); } for(let k = 0; k <= 4; k++){ const f = k / 4 * PI / 2; L.push([b * (1 - cos(f)), z0 + b * (1 - sin(f)), cos(f), -sin(f)]); }
+    for(let k = 0; k < N; k++){ const j = (k + 1) % N, mj = (a, c) => a[0] * c[0] + a[1] * c[1] > .6, na = mj(en[(k + N - 1) % N], en[k]) ? nrm(vn[k][0], vn[k][1], 0) : en[k], nb = mj(en[k], en[j]) ? nrm(vn[j][0], vn[j][1], 0) : en[k], o0 = g.v.length / 3; L.forEach(([d, z, s, c]) => { g.v.push(P[k][0] - vn[k][0] * d, P[k][1] - vn[k][1] * d, z, P[j][0] - vn[j][0] * d, P[j][1] - vn[j][1] * d, z); g.n.push(na[0] * s, na[1] * s, c, nb[0] * s, nb[1] * s, c); }); for(let q = 0; q < L.length - 1; q++){ const a = o0 + q * 2; g.i.push(a, a + 2, a + 3, a, a + 3, a + 1); } }
+    const Q = inn(b), tr = oron(Q); [[z1, 1], [z0, -1]].forEach(([z, s]) => { const o0 = g.v.length / 3; Q.forEach(p => { g.v.push(p[0], p[1], z); g.n.push(0, 0, s); }); tr.forEach(k => g.i.push(k + o0)); }); return o ? T(g, o) : g; }
+  const lada = (x0, y0, x1, y1, z0, z1, r, b) => ext(rr((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, r === undefined ? .05 : r), z0, z1, b === undefined ? .04 : b);
+  // Plattar till undersidan så att figuren sitter på marken.
+  const sitt = (g, y) => { for(let k = 1; k < g.v.length; k += 3) if(g.v[k] < y) g.v[k] = y; return g; };
+  const rakt = (a, b, r, r2) => tub([[...a, r], [...b, r2 || r]], {rak: 1, seg: 16});
+  // ---------- Bilderna ----------
+  // m.y(namn, form): en yta att måla. m.f(färg, form): en detalj med fast färg. m.g(mitt, rörelse): delarna som
+  // följer rör sig ihop; rörelsen får (t, a, d) = tid, hur livligt det är (0-1) och körd sträcka, och ger
+  // vridningen [x, y, z] och ev. flytt. m.b(namn, konturer): bakgrunden. Samma namn = samma yta.
+  const S0 = '#26221f', VIT = '#ffffff';
+  const rekt = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+  const moln = (x, y, s) => mju([[-.42, -.08], [-.46, .06], [-.30, .13], [-.22, .27], [0, .30], [.16, .20], [.34, .20], [.44, .04], [.36, -.09], [0, -.10]].map(p => [x + p[0] * s, y + p[1] * s]));
+  const kulle = (...P) => [...kurva(P, 10), [2, 0], [-2, 0]];
+  const trad = (m, x, y, s) => { m.b('Stammarna', rekt(x - .05 * s, y, x + .05 * s, y + .42 * s)); m.b('Trädkronorna', mju([[-.30, .42], [-.36, .62], [-.24, .80], [-.12, .98], [.10, 1.0], [.26, .84], [.35, .64], [.28, .42], [0, .36]].map(p => [x + p[0] * s, y + p[1] * s]))); };
+  const gran = (m, x, y, s) => { m.b('Stammarna', rekt(x - .05 * s, y, x + .05 * s, y + .25 * s)); m.b('Granarna', [[-.34, .2], [-.16, .5], [-.24, .5], [-.10, .78], [-.16, .78], [0, 1.1], [.16, .78], [.10, .78], [.24, .5], [.16, .5], [.34, .2]].map(p => [x + p[0] * s, y + p[1] * s])); };
+  const sol = (m, x, y, r) => { m.b('Solen', stj(x, y, r * 1.55, .74, 12)); m.b('Solen', circ(x, y, r)); };
+  const blom = (m, x, y, s) => { m.b('Gräset', rekt(x - .012, y, x + .012, y + .20 * s)); m.b('Blommorna', Array.from({length: 40}, (_, k) => { const a = k / 40 * 2 * PI, r = s * (.075 + .032 * cos(a * 5)); return [x + r * cos(a), y + .24 * s + r * sin(a)]; })); m.b('Solen', circ(x, y + .24 * s, .03 * s, 0, 20)); };
+  const hus = (m, x, y, w, h) => { m.b('Husen', rekt(x, y, x + w, y + h)); m.b('Hustaken', [[x - .07, y + h], [x + w + .07, y + h], [x + w * .5, y + h + w * .5]]); m.b('Dörrarna', rekt(x + w * .12, y, x + w * .38, y + h * .55)); m.b('Fönstren', rekt(x + w * .55, y + h * .38, x + w * .86, y + h * .75)); };
+  const land = (m, y) => { m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Marken', kulle([-2, y], [-1, y + .02], [0, y], [1, y + .02], [2, y])); };
+  const vag = (m, y, h) => { m.b('Vägen', rekt(-2, h, 2, y)); };
+  const oga = (m, x, y, z, r, s) => { m.f(VIT, ell(x, y, z, r, r * 1.12, r * .55)); m.f(S0, ell(x + r * .12, y, z + r * .34 * (s || 1), r * .58, r * .68, r * .36)); m.f(VIT, ell(x - r * .06, y + r * .26, z + r * .66 * (s || 1), r * .18, r * .18, r * .08)); };
+  // Hjul på var sida, med däck, fälg och nav. d = körd sträcka.
+  const hjul = (m, x, y, r, z, b, ogon) => { m.g([x, y, 0], (t, a, d) => [0, 0, -d / r]); m.y('Däcken', fb(q => lat([[r * .58, -b / 2], [r * .90, -b / 2], [r, -b * .30], [r, b * .30], [r * .90, b / 2], [r * .58, b / 2], [r * .58, b * .28]], {ax: 'z', p: [x, y, z * q]})));
+    m.y('Fälgarna', fb(q => lat([[r * .60, -b * .34], [r * .60, b * .34], [r * .50, b * .42], [r * .20, b * .30], [.0001, b * .30]].map(p => p), {ax: 'z', p: [x, y, z * q], s: [1, 1, q]}))); m.f(S0, fb(q => sam([0, 1, 2, 3, 4].map(k => ell(x + r * .36 * cos(k * 1.257), y + r * .36 * sin(k * 1.257), (z + b * .37) * q, r * .055, r * .055, .02, 0, 12))))); m.g(); };
+  const text = (m, s, x, y, h, z) => { const B = {P: [[0, 0, 0, 1, .6, 1, .6, .5, 0, .5]], O: [[0, 0, 0, 1, .6, 1, .6, 0, 0, 0]], L: [[0, 1, 0, 0, .55, 0]], I: [[.1, 0, .1, 1]], S: [[.6, 1, 0, 1, 0, .5, .6, .5, .6, 0, 0, 0]]}; let X = x; const g = []; [...s].forEach(k => { B[k].forEach(p => { for(let i = 0; i + 3 < p.length; i += 2) g.push(rakt([X + p[i] * h, y + p[i + 1] * h, z], [X + p[i + 2] * h, y + p[i + 3] * h, z], h * .085)); }); X += (k === 'I' ? .45 : .88) * h; }); m.f(S0, sam(g)); };
+  const lampor = (m, x, y, z, w) => { [[-1, 'Blåljuset'], [1, 'Blåljuset']].forEach(([s, n]) => { m.y(n, ext(rr(x + s * w * .26, y, w * .46, .13, .05), -z, z, .04), {gl: 1, blink: s}); }); };
+
+  const BOCKER = [
+    {id: 'fordon', namn: 'Fordon', ikon: '🚒', bilder: [
+      {id: 'polisbil', namn: 'Polisbil', ror: 'kor', ljud: 'siren', gy: .62, bygg(m){
+        land(m, 1.05); hus(m, -1.85, 1.0, .75, .75); hus(m, .95, 1.0, .85, .9); m.b('Molnen', moln(-.1, 2.62, 1)); m.b('Molnen', moln(1.45, 2.72, .7)); vag(m, .62, .12); [-1.6, -.8, 0, .8, 1.6].forEach(x => m.bf(VIT, rekt(x - .18, .33, x + .18, .39)));
+        m.y('Bilen', ext(mju([[-1.55, .80], [-1.58, 1.10], [-1.45, 1.24], [-.9, 1.30], [0, 1.32], [.75, 1.30], [1.35, 1.20], [1.58, 1.04], [1.60, .82], [1.2, .74], [0, .73], [-1.2, .74]], 5), -.52, .52, .14)); m.y('Taket', ext(mju([[-1.02, 1.26], [-.80, 1.62], [-.55, 1.74], [.05, 1.76], [.30, 1.68], [.72, 1.27], [0, 1.24]], 5), -.44, .44, .10));
+        m.y('Rutorna', fb(z => ext([[-.86, 1.33], [-.68, 1.62], [-.22, 1.65], [-.22, 1.33]], .40 * z - .035, .40 * z + .055, .012))); m.y('Rutorna', fb(z => ext([[-.14, 1.33], [-.14, 1.65], [.17, 1.62], [.50, 1.33]], .40 * z - .035, .40 * z + .055, .012)));
+        m.y('Randen', fb(z => lada(-1.50, .95, 1.52, 1.10, .50 * z - .03, .50 * z + .035, .03, .012))); text(m, 'POLIS', -.36, 1.135, .13, .535); m.f(S0, fb(z => sam(rakt([-.18, .78, .53 * z], [-.18, 1.29, .53 * z], .010), rakt([-.95, .95, .53 * z], [-.95, 1.27, .53 * z], .010), rakt([.55, .80, .53 * z], [.55, 1.29, .53 * z], .010))));
+        m.y('Lyktorna', fb(z => ell(1.50, 1.12, .33 * z, .10, .075, .12))); m.y('Baklyktorna', fb(z => ell(-1.53, 1.12, .33 * z, .06, .08, .12))); lampor(m, -.25, 1.82, .30, .56); hjul(m, -.95, .80, .235, .47, .20); hjul(m, .98, .80, .235, .47, .20); }},
+      {id: 'brandbil', namn: 'Brandbil', ror: 'kor', ljud: 'siren', gy: .60, bygg(m){
+        land(m, 1.02); m.b('Brandstationen', rekt(-1.75, .95, .15, 2.55)); m.b('Portarna', rekt(-1.6, .95, -.9, 2.0)); m.b('Portarna', rekt(-.7, .95, 0, 2.0)); m.b('Skylten', rekt(-1.2, 2.18, -.4, 2.42)); trad(m, 1.5, 1.0, 1.35); m.b('Molnen', moln(.95, 2.7, .75)); vag(m, .60, .12); [-1.5, -.5, .5, 1.5].forEach(x => m.bf(VIT, rekt(x - .2, .33, x + .2, .39)));
+        m.y('Underredet', lada(-1.62, .72, 1.62, .92, -.45, .45, .05)); m.y('Brandbilen', lada(-1.62, .88, .62, 1.72, -.52, .52, .07, .06)); m.y('Hytten', ext(mju([[.66, .84], [.66, 1.90], [.95, 1.96], [1.28, 1.92], [1.50, 1.40], [1.64, 1.25], [1.64, .86], [1.15, .80]], 4), -.50, .50, .10));
+        [-1.50, -.82, -.14].forEach(x => { m.y('Luckorna', fb(z => lada(x, 1.02, x + .60, 1.52, .50 * z - .03, .50 * z + .05, .04, .015))); m.f(S0, fb(z => sam([1.14, 1.26, 1.38].map(y => rakt([x + .06, y, .555 * z], [x + .54, y, .555 * z], .008))))); }); m.y('Randen', fb(z => lada(-1.60, 1.57, .60, 1.66, .50 * z - .03, .50 * z + .045, .02, .012)));
+        m.y('Rutorna', fb(z => ext([[.80, 1.36], [.80, 1.80], [1.20, 1.80], [1.37, 1.36]], .48 * z - .03, .48 * z + .05, .012))); m.f(S0, fb(z => rakt([.76, .95, .51 * z], [.76, 1.85, .51 * z], .009))); m.y('Lyktorna', fb(z => ell(1.61, 1.04, .32 * z, .07, .085, .10)));
+        m.g([-1.4, 1.84, 0], (t, a) => [0, 0, .42 * a * (.5 - .5 * cos(t * 1.1))]); m.y('Stegen', sam(fb(z => lada(-1.55, 1.80, .55, 1.90, .20 * z - .035, .20 * z + .035, .02, .015)), Array.from({length: 11}, (_, k) => rakt([-1.45 + k * .19, 1.85, -.2], [-1.45 + k * .19, 1.85, .2], .024)))); m.f(S0, sam(Array.from({length: 11}, (_, k) => ell(-1.45 + k * .19, 1.85, .238, .022, .022, .012, 0, 12)))); m.g();
+        lampor(m, 1.05, 2.02, .32, .44); hjul(m, -1.12, .78, .225, .45, .20); hjul(m, -.55, .78, .225, .45, .20); hjul(m, 1.08, .78, .225, .45, .20); }},
+      {id: 'gravmaskin', namn: 'Grävmaskin', ror: 'grav', ljud: 'motor', gy: .58, bygg(m){
+        land(m, 1.0); m.b('Jordhögen', kulle([-2, .55], [-1.2, .55], [.55, .6], [1.1, 1.05], [1.55, 1.18], [2, 1.0])); trad(m, -1.62, 1.0, 1.3); m.b('Molnen', moln(-.55, 2.68, .9)); sol(m, 1.55, 2.5, .20); m.b('Gruset', rekt(-2, 0, 2, .58)); [[-1.7, .2], [-.8, .34], [.3, .18], [1.2, .36], [1.75, .15]].forEach(([x, y]) => m.b('Stenarna', circ(x, y, .09, .06, 20)));
+        m.y('Larvbanden', fb(z => ext(rr(-.45, .80, 1.70, .44, .22, 10), .42 * z - .17, .42 * z + .17, .04))); [-1.08, -.66, -.24, .18].forEach(x => { m.g([x, .80, 0], (t, a, d) => [0, 0, -d / .14]); m.y('Rullarna', fb(z => lat([[.135, 0], [.135, .03], [.06, .04], [.0001, .04]], {ax: 'z', p: [x, .80, .58 * z], s: [1, 1, z]}))); m.g(); }); m.y('Underredet', lada(-1.0, .92, .12, 1.10, -.30, .30, .05));
+        const hu = m.g([-.45, 0, 0], (t, a) => [0, .5 * a * sin(t * .9), 0]); m.y('Grävmaskinen', ext(mju([[-1.32, 1.10], [-1.36, 1.50], [-1.15, 1.66], [-.5, 1.62], [.18, 1.42], [.20, 1.10], [-.5, 1.07]], 4), -.46, .46, .09)); m.y('Hytten', ext(mju([[-.62, 1.40], [-.62, 2.12], [-.50, 2.22], [0, 2.20], [.12, 2.05], [.16, 1.40]], 3), -.10, .44, .06)); m.y('Rutorna', lada(-.52, 1.56, .04, 2.08, .42, .475, .05, .012)); m.f(S0, sam([-1.18, -1.06, -.94].map(x => rakt([x, 1.30, .455], [x, 1.50, .455], .012)))); m.y('Avgasröret', rakt([-1.1, 1.62, -.2], [-1.1, 1.92, -.2], .045));
+        const bo = m.g([.10, 1.32, -.22], (t, a) => [0, 0, a * .22 * sin(t * 1.3)], hu); m.y('Armen', ext(mju([[.02, 1.22], [.02, 1.40], [.55, 2.12], [.86, 2.26], [1.0, 2.16], [.78, 1.96], [.22, 1.24]], 5), -.34, -.10, .04)); const st = m.g([.90, 2.18, -.22], (t, a) => [0, 0, a * .38 * sin(t * 1.3 + 1)], bo); m.y('Skaftet', ext([[.84, 2.27], [1.0, 2.24], [1.42, 1.38], [1.30, 1.32]], -.32, -.12, .03));
+        m.g([1.36, 1.38, -.22], (t, a) => [0, 0, a * .7 * sin(t * 1.3 + 2)], st); m.y('Skopan', ext(mju([[1.24, 1.44], [1.48, 1.40], [1.56, 1.18], [1.42, .98], [1.20, .92], [1.02, 1.04], [1.12, 1.12]], 4), -.46, .02, .05)); m.y('Skoptänderna', sam([-.38, -.22, -.06].map(z => ext([[1.10, 1.10], [1.02, .98], [.90, 1.08]], z - .04, z + .04, .01)))); m.f(S0, sam(ell(.90, 2.18, -.09, .035, .035, .02), ell(1.36, 1.36, -.09, .032, .032, .02))); m.g(); }},
+      {id: 'hjullastare', namn: 'Hjullastare', ror: 'kor', ljud: 'motor', gy: .56, bygg(m){
+        land(m, 1.0); m.b('Sandhögen', kulle([-2, 1.2], [-1.5, 1.55], [-1.0, 1.15], [-.6, .7], [0, .56], [2, .56])); gran(m, .55, .98, 1.1); gran(m, 1.65, .98, 1.4); m.b('Molnen', moln(.9, 2.68, .9)); sol(m, -1.5, 2.52, .19); m.b('Gruset', rekt(-2, 0, 2, .56)); [[-1.5, .22], [-.4, .34], [.7, .17], [1.6, .33]].forEach(([x, y]) => m.b('Stenarna', circ(x, y, .09, .06, 20)));
+        m.y('Motorhuven', ext(mju([[-1.52, 1.02], [-1.55, 1.48], [-1.40, 1.60], [-.70, 1.62], [-.62, 1.02]], 3), -.38, .38, .08)); m.y('Lastaren', ext(mju([[-.80, .90], [-.80, 1.40], [.10, 1.36], [.62, 1.20], [.70, .92], [0, .84]], 3), -.36, .36, .06)); m.y('Hytten', ext([[-.72, 1.34], [-.66, 2.16], [.0, 2.16], [.14, 1.34]], -.34, .34, .06)); m.y('Hyttaket', lada(-.80, 2.12, .10, 2.24, -.42, .42, .05)); m.y('Rutorna', fb(z => ext([[-.60, 1.46], [-.56, 2.05], [-.08, 2.05], [.02, 1.46]], .33 * z - .03, .33 * z + .05, .012)));
+        m.y('Avgasröret', rakt([-1.12, 1.6, 0], [-1.12, 1.98, 0], .05)); m.f(S0, fb(z => sam([1.22, 1.32, 1.42].map(y => rakt([-1.42, y, .39 * z], [-1.05, y, .39 * z], .012))))); m.y('Lyktorna', fb(z => ell(.62, 1.24, .26 * z, .06, .06, .06)));
+        const ar = m.g([.25, 1.22, 0], (t, a) => [0, 0, a * .55 * (.5 - .5 * cos(t * 1.2))]); m.y('Armen', fb(z => ext(mju([[.18, 1.16], [.20, 1.32], [.70, 1.24], [1.18, 1.0], [1.14, .86], [.70, 1.04]], 4), .24 * z - .05, .24 * z + .05, .02))); m.g([1.16, .93, 0], (t, a) => [0, 0, a * .35 * sin(t * 1.2)], ar); m.y('Skopan', ext(mju([[1.10, 1.32], [1.02, .95], [1.14, .68], [1.72, .62], [1.76, .70], [1.38, .86], [1.24, 1.30]], 4), -.58, .58, .03)); m.f(S0, sam([-.45, -.15, .15, .45].map(z => ext([[1.66, .62], [1.86, .64], [1.70, .70]], z - .05, z + .05, .01)))); m.g();
+        hjul(m, -.98, .92, .36, .42, .26); hjul(m, .46, .92, .36, .42, .26); }},
+      {id: 'mobilkran', namn: 'Mobilkran', ror: 'kran', ljud: 'motor', gy: .58, bygg(m){
+        land(m, .98); m.b('Husen', rekt(.55, .95, 1.75, 2.0)); [[.7, 1.6], [1.1, 1.6], [1.5, 1.6], [.7, 1.2], [1.1, 1.2], [1.5, 1.2]].forEach(([x, y]) => m.b('Fönstren', rekt(x - .08, y, x + .14, y + .24))); trad(m, -1.7, .96, 1.2); m.b('Molnen', moln(-1.0, 2.66, .85)); vag(m, .58, .10); [-1.5, -.5, .5, 1.5].forEach(x => m.bf(VIT, rekt(x - .2, .31, x + .2, .37)));
+        m.y('Underredet', lada(-1.62, .82, 1.02, 1.06, -.44, .44, .05)); m.y('Hytten', ext(mju([[.92, .80], [.92, 1.56], [1.34, 1.58], [1.58, 1.22], [1.62, .82], [1.25, .76]], 3), -.44, .44, .08)); m.y('Rutorna', fb(z => ext([[1.0, 1.18], [1.0, 1.46], [1.30, 1.46], [1.46, 1.18]], .42 * z - .03, .42 * z + .05, .012))); m.y('Lyktorna', fb(z => ell(1.59, .98, .28 * z, .06, .07, .09))); m.y('Stödbenen', fb(z => sam(lada(-1.58, .66, -1.44, .92, .44 * z - .07, .44 * z + .07, .02), lada(.62, .66, .76, .92, .44 * z - .07, .44 * z + .07, .02))));
+        const kr = m.g([-.55, 0, 0], (t, a) => [0, .75 * a * sin(t * .8), 0]); m.y('Kranhuset', ext(mju([[-1.10, 1.08], [-1.10, 1.42], [-.40, 1.46], [.02, 1.36], [.06, 1.08]], 3), -.36, .36, .06)); m.y('Motvikten', lada(-1.50, 1.10, -1.12, 1.44, -.34, .34, .05)); m.y('Kranhytten', lada(.10, 1.10, .52, 1.62, .04, .38, .07)); m.y('Rutorna', lada(.18, 1.26, .45, 1.52, .37, .415, .04, .01));
+        const bo = m.g([-.85, 1.44, 0], (t, a) => [0, 0, a * .14 * sin(t * 1.1)], kr); m.y('Bommen', ext([[-.95, 1.36], [-1.02, 1.54], [.30, 2.22], [.38, 2.06]], -.15, .15, .03)); m.y('Bomspetsen', ext([[.28, 2.03], [.21, 2.17], [1.20, 2.66], [1.27, 2.53]], -.10, .10, .02)); m.f(S0, ell(1.22, 2.58, .10, .05, .05, .03)); m.g([1.24, 2.56, 0], (t, a) => [0, 0, a * .28 * sin(t * 2.1)], bo); m.f(S0, rakt([1.24, 2.56, 0], [1.24, 1.98, 0], .012)); m.y('Kroken', sam(lada(1.17, 1.90, 1.31, 2.02, -.06, .06, .03), tub([[1.24, 1.90, 0, .028], [1.33, 1.80, 0, .028], [1.24, 1.70, 0, .028], [1.15, 1.77, 0, .022]], {seg: 12}))); m.g();
+        [-1.22, -.80, .20, 1.18].forEach(x => hjul(m, x, .77, .20, .42, .18)); }},
+      {id: 'traktor', namn: 'Traktor', ror: 'kor', ljud: 'motor', gy: .56, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Kullarna', kulle([-2, 1.25], [-1.1, 1.5], [0, 1.2], [1.0, 1.45], [2, 1.2])); m.b('Ladan', rekt(.85, 1.2, 1.75, 1.95)); m.b('Ladans tak', [[.75, 1.92], [1.0, 2.22], [1.3, 2.38], [1.6, 2.22], [1.85, 1.92]]); m.b('Portarna', rekt(1.12, 1.2, 1.48, 1.72)); m.b('Marken', kulle([-2, 1.0], [0, .96], [2, 1.0])); [-3.0, -2.2, -1.4, -.6, .2, 1.0, 1.8, 2.6].forEach(q => m.b('Åkern', [[q * .62, .56], [q * .62 + .25, .56], [q + .42, 0], [q, 0]])); sol(m, -1.45, 2.5, .21); m.b('Molnen', moln(.1, 2.66, .9));
+        m.y('Traktorn', ext(mju([[-.35, .98], [-.35, 1.50], [.55, 1.52], [1.12, 1.42], [1.22, 1.20], [1.18, .98], [.5, .92]], 4), -.27, .27, .08)); m.y('Grillen', lada(1.14, 1.02, 1.26, 1.34, -.20, .20, .03)); m.f(S0, sam([1.10, 1.18, 1.26].map(y => rakt([1.265, y, -.15], [1.265, y, .15], .010)))); m.y('Hytten', ext([[-1.05, 1.36], [-1.0, 2.14], [-.36, 2.14], [-.20, 1.36]], -.32, .32, .05)); m.y('Hyttaket', lada(-1.16, 2.10, -.24, 2.24, -.40, .40, .06)); m.y('Rutorna', fb(z => ext([[-.93, 1.52], [-.90, 2.03], [-.44, 2.03], [-.34, 1.52]], .31 * z - .03, .31 * z + .05, .012)));
+        m.y('Avgasröret', lat([[.05, 1.45], [.05, 1.62], [.085, 1.65], [.085, 1.82], [.045, 1.86], [.045, 2.04], [.0001, 2.04]], {p: [.52, 0, 0]})); m.y('Lyktorna', fb(z => ell(1.20, 1.38, .17 * z, .065, .065, .06))); m.y('Stänkskärmarna', fb(z => { const P = []; for(let k = 0; k <= 16; k++){ const a = .25 + 2.5 * k / 16; P.push([-.80 + .60 * cos(a), 1.06 + .60 * sin(a)]); } for(let k = 16; k >= 0; k--){ const a = .25 + 2.5 * k / 16; P.push([-.80 + .52 * cos(a), 1.06 + .52 * sin(a)]); } return ext(P, .46 * z - .16, .46 * z + .16, .02); })); hjul(m, -.80, 1.06, .49, .47, .24); hjul(m, .85, .83, .27, .38, .17); }},
+      {id: 'segelbat', namn: 'Segelbåt', ror: 'segla', ljud: 'hav', gy: .78, sk: 0, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Öarna', kulle([-2, 1.35], [-1.55, 1.42], [-1.05, 1.0], [-.6, .9], [.9, .9], [1.35, 1.2], [1.75, 1.25], [2, 1.1])); m.b('Fyren', [[-1.72, 1.35], [-1.48, 1.35], [-1.53, 2.0], [-1.67, 2.0]]); m.b('Hustaken', [[-1.72, 2.0], [-1.48, 2.0], [-1.6, 2.2]]); gran(m, 1.62, 1.2, .55); m.b('Havet', kulle([-2, .98], [-1.6, 1.04], [-1.2, .98], [-.8, 1.04], [-.4, .98], [0, 1.04], [.4, .98], [.8, 1.04], [1.2, .98], [1.6, 1.04], [2, .98])); m.b('Vågorna', kulle([-2, .50], [-1.5, .58], [-1, .50], [-.5, .58], [0, .50], [.5, .58], [1, .50], [1.5, .58], [2, .50])); sol(m, 1.5, 2.45, .22); m.b('Molnen', moln(-.95, 2.65, .85));
+        const smal = g => { for(let k = 0; k < g.v.length; k += 3){ const x = g.v[k]; g.v[k + 2] *= x > .1 ? 1 - .88 * Math.pow((x - .1) / 1.2, 2) : 1 - .22 * Math.pow((.1 - x) / 1.2, 2); } return g; }; m.y('Skrovet', smal(ext(mju([[-1.05, 1.18], [-.98, .92], [-.72, .74], [.55, .74], [.98, .95], [1.28, 1.24], [.4, 1.20], [-.5, 1.17]], 6), -.38, .38, .09))); m.y('Randen', fb(z => tub([-1.0, -.6, -.2, .2, .55, .85, 1.10].map(x => [x, 1.05 + .03 * Math.max(0, x), z * (x > .1 ? .385 - .34 * Math.pow((x - .1) / 1.2, 2) : .385 - .08 * Math.pow((.1 - x) / 1.2, 2)), .042]), {seg: 16}))); m.y('Rufen', ext(mju([[-.62, 1.16], [-.58, 1.36], [-.42, 1.40], [.18, 1.38], [.36, 1.18]], 4), -.20, .20, .06)); m.y('Fönstren', fb(z => sam([-.42, -.12].map(x => lat([[.065, 0], [.065, .02], [.0001, .025]], {ax: 'z', p: [x, 1.28, .195 * z], s: [1, 1, z], seg: 28}))))); m.y('Masten', rakt([.02, 1.2, 0], [.02, 2.78, 0], .030)); m.y('Bommen', rakt([.02, 1.50, 0], [-1.0, 1.46, 0], .026));
+        const sg = P => ext(P, -.012, .012, .008), buk = (g, x0, x1) => { for(let k = 0; k < g.v.length; k += 3){ g.v[k + 2] += .22 * sin(PI * Math.max(0, Math.min(1, (g.v[k] - x0) / (x1 - x0)))); } return g; }; m.g([.02, 0, 0], (t, a) => [0, .28 * sin(t * .9) * (.4 + a * .6), 0]); m.y('Storseglet', buk(sg([...kurva([[-.05, 2.70], [-.42, 2.15], [-.98, 1.54]], 12), [-.5, 1.53], [-.05, 1.56]]), -1, 0)); m.y('Seglets märke', buk(ext(stj(-.36, 1.86, .15), .02, .035, .004), -1, 0)); m.g(); m.y('Focken', buk(sg([[.10, 2.56], [.10, 1.42], ...kurva([[1.12, 1.30], [.62, 1.78], [.10, 2.56]], 12)]), 0, 1.1)); m.g([.02, 2.72, 0], (t, a) => [0, .5 * sin(t * 5), 0]); m.y('Flaggan', ext([[.03, 2.90], [.03, 2.70], [.38, 2.80]], -.01, .01, .004)); m.f(S0, rakt([.02, 2.7, 0], [.02, 2.92, 0], .014)); m.g(); }},
+      {id: 'helikopter', namn: 'Helikopter', ror: 'flyg', ljud: 'rotor', gy: .55, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Bergen', kulle([-2, 1.1], [-1.4, 1.9], [-.9, 1.2], [-.3, 1.65], [.4, 1.05], [1.2, 1.8], [2, 1.0])); m.b('Snön', [[-1.62, 1.68], [-1.4, 1.92], [-1.2, 1.66], [-1.32, 1.72], [-1.42, 1.62], [-1.52, 1.72]]); gran(m, -1.7, .85, .9); gran(m, 1.7, .85, 1.0); m.b('Marken', kulle([-2, .92], [0, .85], [2, .92])); m.b('Plattan', circ(0, .30, 1.45, .24)); m.b('Molnen', moln(-1.35, 2.62, .8)); m.b('Molnen', moln(1.45, 2.6, .7));
+        m.y('Helikoptern', ell(.32, 1.45, 0, .88, .56, .50)); m.y('Rutan', T(ell(.62, 1.52, 0, .60, .43, .455), {})); m.y('Stjärten', tub([[-.35, 1.56, 0, .22], [-.95, 1.64, 0, .12], [-1.55, 1.74, 0, .07]])); m.y('Fenan', ext(mju([[-1.42, 1.72], [-1.66, 1.70], [-1.80, 2.12], [-1.64, 2.12]], 4), -.03, .03, .015)); m.y('Dörren', fb(z => ext(rr(-.02, 1.38, .46, .62, .09), .45 * z - .05, .45 * z + .055, .015))); m.y('Rutan', fb(z => lada(-.18, 1.42, .14, 1.62, .50 * z - .02, .50 * z + .025, .05, .008)));
+        m.y('Medarna', fb(z => tub([[-.55, .62, .38 * z, .04], [.6, .60, .38 * z, .04], [1.0, .62, .38 * z, .04], [1.14, .74, .38 * z, .035]]))); m.f(S0, fb(z => sam(rakt([-.10, .98, .26 * z], [-.18, .64, .38 * z], .025), rakt([.60, .95, .26 * z], [.68, .63, .38 * z], .025)))); m.y('Lampan', ell(1.08, 1.12, 0, .09, .08, .10)); m.f(S0, rakt([.12, 1.95, 0], [.12, 2.22, 0], .045));
+        m.g([.12, 2.24, 0], (t, a) => [0, t * (3 + 22 * a), 0]); m.y('Rotorbladen', sam([0, 1].map(k => T(ext(rr(0, 0, 3.0, .10, .05), -.055, .055, .02), {ry: k * PI / 2, p: [.12, 2.24, 0]})))); m.y('Rotorns topp', ell(.12, 2.27, 0, .11, .09, .11)); m.g(); m.g([-1.62, 1.86, .08], (t, a) => [0, 0, t * (4 + 26 * a)]); m.y('Stjärtrotorn', sam([0, 1, 2].map(k => T(ext(rr(0, .15, .07, .28, .03), .06, .085, .008), {rz: k * 2.094, p: [-1.62, 1.86, 0]})), ell(-1.62, 1.86, .08, .05, .05, .04))); m.g(); }}
+    ]},
+    {id: 'djur', namn: 'Djur', ikon: '🐘', bilder: [
+      {id: 'fagel', namn: 'Fågel', ror: 'fagel', ljud: 'pip', gy: .82, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Kullarna', kulle([-2, .75], [-.8, 1.05], [.4, .75], [1.4, 1.0], [2, .8])); m.b('Trädkronorna', mju([[-2, 2.2], [-1.5, 2.1], [-1.2, 2.45], [-1.35, 3.0], [-2, 3.0]])); m.b('Trädkronorna', mju([[2, 2.45], [1.55, 2.35], [1.35, 2.65], [1.5, 3.0], [2, 3.0]])); sol(m, -.62, 2.62, .18); m.b('Molnen', moln(1.02, 2.72, .55)); m.b('Grenen', [...kurva([[-2, .62], [-1, .78], [0, .82], [1.2, .80], [2, .92]], 8), ...kurva([[2, .72], [1.2, .60], [0, .62], [-1, .56], [-2, .38]], 8)]); [[-1.45, .85, .4], [1.5, .98, -.3], [-1.2, .40, 2.6]].forEach(([x, y, v]) => m.b('Löven', circ(0, 0, .20, .09, 28).map(([a, c]) => [x + a * cos(v) - c * sin(v), y + a * sin(v) + c * cos(v)])));
+        m.y('Fågeln', ell(-.08, 1.48, 0, .74, .56, .48, .25)); m.y('Magen', ell(.12, 1.34, .10, .54, .43, .42, .25)); m.y('Benen', fb(z => sam(rakt([-.05, .98, .15 * z], [-.05, .80, .17 * z], .035), [-.10, 0, .10].map(q => rakt([-.05, .80, .17 * z], [.09, .79, .17 * z + q], .028))))); m.y('Stjärten', ext(mju([[-.62, 1.42], [-1.36, 1.72], [-1.50, 1.50], [-1.42, 1.28], [-.60, 1.22]], 4), -.09, .09, .04));
+        const hu = m.g([.42, 1.80, 0], (t, a) => [0, .35 * a * sin(t * 2.3), .16 * a * sin(t * 3.7)]); m.y('Huvudet', ell(.52, 2.02, 0, .42, .40, .38)); m.y('Tofsen', sam(tub([[.42, 2.34, 0, .06], [.30, 2.54, 0, .03]]), tub([[.50, 2.36, 0, .06], [.46, 2.62, 0, .03]]), tub([[.58, 2.36, 0, .06], [.62, 2.58, 0, .03]]))); m.y('Näbben', T(lat([[.15, 0], [.12, .10], [.05, .24], [.0001, .30]], {ax: 'x'}), {p: [.87, 1.98, 0]})); [1, -1].forEach(z => oga(m, .68, 2.12, .31 * z, .095, z)); m.y('Kinderna', fb(z => ell(.62, 1.90, .32 * z, .08, .055, .05))); m.g();
+        [1, -1].forEach(z => { m.g([.05, 1.72, .40 * z], (t, a) => [-z * a * (.9 + .8 * sin(t * 13)), 0, 0]); m.y('Vingen', T(ext(mju([[.18, 1.74], [-.25, 1.78], [-.75, 1.48], [-.92, 1.18], [-.45, 1.20], [.0, 1.32], [.20, 1.52]], 6), .42, .52, .04), {s: [1, 1, z]})); m.f(S0, T(sam(tub([[-.62, 1.28, .525, .010], [-.40, 1.38, .525, .010], [-.28, 1.52, .525, .010]], {seg: 8}), tub([[-.34, 1.27, .525, .010], [-.16, 1.38, .525, .010], [-.06, 1.52, .525, .010]], {seg: 8})), {s: [1, 1, z]})); m.g(); }); }},
+      {id: 'katt', namn: 'Katt', ror: 'hopp', ljud: 'jama', gy: .45, bygg(m){
+        m.b('Väggen', rekt(-2, 0, 2, 3)); m.b('Fönsterkarmen', rekt(.45, 1.3, 1.85, 2.8)); m.b('Himlen', rekt(.57, 1.42, 1.09, 2.68)); m.b('Himlen', rekt(1.21, 1.42, 1.73, 2.68)); m.b('Gardinerna', mju([[.35, 2.9], [.80, 2.9], [.72, 2.2], [.42, 1.5], [.28, 1.6]])); m.b('Gardinerna', mju([[1.95, 2.9], [1.5, 2.9], [1.58, 2.2], [1.88, 1.5], [2.0, 1.6]])); m.b('Tavlan', rekt(-1.75, 1.95, -.95, 2.65)); m.b('Tavlans hjärta', mju([[-1.35, 2.10], [-1.58, 2.36], [-1.48, 2.50], [-1.35, 2.42], [-1.22, 2.50], [-1.12, 2.36]])); m.b('Golvet', rekt(-2, 0, 2, .72)); m.b('Mattan', circ(0, .40, 1.6, .28)); m.b('Garnnystanet', circ(1.55, .74, .22));
+        m.g([.35, .75, -.2], (t, a) => [0, .3 * sin(t * 2), .22 * sin(t * 2.2) * (.5 + a)]); m.y('Svansen', tub([[.35, .66, -.22, .11], [.85, .62, -.2, .11], [1.12, .95, -.15, .10], [.98, 1.38, -.12, .095], [1.12, 1.62, -.12, .08]])); m.g(); m.y('Katten', sitt(tub([[0, .74, 0, .50], [0, 1.05, 0, .46], [0, 1.40, 0, .34]], {zs: .85}), .46)); m.y('Magen', ell(0, .98, .20, .32, .44, .27)); m.y('Tassarna', sam([-1, 1].map(s => ell(s * .22, .52, .40, .17, .115, .22)))); m.y('Bakbenen', sam([-1, 1].map(s => ell(s * .44, .66, .12, .22, .24, .30)))); m.f(S0, sam([-1, 1].map(s => sam([-.05, .05].map(q => rakt([s * .22 + q, .50, .615], [s * .22 + q, .56, .60], .008))))));
+        const hu = m.g([0, 1.50, 0], (t, a) => [.10 * a * sin(t * 3), .25 * sin(t * .9) * (.3 + a), .14 * a * sin(t * 2.1)]); [-1, 1].forEach(s => { m.y('Öronen', T(lat([[.20, 0], [.17, .12], [.07, .34], [.0001, .40]], {}), {s: [1, 1, .55], rz: -s * .30, p: [s * .33, 2.06, 0]})); m.y('Öronens insida', T(lat([[.115, 0], [.09, .10], [.03, .22], [.0001, .26]], {}), {s: [1, 1, .5], rz: -s * .30, p: [s * .335, 2.09, .075]})); }); m.y('Huvudet', ell(0, 1.82, .02, .56, .47, .45)); m.y('Nosen', ell(0, 1.65, .34, .23, .155, .17)); m.y('Halsbandet', T(lat([[.30, -.05], [.35, -.03], [.35, .03], [.30, .05]], {}), {p: [0, 1.38, .03], s: [1, 1, .9]})); m.y('Bjällran', ell(0, 1.29, .36, .085, .085, .085)); m.f('#e8707c', ell(0, 1.735, .47, .055, .036, .04)); m.f(S0, sam(tub([[0, 1.70, .515, .010], [-.05, 1.625, .49, .010], [-.13, 1.64, .46, .010]], {seg: 8}), tub([[0, 1.70, .515, .010], [.05, 1.625, .49, .010], [.13, 1.64, .46, .010]], {seg: 8}), [-1, 1].map(s => sam([0, 1, 2].map(k => rakt([s * .20, 1.68 - k * .04, .42], [s * .62, 1.76 - k * .09, .30], .006)))))); [-1, 1].forEach(s => oga(m, s * .22, 1.90, .40, .105)); m.g(); }},
+      {id: 'elefant', namn: 'Elefant', ror: 'gang', ljud: 'trumpet', gy: .52, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Bergen', kulle([-2, 1.1], [-1.3, 1.5], [-.5, 1.1], [.5, 1.05], [1.4, 1.35], [2, 1.05])); m.b('Marken', kulle([-2, 1.02], [0, .96], [2, 1.02])); m.b('Stammarna', [[-1.72, .98], [-1.52, .98], [-1.58, 1.95], [-1.68, 1.95]]); m.b('Trädkronorna', mju([[-2.0, 1.9], [-1.95, 2.2], [-1.5, 2.36], [-1.05, 2.2], [-1.0, 1.92], [-1.5, 1.86]])); sol(m, 1.45, 2.52, .22); m.b('Molnen', moln(-.2, 2.7, .7)); m.b('Vattnet', circ(1.35, .28, .55, .14)); [[-1.72, .62], [-1.2, .55], [1.75, .72]].forEach(([x, y]) => m.b('Gräset', [[x - .12, y], [x - .08, y + .2], [x - .03, y + .05], [x, y + .27], [x + .04, y + .05], [x + .1, y + .2], [x + .12, y]]));
+        const be = (x, z, f) => { m.g([x, 1.15, z], (t, a, d) => [0, 0, .42 * a * sin(d * 5 + f)]); m.y('Elefanten', lat([[.0001, .52], [.175, .52], [.19, .56], [.165, .75], [.20, 1.25], [.17, 1.38], [.10, 1.46], [.0001, 1.48]], {p: [x, 0, z]}), z > 0 ? {hel: 1} : {}); m.y('Tånaglarna', sam([-.55, 0, .55].map(q => ell(x + .165 * cos(q), .565, z + .165 * sin(q), .042, .042, .045)))); m.g(); }; be(-.42, -.26, 0); be(.04, -.26, PI); be(-.72, .26, PI); be(.32, .26, 0);
+        m.y('Elefanten', tub([[-.85, 1.42, 0, .46], [-.25, 1.52, 0, .56], [.38, 1.50, 0, .46]], {zs: .92}), {hel: 1}); m.g([-1.25, 1.55, 0], (t, a) => [0, 0, .25 * sin(t * 3)]); m.y('Svansen', tub([[-1.24, 1.55, 0, .05], [-1.44, 1.35, 0, .035], [-1.45, 1.10, 0, .03]])); m.f(S0, ell(-1.45, 1.03, 0, .045, .08, .045)); m.g(); m.y('Täcket', lat([[.50, -.30], [.60, -.29], [.615, -.26], [.615, .26], [.60, .29], [.50, .30]], {ax: 'x', p: [-.27, 1.515, 0], s: [1, 1, .95]})); m.y('Täckets stjärna', fb(z => ext(stj(-.27, 1.56, .17), .57 * z - .03, .57 * z + .035, .006)));
+        const hu = m.g([.62, 1.65, 0], (t, a) => [0, 0, .14 * a * (.5 + .5 * sin(t * 1.7))]); m.y('Huvudet', ell(.82, 1.80, 0, .44, .46, .38)); m.g([1.15, 1.70, 0], (t, a) => [0, 0, 1.15 * a * Math.max(0, sin(t * 1.7))], hu); m.y('Snabeln', tub([[1.10, 1.74, 0, .19], [1.38, 1.42, 0, .145], [1.42, 1.02, 0, .11], [1.52, .84, 0, .095], [1.68, .86, 0, .085]])); m.g([.82, 1.8, 0], () => [0, 0, 0], hu); m.y('Betarna', fb(z => tub([[1.08, 1.50, .20 * z, .055], [1.28, 1.34, .24 * z, .04], [1.44, 1.38, .25 * z, .012]]))); [1, -1].forEach(z => oga(m, 1.02, 1.92, .315 * z, .065, z)); [1, -1].forEach(z => { m.g([.72, 1.95, .32 * z], (t, a) => [0, -z * (.25 + .45 * a * (.5 + .5 * sin(t * 4.5))), 0], hu); m.y('Öronen', T(ext(mju([[.78, 2.10], [.50, 2.24], [.18, 2.02], [.16, 1.62], [.42, 1.38], [.66, 1.48], [.80, 1.75]], 6), .38, .46, .035), {s: [1, 1, z]})); m.g(); }); }},
+      {id: 'fisk', namn: 'Fisk', ror: 'sim', ljud: 'hav', gy: .45, sk: 0, bygg(m){
+        m.b('Havet', rekt(-2, 0, 2, 3)); m.b('Klipporna', mju([[-2.1, 0], [-2.1, 1.3], [-1.7, 1.45], [-1.45, .95], [-1.2, .5], [-1.3, 0]])); m.b('Sanden', kulle([-2, .42], [-1, .52], [0, .40], [1, .50], [2, .40])); [[-1.05, .42, 1], [1.45, .42, 1.25], [1.72, .40, .9]].forEach(([x, y, s]) => m.b('Sjögräset', mju([[-.05, 0], [-.10, .3], [.02, .55], [-.08, .85], [.04, 1.15], [.12, .85], [.09, .55], [.10, .3], [.06, 0]].map(p => [x + p[0] * s, y + p[1] * s])))); m.b('Korallen', mju([[.55, .40], [.50, .75], [.36, .95], [.46, 1.0], [.60, .82], [.66, 1.05], [.76, 1.02], [.74, .78], [.92, .90], [.96, .80], [.76, .62], [.74, .40]], 4)); m.b('Sjöstjärnan', stj(-.35, .24, .19, .45)); [[1.35, 1.9, .10], [1.5, 2.2, .14], [1.35, 2.55, .10], [-1.6, 2.3, .12], [-1.45, 2.65, .08]].forEach(([x, y, r]) => m.b('Bubblorna', circ(x, y, r)));
+        const kr = [[.0001, -.98], [.16, -.93], [.36, -.70], [.50, -.40], [.565, 0], [.53, .30], [.42, .58], [.24, .80], [.10, .90], [.0001, .94]], del = (a, b) => { const Q = kurva(kr, 8), vid = h => { const k = Q.findIndex(p => p[1] >= h - 1e-6), u = Q[k], w = Q[Math.max(0, k - 1)], f = u[1] === w[1] ? 0 : (h - w[1]) / (u[1] - w[1]); return [w[0] + (u[0] - w[0]) * f, h]; }, P = [vid(a), ...Q.filter(p => p[1] > a + .012 && p[1] < b - .012), vid(b)]; return T(lat(P, {ax: 'x'}), {p: [.08, 1.62, 0], s: [1, 1, .62]}); }; m.g([-.7, 1.62, 0], (t, a) => [0, .55 * sin(t * (4 + 5 * a)), 0]); m.y('Stjärten', ext(mju([[-.72, 1.62], [-1.02, 1.80], [-1.36, 2.12], [-1.44, 1.86], [-1.24, 1.62], [-1.44, 1.38], [-1.36, 1.10], [-1.02, 1.42]], 5), -.05, .05, .03)); m.g(); m.y('Fisken', del(-.98, -.42)); m.y('Ränderna', del(-.42, -.18)); m.y('Fisken', del(-.18, .10)); m.y('Ränderna', del(.10, .34)); m.y('Ansiktet', del(.34, .94));
+        m.y('Ryggfenan', ext(mju([[-.45, 2.02], [-.42, 2.38], [-.05, 2.50], [.30, 2.36], [.34, 2.10], [0, 2.14]], 5), -.05, .05, .03)); m.y('Bukfenan', ext(mju([[-.28, 1.12], [-.36, .82], [-.12, .80], [.14, 1.08]], 5), -.05, .05, .03)); [1, -1].forEach(z => { m.g([.22, 1.52, .36 * z], (t, a) => [0, z * (.25 + .45 * a * (1 + sin(t * 5))), 0]); m.y('Sidfenan', T(ext(mju([[.24, 1.60], [-.02, 1.70], [-.24, 1.54], [-.10, 1.36], [.20, 1.44]], 5), .37, .42, .02), {s: [1, 1, z]})); m.g(); }); m.y('Munnen', sam(ell(1.0, 1.61, 0, .075, .05, .10), ell(.99, 1.52, 0, .065, .045, .09))); [1, -1].forEach(z => oga(m, .66, 1.78, .245 * z, .125, z)); }},
+      {id: 'groda', namn: 'Groda', ror: 'hopp', ljud: 'kvack', gy: .56, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Buskarna', mju([[-2.1, 1.3], [-1.9, 2.0], [-1.5, 1.85], [-1.15, 2.2], [-.7, 1.8], [-.3, 1.95], [.2, 1.65], [.7, 2.0], [1.1, 1.8], [1.6, 2.15], [2.1, 1.8], [2.1, 1.2], [0, 1.2]])); m.b('Dammen', rekt(-2, 0, 2, 1.32)); m.b('Näckrosbladet', circ(0, .42, 1.30, .30)); m.b('Näckrosbladet', circ(-1.5, .95, .36, .10)); m.b('Näckrosbladet', circ(1.45, 1.02, .34, .09)); [[-1.45, 1.05]].forEach(([x, y]) => { m.b('Näckrosen', stj(x, y + .08, .22, .55, 7)); m.b('Solen', circ(x, y + .08, .07)); }); [[1.62, 1.0, 1.3], [1.80, .9, 1.1]].forEach(([x, y, s]) => { m.b('Vassen', rekt(x - .02, y, x + .02, y + s)); m.b('Vassens toppar', rr(x, y + s, .12, .38, .06)); }); sol(m, -1.45, 2.62, .17); m.b('Molnen', moln(.35, 2.70, .75));
+        m.y('Bakbenen', sam([-1, 1].map(s => ell(s * .58, .80, -.05, .26, .32, .38, s * .35)))); m.y('Fötterna', sam([-1, 1].map(s => sam([-.5, 0, .5].map(q => tub([[s * .55, .58, .20, .055], [s * (.72 + .16 * cos(q + .3)), .575, .34 + .10 * q, .04], [s * (.86 + .10 * cos(q)), .575, .42 + .24 * q, .055]], {seg: 12})))))); m.y('Grodan', sitt(tub([[0, .84, 0, .46], [0, 1.15, .02, .42], [0, 1.35, .05, .32]], {zs: .85}), .56)); m.y('Magen', ell(0, .98, .20, .33, .37, .27)); m.y('Frambenen', sam([-1, 1].map(s => tub([[s * .34, 1.10, .22, .10], [s * .42, .82, .36, .075], [s * .32, .60, .44, .065]], {seg: 14})))); m.y('Fötterna', sam([-1, 1].map(s => sam([-.6, 0, .6].map(q => ell(s * .32 + q * .13, .585, .52 - Math.abs(q) * .06, .05, .04, .09))))));
+        m.g([0, 1.35, 0], (t, a) => [-.10 * a * sin(t * 3), .2 * a * sin(t * 1.7), 0]); m.y('Huvudet', ell(0, 1.62, .05, .62, .38, .44)); m.y('Hakan', ell(0, 1.50, .11, .52, .25, .39)); [-1, 1].forEach(s => { m.y('Ögonlocken', ell(s * .34, 1.94, .08, .19, .19, .18)); m.f(VIT, ell(s * .34, 1.95, .17, .145, .15, .12)); m.f(S0, ell(s * .33, 1.95, .255, .075, .088, .045)); m.f(VIT, ell(s * .33 - .03, 1.985, .295, .022, .022, .012)); }); m.f(S0, sam(tub([[-.44, 1.62, .39, .014], [-.22, 1.52, .505, .014], [0, 1.49, .535, .014], [.22, 1.52, .505, .014], [.44, 1.62, .39, .014]], {seg: 8}), [-1, 1].map(s => ell(s * .06, 1.72, .49, .016, .020, .01, 0, 12)))); m.y('Kinderna', sam([-1, 1].map(s => ell(s * .46, 1.68, .33, .085, .06, .06)))); m.g(); }},
+      {id: 'kanin', namn: 'Kanin', ror: 'hopp', ljud: 'pip', gy: .48, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Kullarna', kulle([-2, 1.35], [-1, 1.7], [.1, 1.25], [1.1, 1.65], [2, 1.35])); m.b('Marken', kulle([-2, 1.02], [0, 1.1], [2, 1.02])); [-1.85, -1.5, -1.15, 1.15, 1.5, 1.85].forEach(x => m.b('Staketet', [[x - .11, .72], [x + .11, .72], [x + .11, 1.4], [x, 1.55], [x - .11, 1.4]])); m.b('Staketet', rekt(-2, .92, -.9, 1.04)); m.b('Staketet', rekt(.9, .92, 2, 1.04)); m.b('Molnen', moln(-1.15, 2.62, .9)); sol(m, 1.45, 2.55, .20); [[-1.62, .50], [-1.02, .54], [1.08, .52], [1.62, .50]].forEach(([x, y]) => blom(m, x, y, 1.4));
+        m.y('Svansen', ell(-.40, .78, -.36, .17, .17, .17)); m.y('Kaninen', sitt(tub([[0, .78, 0, .46], [0, 1.08, 0, .41], [0, 1.34, 0, .30]], {zs: .85}), .49)); m.y('Magen', ell(0, .94, .20, .30, .38, .26)); m.y('Fötterna', sam([-1, 1].map(s => ell(s * .32, .575, .34, .17, .105, .30)))); m.f(S0, sam([-1, 1].map(s => sam([-.05, .05].map(q => rakt([s * .32 + q, .57, .635], [s * .32 + q, .63, .61], .008))))));
+        const hu = m.g([0, 1.42, 0], (t, a) => [.10 * a * sin(t * 3), .22 * sin(t * .8) * (.3 + a), 0]); [-1, 1].forEach(s => { m.g([s * .18, 2.0, 0], (t, a) => [0, 0, s * (-.05 - .28 * a * (.5 + .5 * sin(t * 4 + s)))], hu); m.y('Öronen', T(ell(0, .40, 0, .135, .48, .09), {rz: -s * .13, p: [s * .18, 1.98, -.02]})); m.y('Öronens insida', T(ell(0, .40, .055, .07, .36, .05), {rz: -s * .13, p: [s * .18, 1.98, -.02]})); }); m.g([0, 1.42, 0], () => [0, 0, 0], hu); m.y('Huvudet', ell(0, 1.74, .03, .47, .43, .41)); m.y('Nosen', ell(0, 1.59, .33, .20, .14, .14)); m.f('#e8707c', ell(0, 1.665, .455, .050, .036, .035)); m.f(VIT, ext(rr(0, 1.485, .10, .10, .02), .40, .445, .012)); m.f(S0, sam(rakt([0, 1.44, .45], [0, 1.53, .45], .006), tub([[0, 1.63, .475, .009], [-.05, 1.565, .465, .009], [-.12, 1.585, .43, .009]], {seg: 8}), tub([[0, 1.63, .475, .009], [.05, 1.565, .465, .009], [.12, 1.585, .43, .009]], {seg: 8}))); [-1, 1].forEach(s => oga(m, s * .20, 1.82, .355, .095)); m.y('Kinderna', sam([-1, 1].map(s => ell(s * .32, 1.66, .29, .07, .05, .05)))); m.g();
+        m.g([0, 1.05, .4], (t, a) => [0, 0, .12 * a * sin(t * 6)]); m.y('Blasten', sam([-.35, 0, .35].map(q => tub([[.22, 1.13, .52, .035], [.32 + q * .10, 1.30 - q * .06, .52, .045], [.40 + q * .22, 1.42 - q * .14, .52, .02]], {seg: 12})))); m.y('Moroten', tub([[.22, 1.14, .52, .105], [0, 1.0, .53, .085], [-.30, .84, .50, .025]])); m.y('Tassarna', sam([[-.16, .97], [.17, 1.03]].map(([x, y]) => ell(x, y, .56, .11, .10, .10)))); m.g(); }}
+    ]},
+    {id: 'dino', namn: 'Dinosaurier', ikon: '🦕', bilder: []},
+    {id: 'saga', namn: 'Saga och rymd', ikon: '🚀', bilder: [
+      {id: 'raket', namn: 'Raket', ror: 'raket', ljud: 'raket', gy: .48, bygg(m){
+        m.b('Rymden', rekt(-2, 0, 2, 3)); m.b('Planeten', circ(1.35, 2.35, .36)); m.b('Planetens ring', Array.from({length: 60}, (_, k) => { const i = k < 30 ? k : 59 - k, r = k < 30 ? 1 : .74, a = PI * 1.02 + i / 29 * PI * .96, x = .62 * r * cos(a), y = .17 * r * sin(a); return [1.35 + x * cos(.35) - y * sin(.35), 2.35 + x * sin(.35) + y * cos(.35)]; })); [[-1.6, 2.6, .13], [-1.05, 2.05, .09], [-1.7, 1.55, .10], [.75, 2.8, .08], [1.75, 1.65, .10], [.95, 1.6, .07], [-.75, 2.75, .08]].forEach(([x, y, r]) => m.b('Stjärnorna', stj(x, y, r))); m.b('Månen', kulle([-2, .72], [-1, .85], [0, .80], [1, .88], [2, .70])); [[-1.35, .42, .30], [1.4, .30, .34], [.55, .62, .14], [-.65, .20, .20]].forEach(([x, y, r]) => m.b('Kratrarna', circ(x, y, r, r * .34)));
+        const K = [[.0001, .86], [.26, .86], [.34, .98], [.42, 1.30], [.43, 1.62], [.38, 1.98], [.28, 2.28], [.14, 2.52], [.0001, 2.64]], C = kurva(K, 8), bit = (a, b) => lat(C.filter(p => p[1] >= a - .0001 && p[1] <= b + .03), {}); m.y('Motorn', lat([[.0001, .70], [.24, .70], [.18, .88], [.0001, .88]], {})); m.y('Randen', bit(.86, 1.10)); m.y('Raketen', bit(1.10, 2.06)); m.y('Nosen', bit(2.06, 2.64)); m.y('Ringen', T(lat([[.40, -.035], [.435, -.02], [.435, .02], [.40, .035]], {}), {p: [0, 2.02, 0]})); m.y('Fönstret', lat([[.20, 0], [.20, .05], [.16, .07], [.15, .04]], {ax: 'z', p: [0, 1.66, .39]})); m.y('Glaset', lat([[.155, 0], [.10, .035], [.0001, .05]], {ax: 'z', p: [0, 1.66, .41]})); m.f(S0, sam([1.26, 1.36].map(y => T(lat([[.425, -.008], [.432, 0], [.425, .008]], {}), {p: [0, y, 0]}))));
+        m.y('Fenorna', sam([0, 1, 2, 3].map(k => T(ext(mju([[.34, 1.34], [.62, 1.02], [.74, .58], [.62, .60], [.44, .84], [.28, .92]], 5), -.045, .045, .025), {ry: k * PI / 2 + (k % 2 ? .0 : 0)})))); m.g([0, .70, 0], (t, a) => [0, t * 3, 0, 0, (1 - a) * .32, 0, .25 + a * (1 + .25 * sin(t * 31))], null, 1); m.y('Elden', lat([[.0001, .16], [.06, .28], [.15, .48], [.185, .62], [.16, .70], [.0001, .71]], {}), {lj: 1}); m.g(); }},
+      {id: 'robot', namn: 'Robot', ror: 'dans', ljud: 'robot', gy: .46, bygg(m){
+        m.b('Väggen', rekt(-2, 0, 2, 3)); m.b('Fönstret', circ(-1.3, 2.15, .48)); m.b('Fönsterringen', [...circ(-1.3, 2.15, .60), [-.70, 2.15], [-.82, 2.15], ...circ(-1.3, 2.15, .48).reverse()]); m.b('Stjärnorna', stj(-1.42, 2.28, .11)); m.b('Stjärnorna', stj(-1.12, 2.02, .08)); m.b('Skärmen', rr(1.3, 2.1, 1.05, .80, .08)); m.b('Kurvan', [...kurva([[.9, 2.0], [1.1, 2.28], [1.3, 1.95], [1.5, 2.25], [1.7, 2.05]], 8), ...kurva([[1.7, 1.95], [1.5, 2.15], [1.3, 1.85], [1.1, 2.18], [.9, 1.90]], 8)]); m.b('Kugghjulen', stj(-1.55, .98, .26, .78, 10)); m.b('Kugghjulen', stj(1.55, 1.05, .22, .78, 9)); m.b('Golvet', rekt(-2, 0, 2, .70)); [-1.5, -.5, .5, 1.5].forEach(x => m.b('Golvplattorna', [[x - .42, .06], [x + .42, .06], [x + .36, .60], [x - .36, .60]]));
+        [-1, 1].forEach(s => { m.g([s * .24, .98, 0], (t, a) => [.35 * a * sin(t * 5 + (s > 0 ? PI : 0)), 0, 0]); m.y('Benen', rakt([s * .24, .95, 0], [s * .24, .60, 0], .085)); m.y('Fötterna', ext(mju([[s * .24 - .20, .47], [s * .24 - .18, .62], [s * .24, .68], [s * .24 + .18, .62], [s * .24 + .20, .47]], 4), -.18, .28, .05)); m.g(); }); const kr = m.g([0, .95, 0], (t, a) => [0, .30 * a * sin(t * 2.5), .07 * a * sin(t * 5)]); m.y('Kroppen', ext(rr(0, 1.32, .98, .82, .13), -.34, .34, .10)); m.y('Panelen', ext(rr(0, 1.36, .62, .44, .07), .33, .375, .015)); [['Knapp 1', -.18, 1.46], ['Knapp 2', 0, 1.46], ['Knapp 3', .18, 1.46]].forEach(([n, x, y]) => m.y(n, ell(x, y, .375, .062, .062, .045))); m.y('Mätaren', ext(rr(0, 1.25, .46, .11, .04), .37, .395, .01)); m.f(S0, rakt([-.05, 1.22, .40], [.03, 1.29, .40], .012));
+        [-1, 1].forEach(s => { m.g([s * .52, 1.58, 0], (t, a) => [-.9 * a * (.5 + .5 * sin(t * 5 + s)), 0, s * (.25 + 1.3 * a * (.5 + .5 * sin(t * 2.5 + s)))], kr); m.y('Axlarna', ell(s * .56, 1.58, 0, .13, .13, .13)); m.y('Armarna', tub([[s * .60, 1.52, 0, .065], [s * .82, 1.32, .02, .06], [s * .88, 1.08, .06, .06]], {seg: 16})); m.y('Händerna', sam(ell(s * .88, 1.02, .06, .10, .09, .10), tub([[s * .82, .98, .08, .035], [s * .78, .88, .08, .035], [s * .85, .80, .08, .03]], {seg: 12}), tub([[s * .94, .98, .08, .035], [s * 1.0, .88, .08, .035], [s * .93, .80, .08, .03]], {seg: 12}))); }); m.g([0, 1.78, 0], (t, a) => [0, .5 * a * sin(t * 3.3), .10 * a * sin(t * 5 + 1)], kr); m.y('Halsen', lat([[.13, 1.70], [.13, 1.86]], {})); m.y('Huvudet', ext(rr(0, 2.16, .84, .60, .15), -.30, .30, .10)); m.y('Ansiktet', ext(rr(0, 2.17, .66, .40, .11), .28, .325, .015)); [-1, 1].forEach(s => { m.y('Ögonen', lat([[.105, 0], [.105, .03], [.075, .05], [.0001, .055]], {ax: 'z', p: [s * .16, 2.23, .32], seg: 30}), {lj: .4}); m.f(S0, ell(s * .16, 2.23, .375, .035, .035, .015)); m.y('Öronen', T(lat([[.0001, 0], [.12, 0], [.12, .07], [.07, .10], [.0001, .10]], {ax: 'x'}), {s: [s, 1, 1], p: [s * .41, 2.16, 0]})); }); m.f(S0, tub([[-.15, 2.065, .335, .015], [0, 2.035, .335, .015], [.15, 2.065, .335, .015]], {seg: 8})); m.f(S0, rakt([0, 2.45, 0], [0, 2.66, 0], .022)); m.y('Antennen', ell(0, 2.72, 0, .085, .085, .085), {lj: .6}); m.g(); }},
+      {id: 'drake', namn: 'Drake', ror: 'flyg', ljud: 'vral', gy: .50, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); m.b('Kullarna', kulle([-2, 1.35], [-1.2, 1.55], [-.2, 1.1], [1, 1.2], [2, 1.05])); m.b('Slottet', rekt(-1.85, 1.35, -.75, 2.0)); [[-1.95, .34], [-1.0, .34]].forEach(([x, w]) => { m.b('Tornen', rekt(x, 1.35, x + w, 2.35)); m.b('Torntaken', [[x - .05, 2.35], [x + w + .05, 2.35], [x + w / 2, 2.80]]); m.b('Fönstren', rekt(x + .11, 1.95, x + .23, 2.17)); }); m.b('Porten', [...rekt(-1.48, 1.35, -1.12, 1.62).slice(0, 2), ...kurva([[-1.12, 1.62], [-1.16, 1.76], [-1.30, 1.82], [-1.44, 1.76], [-1.48, 1.62]], 5)]); m.b('Marken', kulle([-2, .98], [0, 1.0], [2, .95])); m.b('Molnen', moln(1.35, 2.66, .85)); [[1.05, .54], [1.5, .60], [1.82, .52]].forEach(([x, y]) => blom(m, x, y, 1.3));
+        [1, -1].forEach(z => { m.g([-.15, 1.62, .22 * z], (t, a) => [-z * (.15 + a * (.35 + .75 * sin(t * 7))), z * .30, 0]); m.y('Vingarna', T(ext([...kurva([[.10, 1.55], [-.10, 2.25], [-.62, 2.80]], 8), ...kurva([[-.62, 2.80], [-.80, 2.45], [-1.12, 2.30]], 6), ...kurva([[-1.12, 2.30], [-.98, 2.02], [-1.10, 1.78]], 6), ...kurva([[-1.10, 1.78], [-.70, 1.70], [-.40, 1.45]], 6)], .24, .30, .02), {s: [1, 1, z]})); m.f(S0, T(sam(tub([[.02, 1.62, .305, .012], [-.35, 1.98, .305, .012], [-1.10, 2.28, .305, .008]], {seg: 8}), tub([[0, 1.58, .305, .012], [-.5, 1.68, .305, .012], [-1.08, 1.78, .305, .008]], {seg: 8})), {s: [1, 1, z]})); m.g(); });
+        m.g([-.5, 1.0, 0], (t, a) => [0, .25 * sin(t * 2.2), .06 * sin(t * 2)]); m.y('Draken', tub([[-.40, .98, 0, .32], [-.85, .74, 0, .20], [-1.30, .66, 0, .12], [-1.62, .82, 0, .06]]), {hel: 1}); m.y('Svansspetsen', ext(mju([[-1.58, .74], [-1.92, .86], [-1.72, 1.12], [-1.52, .98]], 3), -.05, .05, .025)); m.g(); m.y('Draken', tub([[-.35, .98, 0, .40], [.02, 1.20, 0, .46], [.24, 1.55, 0, .33], [.40, 1.85, 0, .22]], {zs: .9}), {hel: 1}); m.y('Magen', T(tub([[.10, .92, 0, .36], [.24, 1.20, 0, .36], [.37, 1.50, 0, .26], [.49, 1.78, 0, .16]], {zs: .80}), {})); m.f(S0, sam([[.30, .92, .20], [.38, 1.12, .20], [.43, 1.34, .17], [.48, 1.55, .13]].map(([x, y, w]) => tub([[x - .20, y - .05, .28, .009], [x + .04, y - .01, .26, .009], [x + .18, y + .03, .14, .009]], {seg: 8}))));
+        [1, -1].forEach(z => { m.g([-.20, .95, .30 * z], (t, a) => [0, 0, .5 * a * sin(t * 4)]); m.y('Benen', sam(ell(-.20, .86, .30 * z, .28, .30, .17, -.2), ell(-.06, .56, .33 * z, .24, .09, .14))); m.y('Klorna', sam([-1, 0, 1].map(q => T(lat([[.035, 0], [.0001, .09]], {ax: 'x', seg: 14}), {p: [.15, .54, .33 * z + q * .075]})))); m.g(); m.y('Armarna', tub([[.32, 1.42, .24 * z, .085], [.55, 1.26, .34 * z, .07], [.74, 1.36, .30 * z, .075]], {seg: 16})); }); m.y('Taggarna', sam([[-1.12, .82, .7], [-.80, 1.02, .8], [-.50, 1.28, 1], [-.30, 1.55, 1], [-.02, 1.82, .9], [.12, 2.05, .8]].map(([x, y, s], k) => T(ext(mju([[-.10, -.06], [-.06, .17], [.11, -.02]].map(p => [p[0] * s, p[1] * s]), 4), -.035, .035, .015), {p: [x, y, 0], rz: .5 + k * .08}))));
+        const hu = m.g([.42, 1.92, 0], (t, a) => [0, .2 * sin(t), .22 * a * sin(t * 2.4)]); m.y('Huvudet', sam(ell(.55, 2.18, 0, .36, .32, .30), ell(.92, 2.10, 0, .30, .19, .22, -.06))); m.y('Hornen', fb(z => tub([[.36, 2.42, .14 * z, .06], [.22, 2.62, .18 * z, .04], [.20, 2.80, .19 * z, .012]]))); m.y('Öronen', fb(z => T(ext(mju([[.26, 2.28], [-.06, 2.40], [.02, 2.18], [.22, 2.12]], 4), .24, .29, .02), {s: [1, 1, z]}))); [1, -1].forEach(z => oga(m, .66, 2.32, .235 * z, .095, z)); m.f(S0, fb(z => sam(ell(1.13, 2.19, .10 * z, .022, .028, .02, 0, 12), tub([[1.16, 2.02, .10 * z, .010], [.95, 1.97, .20 * z, .010], [.72, 2.02, .27 * z, .010]], {seg: 8})))); m.g([1.2, 2.06, 0], (t, a) => [0, 0, .05 * sin(t * 23), 0, 0, 0, .55 + a * .6 + .08 * sin(t * 29)], hu, 1); m.y('Elden', tub([[1.24, 2.06, 0, .05], [1.46, 2.08, 0, .13], [1.66, 2.12, 0, .11], [1.88, 2.20, 0, .02]]), {lj: 1}); m.g(); }},
+      {id: 'ufo', namn: 'Ufo', ror: 'flyg', ljud: 'ufo', gy: .42, bygg(m){
+        m.b('Natthimlen', rekt(-2, 0, 2, 3)); m.b('Månen', circ(-1.4, 2.42, .34)); [[-.6, 2.75, .09], [.3, 2.85, .07], [1.0, 2.7, .10], [1.7, 2.3, .09], [-1.75, 1.65, .08], [1.8, 1.45, .07]].forEach(([x, y, r]) => m.b('Stjärnorna', stj(x, y, r))); m.b('Kullarna', kulle([-2, .95], [-1.2, 1.15], [-.2, .85], [.9, 1.1], [2, .85])); m.b('Strålen', [[-.42, 1.45], [.42, 1.45], [.95, .32], [-.95, .32]]); hus(m, -1.8, .75, .55, .50); gran(m, 1.55, .78, .85); m.b('Marken', kulle([-2, .62], [-.95, .55], [0, .48], [.95, .55], [2, .62])); m.b('Kon', mju([[-.30, .52], [-.32, .74], [.22, .76], [.24, .52]], 4)); m.b('Kon', circ(.34, .74, .12)); m.b('Kon', rekt(-.26, .38, -.18, .56)); m.b('Kon', rekt(.12, .38, .20, .56)); m.b('Kofläckarna', circ(-.08, .66, .09, .07, 20)); m.bf(S0, circ(.36, .77, .018, 0, 12));
+        m.y('Ufots undersida', lat([[.0001, 1.38], [.36, 1.40], [.50, 1.50], [1.05, 1.68], [1.28, 1.78]], {})); m.y('Ufot', lat([[1.28, 1.78], [1.33, 1.82], [1.28, 1.88], [.95, 2.0], [.58, 2.10], [.56, 2.12]], {})); m.g([0, 0, 0], (t, a) => [0, t * (.5 + 2.5 * a), 0]); m.y('Lamporna', sam(Array.from({length: 10}, (_, k) => ell(1.14 * cos(k * PI / 5 + .3), 1.93, 1.14 * sin(k * PI / 5 + .3), .085, .06, .085))), {lj: .7}); m.g(); m.y('Ringen', lat([[.55, 2.08], [.62, 2.10], [.62, 2.15], [.55, 2.18]], {})); m.y('Kupolen', T(ell(0, 0, 0, .56, .62, .40), {p: [0, 2.14, -.12]}));
+        m.g([0, 2.15, .3], (t, a) => [0, .3 * sin(t * 1.4), .16 * sin(t * 3) * (.3 + a)]); m.y('Rymdvarelsen', sam(ell(0, 2.40, .30, .26, .23, .17), tub([[0, 2.10, .24, .13], [0, 2.22, .26, .09]], {seg: 16}))); m.y('Rymdvarelsen', sam([-1, 1].map(s => sam(tub([[s * .10, 2.58, .28, .022], [s * .16, 2.68, .28, .018], [s * .20, 2.74, .28, .018]], {seg: 10}), ell(s * .21, 2.77, .28, .05, .05, .05, 0, 20))))); [-1, 1].forEach(s => { m.f(S0, ell(s * .105, 2.42, .45, .070, .092, .03, -s * .35)); m.f(VIT, ell(s * .105 - .02, 2.46, .478, .020, .020, .010)); }); m.f(S0, tub([[-.06, 2.285, .465, .009], [0, 2.27, .47, .009], [.06, 2.285, .465, .009]], {seg: 8})); m.g(); }},
+      {id: 'enhorning', namn: 'Enhörning', ror: 'gang', ljud: 'glitter', gy: .50, bygg(m){
+        m.b('Himlen', rekt(-2, 0, 2, 3)); [1, 2, 3, 4].forEach(k => { const R = 2.05 - k * .20, r = R - .20, P = []; for(let i = 0; i <= 40; i++){ const a = PI * i / 40; P.push([R * cos(a), .95 + R * sin(a) * .98]); } for(let i = 40; i >= 0; i--){ const a = PI * i / 40; P.push([r * cos(a), .95 + r * sin(a) * .98]); } m.b('Regnbågen ' + k, P); }); m.b('Kullarna', kulle([-2, 1.05], [-1.2, 1.25], [0, .98], [1.2, 1.22], [2, 1.05])); m.b('Marken', kulle([-2, .90], [0, .95], [2, .88])); m.b('Molnen', moln(-1.55, 2.72, .75)); [[-1.8, .56], [-1.12, .53], [1.0, .53], [1.42, .58], [1.8, .52]].forEach(([x, y]) => blom(m, x, y, 1.3));
+        const be = (x, z, f) => { m.g([x, 1.12, z], (t, a, d) => [0, 0, .55 * a * sin(d * 5 + f)]); m.y('Enhörningen', tub([[x, 1.16, z, .15], [x + .02, .86, z, .085], [x, .66, z, .075]], {seg: 18}), z > 0 ? {hel: 1} : {}); m.y('Hovarna', lat([[.0001, .50], [.115, .50], [.085, .66], [.0001, .66]], {p: [x, 0, z], seg: 28})); m.g(); }; be(-.32, -.20, 0); be(.20, -.20, PI); be(-.56, .20, PI); be(.46, .20, 0);
+        m.g([-.85, 1.42, 0], (t, a) => [0, .2 * sin(t * 2), .15 * sin(t * 2.6)]); m.y('Svansen', sam([0, 1, 2].map(k => tub([[-.82, 1.46, (k - 1) * .05, .07], [-1.18, 1.50 - k * .05, (k - 1) * .10, .11], [-1.40 + k * .10, 1.10, (k - 1) * .12, .10], [-1.52 + k * .14, .72 + k * .06, (k - 1) * .08, .03]])))); m.g(); m.y('Enhörningen', tub([[-.62, 1.34, 0, .34], [-.10, 1.30, 0, .35], [.38, 1.38, 0, .33]], {zs: .85}), {hel: 1});
+        const hu = m.g([.50, 1.50, 0], (t, a) => [0, 0, .12 * a * sin(t * 2.6)]); m.y('Enhörningen', tub([[.40, 1.42, 0, .30], [.66, 1.78, 0, .205], [.80, 2.06, 0, .20]]), {hel: 1}); m.y('Enhörningen', sam(ell(.90, 2.16, 0, .29, .25, .22), tub([[.98, 2.12, 0, .20], [1.24, 1.98, 0, .145]])), {hel: 1}); m.y('Mulen', ell(1.30, 1.95, 0, .165, .135, .145, -.4)); m.y('Hornet', T(lat([[.075, 0], [.0001, .52]], {}), {p: [.98, 2.36, 0], rz: -.35})); m.f(S0, sam([.10, .20, .30].map(h => { const c = .075 * (1 - h / .52); return tub([[.98 + h * .343 - c * .94, 2.36 + h * .94 - c * .34, c * .3, .007], [.98 + h * .343 + .01, 2.36 + h * .94 + .01, c * 1.02, .007], [.98 + h * .343 + c * .94, 2.36 + h * .94 + c * .55, c * .3, .007]], {seg: 8}); }))); m.y('Öronen', fb(z => T(lat([[.075, 0], [.06, .10], [.0001, .24]], {s: [1, 1, .5]}), {p: [.76, 2.34, .12 * z], rz: .15})));
+        m.y('Manen', sam([[.86, 2.42, .14], [.68, 2.36, .16], [.54, 2.16, .17], [.44, 1.94, .17], [.32, 1.72, .16]].map(([x, y, r]) => ell(x, y, .0, r, r * .92, .19))), {}); m.y('Luggen', tub([[.92, 2.42, .04, .09], [1.08, 2.36, .10, .08], [1.10, 2.24, .16, .03]])); [1, -1].forEach(z => { oga(m, 1.02, 2.18, .165 * z, .070, z); }); m.f(S0, fb(z => sam(ell(1.38, 1.96, .10 * z, .018, .022, .02, 0, 12), tub([[1.38, 1.87, .08 * z, .008], [1.28, 1.85, .125 * z, .008], [1.20, 1.88, .135 * z, .008]], {seg: 8})))); m.y('Kinderna', fb(z => ell(1.04, 2.03, .175 * z, .055, .04, .035))); m.g(); m.y('Stjärnan', fb(z => ext(stj(-.20, 1.36, .14), .285 * z - .02, .285 * z + .02, .006))); }}
+    ]}
+  ];
+  // Dinosaurierna har samma mått som i Dinosauriegrävningen: ryggrad, huvud och käke som punkter [x, y, radie].
+  (function(){
+    const Y = .50, X = -.02, K = 1.08;   // flytt och skala till målarbokens ruta
+    const D = {
+      stego: {n: 'Stegosaurus', sv: [[-1.6, .86, .025], [-1.25, .80, .065], [-.85, .86, .15]], ry: [[-.45, 1.0, .32], [-.05, 1.05, .38], [.35, .90, .32]], ha: [[.68, .70, .18], [.93, .60, .115]], hu: [[1.0, .60, .12], [1.17, .57, .095], [1.30, .53, .065]], kk: [[1.03, .495, .055], [1.17, .47, .045], [1.28, .465, .032]], bak: [-.42, .86, .20, .115, .10, .20], fram: [.42, .70, .13, .085, .08, .20], o: [1.07, .655, .034]},
+      trex: {n: 'Tyrannosaurus', fagel: 1, sv: [[-1.62, 1.04, .025], [-1.2, 1.0, .085], [-.7, 1.02, .16]], ry: [[-.2, 1.06, .30], [.2, 1.10, .30]], ha: [[.46, 1.22, .23], [.64, 1.42, .175], [.78, 1.56, .165]], hu: [[.80, 1.62, .195], [1.0, 1.63, .18], [1.22, 1.59, .145], [1.37, 1.55, .105]], kk: [[.80, 1.42, .115], [1.0, 1.39, .09], [1.2, 1.39, .072], [1.33, 1.40, .052]], bak: [-.12, .98, .21, .11, .065, .17], o: [.92, 1.73, .05], tand: 1},
+      trice: {n: 'Triceratops', sv: [[-1.45, .60, .025], [-1.1, .66, .09], [-.72, .80, .23]], ry: [[-.25, .92, .37], [.25, .90, .36]], ha: [[.58, .90, .26], [.78, .94, .20]], hu: [[.90, .92, .23], [1.10, .82, .185], [1.32, .68, .12], [1.45, .59, .06]], kk: [[.95, .66, .11], [1.18, .55, .08], [1.36, .49, .045]], bak: [-.45, .78, .21, .13, .115, .21], fram: [.38, .72, .17, .11, .10, .21], o: [1.02, .98, .045], horn: 1},
+      brachio: {n: 'Brachiosaurus', sv: [[-1.5, .52, .02], [-1.15, .62, .055], [-.8, .72, .12]], ry: [[-.42, .86, .27], [-.05, .98, .32], [.22, 1.08, .26]], ha: [[.42, 1.28, .155], [.56, 1.55, .10], [.68, 1.80, .085], [.78, 1.93, .08]], hu: [[.82, 1.97, .10], [.95, 1.94, .078], [1.06, 1.91, .06]], kk: [[.85, 1.885, .045], [.95, 1.862, .037], [1.04, 1.858, .03]], bak: [-.40, .76, .17, .105, .095, .17], fram: [.22, .94, .15, .09, .08, .17], o: [.88, 2.01, .032]},
+      ankylo: {n: 'Ankylosaurus', sv: [[-1.5, .52, .04], [-1.1, .50, .07], [-.75, .54, .17]], ry: [[-.35, .60, .34], [.15, .62, .38], [.55, .58, .28]], ha: [[.76, .56, .19], [.88, .56, .155]], hu: [[.95, .575, .165], [1.10, .54, .13], [1.22, .50, .09]], kk: [[.96, .43, .075], [1.10, .41, .06], [1.20, .405, .043]], bak: [-.38, .54, .17, .11, .10, .24], fram: [.45, .50, .14, .095, .09, .24], o: [1.03, .645, .038], pansar: 1}
+    };
+    const p = (x, y, r) => [X + x * K, Y + y * K, 0, r * K], P = a => a.map(q => p(...q)), k1 = (x, y) => [X + x * K, Y + y * K];
+    Object.keys(D).forEach(id => { const d = D[id]; BOCKER[2].bilder.push({id, namn: d.n, ror: 'gang', ljud: 'vral', gy: .50, bygg(m){
+      m.b('Himlen', rekt(-2, 0, 2, 3));
+      if(id === 'trex' || id === 'ankylo'){ m.b('Vulkanen', [[-1.95, 1.0], [-1.25, 2.25], [-1.0, 2.18], [-.78, 2.25], [-.05, 1.0]]); m.b('Lavan', mju([[-1.28, 2.20], [-1.02, 2.12], [-.76, 2.20], [-.82, 1.95], [-.92, 1.65], [-1.0, 1.9], [-1.12, 1.7], [-1.2, 1.95]], 4)); m.b('Röken', moln(-1.0, 2.52, 1.15)); }
+      else m.b('Bergen', kulle([-2, 1.35], [-1.4, 1.95], [-.7, 1.3], [.2, 1.55], [1.1, 1.2], [2, 1.5]));
+      if(id !== 'ankylo') sol(m, id === 'brachio' ? -1.45 : id === 'trex' ? .05 : 1.55, 2.58, .19); m.b('Molnen', id === 'trex' ? moln(1.5, 2.76, .6) : moln(id === 'brachio' ? -.45 : .45, 2.72, .75));
+      const palm = (x, y, s) => { m.b('Stammarna', [[x - .06 * s, y], [x + .06 * s, y], [x + .10 * s, y + 1.1 * s], [x + .03 * s, y + 1.1 * s]]); [[-.55, .05], [-.42, .32], [.0, .46], [.46, .32], [.62, .02]].forEach(([a, b]) => { const c = [x + .065 * s, y + 1.1 * s], e = [c[0] + a * s, c[1] + b * s], n = [-(e[1] - c[1]) * .22, (e[0] - c[0]) * .22]; m.b('Palmbladen', mju([c, [(c[0] + e[0]) / 2 + n[0], (c[1] + e[1]) / 2 + n[1] + .06 * s], e, [(c[0] + e[0]) / 2 - n[0], (c[1] + e[1]) / 2 - n[1] + .04 * s]], 5)); }); };
+      palm(id === 'brachio' ? 1.62 : -1.72, .92, id === 'brachio' ? 1.2 : .95); m.b('Marken', kulle([-2, .95], [0, 1.0], [2, .95])); m.b('Stigen', kulle([-2, .62], [-.6, .58], [.8, .64], [2, .58])); [[-1.6, .28], [.2, .16], [1.45, .3]].forEach(([x, y]) => m.b('Stenarna', mju([[x - .16, y - .05], [x - .10, y + .09], [x + .07, y + .11], [x + .17, y - .04]], 5)));
+      const ben = (q, namn, z, f, dx) => { const [x0, y, r1, r2, r3, zz] = q, x = x0 + (dx || 0), h = k1(x, y), Z = zz * K * z; m.g([h[0], h[1], Z], (t, a, dd) => [0, 0, (d.fagel ? .55 : .42) * a * sin(dd * 5 + f)]);
+        if(d.fagel){ m.y(namn, tub([[h[0], h[1], Z, r1 * K], [h[0] + .24, h[1] - .42, Z, r2 * 1.25 * K], [h[0] - .12, h[1] - .76, Z, r3 * 1.1 * K], [h[0] + .06, .57, Z, r3 * K]])); m.y(namn, sam([-1, 0, 1].map(s => tub([[h[0] + .05, .555, Z, .055], [h[0] + .30 - Math.abs(s) * .05, .545, Z + s * .09, .045]], {rak: 1, seg: 14})))); m.y('Klorna', sam([-1, 0, 1].map(s => T(lat([[.035, 0], [.0001, .10]], {ax: 'x', seg: 14}), {p: [h[0] + .33 - Math.abs(s) * .05, .54, Z + s * .09]})))); }
+        else { m.y(namn, tub([[h[0], h[1], Z, r1 * K], [h[0] + .02, (h[1] + .5) / 2, Z, r2 * 1.1 * K], [h[0], .50 + r3 * K * .9, Z, r3 * 1.05 * K]])); m.y('Klorna', sam([-1, 0, 1].map(s => ell(h[0] + r3 * K * .92, .535, Z + s * r3 * K * .55, .04, .035, .04)))); } m.g(); };
+      ben(d.bak, 'Benen', -1, PI, d.fagel ? .34 : .30); if(d.fram) ben(d.fram, 'Benen', -1, 0, -.27);
+      const kropp = [...d.ry, ...d.ha]; m.g([k1(...d.ry[0])[0], k1(...d.ry[0])[1], 0], (t, a) => [0, .22 * sin(t * 2.1), .05 * sin(t * 1.7)]); m.y(d.n, tub(P([...d.sv, d.ry[0]]), {zs: .92}), {hel: 1}); if(id === 'stego') m.y('Svanstaggarna', sam([[-1.50, 1], [-1.32, 1], [-1.50, -1], [-1.32, -1]].map(([x, s]) => tub([[...k1(x, .85), .02 * s, .035], [...k1(x - .22, 1.14), .15 * s, .006]], {rak: 1, seg: 14})))); if(d.pansar) m.y('Klubban', sam(ell(...k1(-1.53, .53), 0, .15, .12, .16), ell(...k1(-1.63, .50), 0, .11, .10, .13))); m.g();
+      m.y(d.n, tub(P(d.ry), {zs: .92}), {hel: 1}); m.y('Magen', tub(P(d.ry.map(([x, y, r]) => [x + .02, y - r * .34, r * .74])), {zs: 1.12}));
+      const bas = k1(...d.ry[d.ry.length - 1]); const hu = m.g([bas[0], bas[1], 0], (t, a) => [0, .10 * sin(t * .9), a * (id === 'brachio' ? .14 : .20) * Math.max(0, sin(t * 2.2))]); m.y(d.n, tub(P([d.ry[d.ry.length - 1], ...d.ha, [d.hu[0][0] - .03, d.hu[0][1], d.hu[0][2] * .80]]), {zs: .92}), {hel: 1}); m.y('Huvudet', tub(P(d.hu), {zs: .84}));
+      const ka = m.g([...k1(...d.kk[0]), 0], (t, a) => [0, 0, -.55 * a * Math.max(0, sin(t * 2.2))], hu); m.y('Käken', tub(P(d.kk), {zs: .95})); m.g([bas[0], bas[1], 0], () => [0, 0, 0], hu); const zo = d.hu[id === 'trex' ? 1 : 0][2] * K * .74; [1, -1].forEach(z => oga(m, ...k1(d.o[0], d.o[1]), zo * z, d.o[2] * K * 1.1, z)); const ns = d.hu[d.hu.length - 1]; m.f(S0, fb(z => ell(...k1(ns[0], ns[1] + ns[2] * .4), ns[2] * .62 * z * K, .016, .013, .012, 0, 12)));
+      if(d.tand) m.y('Tänderna', fb(z => sam(Array.from({length: 6}, (_, k) => { const t = .15 + k * .15, c = kurva(P(d.hu), 10), q = c[Math.round(t * (c.length - 1))]; return tub([[q[0], q[1] - q[3] * .74, q[3] * .55 * z, .020], [q[0], q[1] - q[3] * .74 - .085, q[3] * .57 * z, .003]], {rak: 1, seg: 10}); }))));
+      if(d.horn){ m.y('Nackskölden', ext(mju([[.86, 1.08], [.82, .80], [.62, .72], [.42, .84], [.29, 1.06], [.31, 1.32], [.48, 1.51], [.70, 1.55], [.90, 1.42], [.97, 1.2]].map(q => k1(...q)), 5), .20, .29, .035)); m.y('Sköldens taggar', sam(Array.from({length: 9}, (_, k) => { const a = 2.05 + 3 * k / 8; return tub([[...k1(.63 + .33 * cos(a), 1.13 + .40 * sin(a)), .24, .05], [...k1(.63 + .45 * cos(a), 1.13 + .53 * sin(a)), .24, .008]], {rak: 1, seg: 14}); }))); m.y('Hornen', sam([1, -1].map(s => tub([[...k1(1.02, 1.05), .12 * s, .07], [...k1(1.28, 1.20), .16 * s, .05], [...k1(1.50, 1.44), .17 * s, .006]])), tub([[...k1(1.32, .78), 0, .055], [...k1(1.46, 1.0), 0, .006]], {rak: 1}))); }
+      m.g(); ben(d.bak, 'Benen', 1, 0); if(d.fram) ben(d.fram, 'Benen', 1, PI); else fb2(m, 'Armarna', z => tub([[...k1(.46, 1.05), .24 * z, .065], [...k1(.42, .91), .28 * z, .045], [...k1(.56, .86), .27 * z, .03]], {seg: 14}));
+      if(id === 'stego'){ const c = kurva(P([...d.sv, ...d.ry, ...d.ha]), 10); m.y('Ryggplattorna', sam(Array.from({length: 10}, (_, k) => { const t = .18 + .68 * k / 9, q = c[Math.round(t * (c.length - 1))], e = c[Math.min(c.length - 1, Math.round(t * (c.length - 1)) + 1)], a = Math.atan2(e[1] - q[1], e[0] - q[0]), s = (.14 + .28 * Math.pow(sin(PI * Math.min(1, (t - .08) / .86)), 1.2)) * K; return T(ext(mju([[-.42, -.12], [-.52, .30], [-.22, .82], [.02, 1.08], [.26, .80], [.50, .32], [.40, -.12]].map(v => [v[0] * s, v[1] * s]), 4), -.022, .022, .012), {p: [q[0], q[1] + q[3] * .86, k % 2 ? .06 : -.06], rz: a * .8}); }))); }
+      if(d.pansar){ const c = kurva(P([...d.sv.slice(1), ...d.ry, ...d.ha]), 10); [['Pansaret', .12], ['Pansaret', .62], ['Pansaret', -.62]].forEach(([n, th], r) => m.y(n, sam(Array.from({length: 9}, (_, k) => { const q = c[Math.round((.18 + .74 * (k + (r ? .5 : 0)) / 9) * (c.length - 1))], s = .085 * Math.sqrt(q[3] / .40); return T(lat([[s, 0], [s * .8, s * .5], [.0001, s * 1.3]], {seg: 18}), {rx: th, p: [q[0], q[1] + q[3] * .93 * cos(th), q[3] * .88 * sin(th)]}); })))); m.y('Sidotaggarna', fb(z => sam([-.36, -.14, .08, .30, .52].map(x => { const q = c.reduce((a, b) => Math.abs(b[0] - k1(x, 0)[0]) < Math.abs(a[0] - k1(x, 0)[0]) ? b : a); return tub([[q[0], q[1] - .03, q[3] * .84 * z, .058], [q[0] - .06, q[1] - .15, (q[3] * .84 + .16) * z, .006]], {rak: 1, seg: 14}); })))); }
+    }}); });
+    function fb2(m, n, f){ m.y(n, fb(f)); }
+  })();
+  // ---------- Från modell till teckning ----------
+  function byggBild(p){
+    const mod = {id: p.id, gy: p.gy, reg: [], bak: [], del: [], grp: [{p: [0, 0, 0], f: null, par: -1}]}; let nu = 0;
+    const reg = n => { let k = mod.reg.indexOf(n); if(k < 0){ mod.reg.push(n); k = mod.reg.length - 1; } return k; };
+    p.bygg({b(n, P){ mod.bak.push({r: reg(n), P}); }, bf(c, P){ mod.bak.push({r: -1, c, P}); }, y(n, g, o){ mod.del.push({r: reg(n), g, k: nu, o: o || {}}); }, f(c, g){ mod.del.push({r: -1, c, g, k: nu, o: {}}); },
+      g(m, f, par){ if(!m){ nu = 0; return 0; } mod.grp.push({p: m, f, par: par || 0}); nu = mod.grp.length - 1; return nu; }});
+    return mod;
+  }
+  // Tar bort flisor: ytor som är för små eller smala för att måla går upp i grannen.
+  function stada(R){
+    const {id, info, W, H} = R, sedd = new Uint8Array(W * H), ko = new Int32Array(W * H), min = Math.round(W * W / 9000);
+    for(let s = 0; s < W * H; s++){ const n = id[s]; if(sedd[s]) continue; let a = 0, b = 0, kant = 0; const gr = {}; ko[b++] = s; sedd[s] = 1; while(a < b){ const k = ko[a++], x = k % W; for(let q = 0; q < 4; q++){ const j = q === 0 ? k - 1 : q === 1 ? k + 1 : q === 2 ? k - W : k + W; if(j < 0 || j >= W * H || (q === 0 && !x) || (q === 1 && x === W - 1)) continue; if(id[j] === n){ if(!sedd[j]){ sedd[j] = 1; ko[b++] = j; } } else { kant++; gr[id[j]] = (gr[id[j]] || 0) + 1; } } }
+      if(n && info[n].r >= 0 && n >= R.nBak && (b < min || b / kant < W / 800)){ let m = 0, t = -1; Object.keys(gr).forEach(k => { if(info[k] && info[k].r >= 0 && gr[k] > m){ m = gr[k]; t = +k; } }); if(t >= 0) for(let k = 0; k < b; k++) id[ko[k]] = t; } }
+  }
+  // Ger varje bildpunkt ett delnummer: bakgrunden först, sedan figuren med djupbuffert (rakt framifrån).
+  function rastrera(mod, W, baraBak){
+    const H = W * 3 / 4, S = W / 4, id = new Uint8Array(W * H), info = [null]; const X = x => (x + 2) * S, Y = y => (3 - y) * S;
+    mod.bak.forEach(d => { info.push(d); const n = info.length - 1, P = d.P.map(q => [X(q[0]), Y(q[1])]); let a = 1e9, b = -1e9; P.forEach(q => { a = Math.min(a, q[1]); b = Math.max(b, q[1]); });
+      for(let y = Math.max(0, Math.ceil(a - .5)); y <= Math.min(H - 1, b); y++){ const c = [], yy = y + .5; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length]; if((p[1] > yy) !== (q[1] > yy)) c.push(p[0] + (yy - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } c.sort((u, v) => u - v); for(let k = 0; k + 1 < c.length; k += 2) id.fill(n, y * W + Math.max(0, Math.ceil(c[k] - .5)), y * W + Math.max(0, Math.min(W, Math.ceil(c[k + 1] - .5)))); } });
+    const nBak = info.length; if(baraBak) return {id, info, W, H, nBak};
+    const zb = new Float32Array(W * H).fill(-1e9);
+    mod.del.forEach(d => { info.push(d); const n = info.length - 1, v = d.g.v, I = d.g.i;
+      for(let t = 0; t < I.length; t += 3){ const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, x0 = X(v[a]), y0 = Y(v[a + 1]), z0 = v[a + 2], x1 = X(v[b]), y1 = Y(v[b + 1]), z1 = v[b + 2], x2 = X(v[c]), y2 = Y(v[c + 1]), z2 = v[c + 2], D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if(Math.abs(D) < 1e-6) continue;
+        const ya = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - .5)), yb = Math.min(H - 1, Math.floor(Math.max(y0, y1, y2) - .5)), xa = Math.max(0, Math.ceil(Math.min(x0, x1, x2) - .5)), xb = Math.min(W - 1, Math.floor(Math.max(x0, x1, x2) - .5));
+        for(let y = ya; y <= yb; y++) for(let x = xa; x <= xb; x++){ const px = x + .5 - x0, py = y + .5 - y0, u = (px * (y2 - y0) - (x2 - x0) * py) / D, w = ((x1 - x0) * py - px * (y1 - y0)) / D; if(u < -1e-4 || w < -1e-4 || u + w > 1.0001) continue; const z = z0 + u * (z1 - z0) + w * (z2 - z0), k = y * W + x; if(z > zb[k]){ zb[k] = z; id[k] = n; } } } });
+    const R = {id, info, W, H, nBak, z: zb}; stada(R); return R;
+  }
+  const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), mork = d => d.r < 0 && d.c && hex(d.c).reduce((a, b) => a + b) < 200;
+  const duk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  // Konturerna: kanten mellan två delar, mjukad till en jämntjock linje. Detaljer med fast färg ritas här.
+  function linjer(R, tjock){
+    const {id, info, W, H} = R, e = new Float32Array(W * H), mk = info.map(d => d && mork(d)), ny = info.map((d, k) => d && d.o && d.o.hel ? 256 + d.r : k), skild = (a, b) => ny[a] !== ny[b];
+    for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const k = y * W + x, a = id[k]; if(x < W - 1 && skild(id[k + 1], a) && !mk[a] && !mk[id[k + 1]]) e[k] = 1; else if(y < H - 1 && skild(id[k + W], a) && !mk[a] && !mk[id[k + W]]) e[k] = 1; }
+    const r = Math.max(1, Math.round(tjock)), t = new Float32Array(W * H), n = 2 * r + 1;
+    const sudd = (a, b, st, L, N, hopp) => { for(let j = 0; j < N; j++){ let s = 0; const o = j * hopp; for(let i = -r; i < L; i++){ if(i + r < L) s += a[o + (i + r) * st]; if(i - r - 1 >= 0) s -= a[o + (i - r - 1) * st]; if(i >= 0) b[o + i * st] = s; } } };
+    sudd(e, t, 1, W, H, W); sudd(t, e, W, H, W, 1); sudd(e, t, 1, W, H, W); sudd(t, e, W, H, W, 1);
+    const c = duk(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data, fc = info.map(q => q && q.r < 0 ? hex(q.c) : null), topp = n * n * n;   // en rak linje ger ungefär n³ · 0,75
+    for(let k = 0; k < W * H; k++){ const f = fc[id[k]], v = Math.max(0, Math.min(1, (e[k] / topp - .16) * 3.4)); if(f){ d[k * 4] = f[0] * (1 - v) + 34 * v; d[k * 4 + 1] = f[1] * (1 - v) + 30 * v; d[k * 4 + 2] = f[2] * (1 - v) + 28 * v; d[k * 4 + 3] = 255; } else if(v > 0){ d[k * 4] = 34; d[k * 4 + 1] = 30; d[k * 4 + 2] = 28; d[k * 4 + 3] = v * 255; } }
+    g.putImageData(im, 0, 0); return c;
+  }
+  // Målningen: ett papper där varje handling (fyllning eller penseldrag) läggs till och klipps till sin yta.
+  // Handling: {r: ytans namn, c: färg} eller {r, c, w, p: [x, y, ...]} i 400 × 300.
+  function malning(mod, R, bredd){
+    const W = Math.round(bredd), H = Math.round(W * 3 / 4), duken = duk(W, H), g = duken.getContext('2d'), M = {}, q = R.W / W, tmp = duk(1, 1);
+    const reg = new Int8Array(W * H); for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const d = R.info[R.id[Math.min(R.H - 1, Math.floor((y + .5) * q)) * R.W + Math.min(R.W - 1, Math.floor((x + .5) * q))]]; reg[y * W + x] = d ? d.r : -1; }
+    // Ytans mask, beskuren till den del av bilden där den finns och en punkt större så att inga glipor syns.
+    function mask(r){ if(M[r]) return M[r]; let a = W, b = H, c = -1, d = -1; for(let y = 0; y < H; y++) for(let x = 0; x < W; x++) if(reg[y * W + x] === r){ if(x < a) a = x; if(x > c) c = x; if(y < b) b = y; if(y > d) d = y; } if(c < 0) return M[r] = {tom: 1}; a = Math.max(0, a - 1); b = Math.max(0, b - 1); c = Math.min(W - 1, c + 1); d = Math.min(H - 1, d + 1);
+      const w = c - a + 1, h = d - b + 1, m = duk(w, h), mg = m.getContext('2d'), im = mg.createImageData(w, h); for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const k = (y + b) * W + x + a; if(reg[k] === r || (reg[k] < 0 && [-1, 1, -W, W].some(o => reg[k + o] === r))) im.data[(y * w + x) * 4 + 3] = 255; } mg.putImageData(im, 0, 0); return M[r] = {x: a, y: b, w, h, m}; }
+    const klipp = (r, x, y, w, h, rita) => { const m = mask(r); if(m.tom) return; const a = Math.max(m.x, Math.floor(x)), b = Math.max(m.y, Math.floor(y)), c = Math.min(m.x + m.w, Math.ceil(x + w)), d = Math.min(m.y + m.h, Math.ceil(y + h)); if(c <= a || d <= b) return; if(tmp.width < c - a || tmp.height < d - b){ tmp.width = Math.max(tmp.width, c - a); tmp.height = Math.max(tmp.height, d - b); } const t = tmp.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, c - a, d - b); t.save(); t.beginPath(); t.rect(0, 0, c - a, d - b); t.clip(); t.translate(-a, -b); rita(t); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'destination-in'; t.drawImage(m.m, m.x - a, m.y - b); t.restore(); g.drawImage(tmp, 0, 0, c - a, d - b, a, b, c - a, d - b); };
+    const s = W / 400, nr = n => mod.reg.indexOf(n);
+    const o = {W, H, duken, reg, mod, yta(x, y){ const X = Math.floor(x * s), Y = Math.floor(y * s); if(X < 0 || Y < 0 || X >= W || Y >= H) return -1; if(reg[Y * W + X] >= 0) return reg[Y * W + X]; for(let r = 2; r < 26; r += 3) for(let k = 0; k < 8; k++){ const a = X + Math.round(r * cos(k * PI / 4)), b = Y + Math.round(r * sin(k * PI / 4)); if(a >= 0 && b >= 0 && a < W && b < H && reg[b * W + a] >= 0) return reg[b * W + a]; } return -1; },
+      drag(r, c, w, p, fran){ const P = []; for(let k = Math.max(0, fran || 0); k < p.length; k += 2) P.push([p[k] * s, p[k + 1] * s]); if(!P.length) return; const b = w * s / 2 + 2, xs = P.map(q2 => q2[0]), ys = P.map(q2 => q2[1]), x0 = Math.min(...xs) - b, y0 = Math.min(...ys) - b; klipp(r, x0, y0, Math.max(...xs) + b - x0, Math.max(...ys) + b - y0, t => { t.strokeStyle = c; t.lineWidth = w * s; t.lineCap = t.lineJoin = 'round'; t.beginPath(); t.moveTo(P[0][0], P[0][1]); if(P.length === 1) t.lineTo(P[0][0] + .01, P[0][1]); P.slice(1).forEach(q2 => t.lineTo(q2[0], q2[1])); t.stroke(); }); },
+      gor(h){ const r = nr(h.r); if(r < 0) return; if(h.p) o.drag(r, h.c, h.w, h.p); else klipp(r, 0, 0, W, H, t => { t.fillStyle = h.c; t.fillRect(0, 0, W, H); }); },
+      om(H2){ H2 = H2.filter(h => h.r); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); H2.forEach(o.gor); },
+      // Vanligaste färgen på varje yta: används på 3D-figurens sidor och baksida.
+      medel(){ const im = g.getImageData(0, 0, W, H).data, n = mod.reg.map(() => ({})); for(let k = 0; k < W * H; k += 5){ const r = reg[k]; if(r >= 0){ const f = im[k * 4] << 16 | im[k * 4 + 1] << 8 | im[k * 4 + 2]; n[r][f] = (n[r][f] || 0) + 1; } } return n.map(q2 => { let m = 0, f = 0xffffff; for(const k in q2) if(q2[k] > m){ m = q2[k]; f = +k; } return [f >> 16 & 255, f >> 8 & 255, f & 255].map(v => v / 255); }); }};
+    return o;
+  }
+
+  // ---------- 3D: teckningen vaknar ----------
+  const mul = (a, b) => { const o = new Float32Array(16); for(let c = 0; c < 4; c++) for(let r = 0; r < 4; r++){ let s = 0; for(let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+  const flytt = (x, y, z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]), skala = (x, y, z) => new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]);
+  const vrid = (x, y, z) => { const cx = cos(x), sx = sin(x), cy = cos(y), sy = sin(y), cz = cos(z), sz = sin(z); return mul(mul(new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]), new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1])), new Float32Array([cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])); };
+  const VS = `attribute vec3 aP,aN,aC;attribute vec4 aR;uniform mat4 uG,uM,uV,uS;uniform float uF,uSk;varying vec3 vN,vC,vW;varying vec2 vU;varying vec3 vR;varying float vZ;
+void main(){vZ=aN.z;vec4 p=uG*vec4(aP,1.);p.z*=uF;vec3 n=mat3(uG)*aN;n.z/=max(uF,.02);p=uM*p;vN=normalize(mat3(uM)*normalize(n));if(uSk>.5)p=uS*p;vW=p.xyz;vU=vec2((aP.x+2.)/4.,(3.-aP.y)/3.);vC=aC;vR=aR.xyz;gl_Position=uV*p;}`;
+  const FS = `precision highp float;varying vec3 vN,vC,vW;varying vec2 vU;varying vec3 vR;varying float vZ;uniform sampler2D uT,uI;uniform vec2 uP;uniform sampler2D uA;uniform float uKl;uniform float uSk,uF,uB;uniform vec3 uE;
+void main(){if(uSk>.5){gl_FragColor=vec4(.10,.06,.03,1.)*.26;return;}
+vec3 c=vC;float al=1.;if(uKl>.5){vec4 k=texture2D(uA,vC.xy);if(k.a<.04||(uKl>1.5&&!gl_FrontFacing))discard;al=k.a;c=gl_FrontFacing?k.rgb:vec3(.95);}else if(vR.x>=0.){vec4 q=vec4(texture2D(uI,vU+uP).r,texture2D(uI,vU-uP).r,texture2D(uI,vU+vec2(uP.x,-uP.y)).r,texture2D(uI,vU+vec2(-uP.x,uP.y)).r);q=abs(floor(q*255./6.+.5)-1.-vR.x);if(max(max(q.x,q.y),max(q.z,q.w))<.5)c=mix(c,texture2D(uT,vU).rgb,smoothstep(.10,.34,abs(vZ)));}
+c=pow(c,vec3(2.2))*.93+.012;vec3 n=normalize(vN),v=normalize(uE-vW);if(dot(n,v)<0.)n=-n;vec3 l=normalize(vec3(-.45,.85,.75));
+float d=max(0.,dot(n,l)*.72+.28),h=n.y*.5+.5;vec3 a=mix(vec3(.30,.25,.23),vec3(.50,.56,.66),h);vec3 lj=a*.86+vec3(1.,.95,.86)*d*d*.98;lj=mix(vec3(1.06),lj,smoothstep(.0,.55,uF));
+vec3 k=normalize(l+v);float s=pow(max(0.,dot(n,k)),46.)*(.22+vR.y*.6)*uF;float f=pow(1.-max(0.,dot(n,v)),3.2)*.20*uF;
+vec3 o=c*lj+vec3(1.,.98,.94)*s+vec3(.75,.85,1.)*f*(.35+.65*h);float g=vR.z;o=mix(o,c*1.28+.04,max(g,0.)*uF);if(g<0.){float b=step(0.,sin(uB*9.+(g<-1.5?3.14:0.)));o+=c*b*1.1*step(.001,uB);}
+gl_FragColor=vec4(pow(o,vec3(1./2.2)),al);}`;
+  const VB = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uV;varying vec2 vU;void main(){vU=aU;gl_Position=uV*vec4(aP,1.);}', FB = 'precision mediump float;varying vec2 vU;uniform sampler2D uT;uniform float uL;void main(){gl_FragColor=vec4(texture2D(uT,vU).rgb*uL,1.);}';
+  function scen3d(cv, mod, mal, R, bakduk, marken, sym){
+    const gl = cv.getContext('webgl', {alpha: true, antialias: true, stencil: true, premultipliedAlpha: true}); if(!gl || !gl.getExtension('OES_element_index_uint')) return null;
+    const prog = (v, f) => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([t, s]) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if(!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); }); gl.linkProgram(p); const u = {}; for(let k = 0; k < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); k++){ const n = gl.getActiveUniform(p, k).name; u[n] = gl.getUniformLocation(p, n); } return {p, u, a: n => gl.getAttribLocation(p, n)}; };
+    const A = prog(VS, FS), B = prog(VB, FB);
+    const tex = (src, naer) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); if(src.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, src.w, src.h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, src.data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, naer ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, naer ? gl.NEAREST : gl.LINEAR]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); return t; };
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); const id8 = new Uint8Array(mal.W * mal.H); for(let k = 0; k < id8.length; k++) id8[k] = (mal.reg[k] + 1) * 6;
+    const tT = tex(mal.duken), tI = tex({data: id8, w: mal.W, h: mal.H}, 1), tB = tex(bakduk), med = mal.medel();
+    const buf = (d, t) => { const b = gl.createBuffer(); gl.bindBuffer(t || gl.ARRAY_BUFFER, b); gl.bufferData(t || gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
+    const G = mod.grp.map((_, k) => { const D = mod.del.filter(d => d.k === k); if(!D.length) return null; const v = [], i = []; D.forEach(d => { const o = v.length / 12, c = d.r < 0 ? hex(d.c).map(q => q / 255) : med[d.r], z = d.o.blink ? (d.o.blink > 0 ? -1 : -2) : d.o.lj || 0, gl2 = d.o.gl || (d.r < 0 && mork(d) ? 1 : 0); for(let q = 0; q < d.g.v.length; q += 3) v.push(d.g.v[q], d.g.v[q + 1], d.g.v[q + 2], d.g.n[q], d.g.n[q + 1], d.g.n[q + 2], c[0], c[1], c[2], d.r, gl2, z); d.g.i.forEach(q => i.push(q + o)); }); return {v: buf(new Float32Array(v)), i: buf(new Uint32Array(i), gl.ELEMENT_ARRAY_BUFFER), n: i.length}; });
+    // Klistermärkena hör till den del de sitter på och följer med i dess rörelser. Figurer sedda från sidan får dem på båda sidor.
+    const K = [], tA = marken.length ? tex(karta()) : null; if(tA){ gl.bindTexture(gl.TEXTURE_2D, tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, karta()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+    marken.forEach((h, nr) => { const f = pa(R, h); if(!f) return; const d = f.d, g = mod.grp[d.k], lagg = (k, s) => { const y = markesyta(R, h, s, f); K.push({k, nr, v: buf(new Float32Array(y.v)), i: buf(new Uint32Array(y.I), gl.ELEMENT_ARRAY_BUFFER), n: y.I.length}); }; lagg(d.k, 1); if(sym){ const k2 = Math.abs(g.p[2]) < .01 ? d.k : mod.grp.findIndex(q => q.f && Math.abs(q.p[0] - g.p[0]) < .01 && Math.abs(q.p[1] - g.p[1]) < .01 && Math.abs(q.p[2] + g.p[2]) < .01); if(k2 >= 0){ lagg(k2, -1); K.slice(-2).forEach(q => { q.dubbel = 1; }); } } });
+    const bv = gl.createBuffer(), GY = mod.gy;
+    return {gl, rita(s){   // s: f (tjocklek 0-1), v (vikning 0-1), x, y, z, ry, rz, a (livlighet), d (sträcka), t, luta, sk, blink
+      const w = cv.width, h = cv.height, asp = w / h, Vh = Math.max(3 / .96, 4 / .96 / asp), E = 8.5; gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+      const fy = 2 * E / Vh, nr = 1, fr = 30, Pm = new Float32Array([fy / asp, 0, 0, 0, 0, fy, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0]), V = mul(Pm, mul(flytt(0, -.08 * s.v, -E - .55 * s.v), mul(vrid(s.luta, 0, 0), flytt(0, -1.5, 0))));
+      const ey = 1.5 + sin(s.luta) * (E + .5), ez = cos(s.luta) * (E + .5);
+      // Pappret: övre delen reser sig som fond och nedre delen viks ut som golv.
+      const q = 1 + .42 * s.v, zb = -.03 - 1.25 * s.v, x = 2 * q, yt = GY + (3 - GY) * q, fl = GY * (1 - s.v) + 5 * s.v, vi = s.v * PI / 2, yf = GY - fl * cos(vi), zf = zb + fl * sin(vi), vg = (3 - GY) / 3;
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.useProgram(B.p); gl.uniformMatrix4fv(B.u.uV, false, V); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tB); gl.uniform1i(B.u.uT, 0); gl.bindBuffer(gl.ARRAY_BUFFER, bv);
+      const kv = (p, l) => { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.DYNAMIC_DRAW); const a = B.a('aP'), b = B.a('aU'); for(let k = 0; k < 5; k++) gl.disableVertexAttribArray(k); gl.enableVertexAttribArray(a); gl.enableVertexAttribArray(b); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(b, 2, gl.FLOAT, false, 20, 12); gl.uniform1f(B.u.uL, l); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+      kv([-x, yt, zb, 0, 0, x, yt, zb, 1, 0, -x, GY, zb, 0, vg, x, GY, zb, 1, vg], 1 - .04 * s.v); kv([-x, GY, zb, 0, vg, x, GY, zb, 1, vg, -x * (1 + .10 * s.v), yf, zf, 0, 1, x * (1 + .10 * s.v), yf, zf, 1, 1], 1);
+      // Himlen och marken fortsätter utanför pappret så att stående skärmar fylls ut.
+      if(s.v > .5){ const e = (s.v - .5) * 14; kv([-x, yt + e, zb, 0, .004, x, yt + e, zb, 1, .004, -x, yt - .02, zb - .01, 0, .004, x, yt - .02, zb - .01, 1, .004], 1 - .04 * s.v); kv([-x * 1.1, yf - .01, zf - .02, 0, .996, x * 1.1, yf - .01, zf - .02, 1, .996, -x * 1.1, yf - .01 - e, zf, 0, .996, x * 1.1, yf - .01 - e, zf, 1, .996], 1); }
+      const Mm = mul(flytt(s.x, GY + s.y, s.z), mul(vrid(0, s.ry, s.rz), flytt(0, -GY, 0))), Gm = []; mod.grp.forEach((g, k) => { const f = g.f ? g.f(s.t, s.a, s.d) : [0, 0, 0], sk = f[6] || 1, m = mul(mul(flytt(g.p[0] + (f[3] || 0), g.p[1] + (f[4] || 0), g.p[2] + (f[5] || 0)), vrid(f[0], f[1], f[2])), mul(skala(sk, sk, sk), flytt(-g.p[0], -g.p[1], -g.p[2]))); Gm[k] = k && g.par > 0 ? mul(Gm[g.par], m) : m; });
+      gl.useProgram(A.p); const u = A.u; gl.uniformMatrix4fv(u.uV, false, V); gl.uniformMatrix4fv(u.uM, false, Mm); gl.uniform1f(u.uF, s.f); gl.uniform1f(u.uB, s.blink || 0); gl.uniform3f(u.uE, 0, ey, ez); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tT); gl.uniform1i(u.uT, 0); gl.uniform2f(u.uP, 1.6 / mal.W, 1.6 / mal.H); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tI); gl.uniform1i(u.uI, 1);
+      gl.uniform1f(u.uKl, 0); const alla = L => (L || G).forEach((g, k) => { if(!g) return; if(L) k = g.k; gl.uniformMatrix4fv(u.uG, false, Gm[k]); gl.bindBuffer(gl.ARRAY_BUFFER, g.v); [['aP', 3, 0], ['aN', 3, 12], ['aC', 3, 24], ['aR', 4, 36]].forEach(([n, z, o]) => { const l = A.a(n); if(l < 0) return; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n === 'aR' ? 3 : z, gl.FLOAT, false, 48, o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); });
+      if(s.sk > .02 && s.v > .6){ const y0 = GY + .006; gl.uniform1f(u.uSk, 1); gl.uniformMatrix4fv(u.uS, false, new Float32Array([1, 0, 0, 0, .42, 0, -.30, 0, 0, 0, 1, 0, -.42 * y0, y0, .30 * y0, 1])); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false); alla(); gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); }
+      gl.uniform1f(u.uSk, 0); alla();
+      if(K.length){ gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tA); gl.uniform1i(u.uA, 2); gl.uniform1f(u.uKl, 1); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); K.forEach(q => { gl.uniform1f(u.uKl, q.dubbel ? 2 : 1); gl.polygonOffset(-2, -6 - 3 * q.nr); alla([q]); }); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1f(u.uKl, 0); }
+    }, slut(){ const e = gl.getExtension('WEBGL_lose_context'); if(e) e.loseContext(); }};
+  }
+  // Rörelserna: t = tid i sekunder, ger figurens läge. a = hur livligt det är, d = körd sträcka.
+  const mj = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const runda = (t, ut, D, V) => { if(t < ut) { const f = mj(0, ut, t) * .5 + Math.pow(t / ut, 2) * .5; return [V * f, V * f]; } const f = 1 - Math.pow(1 - Math.min(1, (t - ut) / (D - ut)), 2); return [-V + V * f, V + V * f]; };
+  const ROR = {
+    kor: {D: 6, f(t){ const [x, d] = t < .7 ? [0, 0] : runda(t - .7, 1.7, 4.6, 5.2); return {x, d, a: t < .7 ? .3 : 1, y: t < .7 ? .015 * Math.abs(sin(t * 40)) : .012 * Math.abs(sin(t * 17)), ry: -.28 * mj(5.2, 6, t) + .16 * mj(.5, 1, t) * (1 - mj(4.6, 5.4, t)), blink: t}; }},
+    gang: {D: 8.6, f(t){ const [x, d] = t < .3 ? [0, 0] : runda(Math.min(t - .3, 6.2), 2.8, 6.2, 4.6), st = mj(6.2, 6.7, t); return {x, d: d * 1.05, a: t < 6.6 ? mj(0, .5, t) * (1 - .3 * st) : 1 - .6 * mj(8, 8.6, t), y: .035 * Math.abs(sin(d * 5)) * (1 - st), ry: -.42 * st, rz: 0}; }},
+    grav: {D: 7, f: t => ({a: mj(0, .8, t) * (1 - mj(6.2, 7, t)), ry: .45 * sin(t * .9), d: .5 * sin(t * .8)})},
+    kran: {D: 7, f: t => ({a: mj(0, .8, t) * (1 - mj(6.2, 7, t)), ry: .4 * sin(t * .8)})},
+    hopp: {D: 5.6, f(t){ const h = Math.abs(sin(t * PI / .7)); return {y: .52 * h * (t < 4.9 ? 1 : 0), a: 1 - mj(4.9, 5.6, t) * .7, ry: 2 * PI * mj(1.4, 2.8, t) + .35 * sin(t * 1.4) * (1 - mj(1.2, 1.6, t)), x: .5 * sin(t * 1.12) * (1 - mj(4.5, 5.2, t))}; }},
+    dans: {D: 6.4, f: t => ({a: mj(0, .5, t) * (1 - mj(5.8, 6.4, t) * .8), y: .07 * Math.abs(sin(t * 5)), ry: .6 * sin(t * 1.25) + 2 * PI * mj(3, 4.2, t), x: .35 * sin(t * 2.5)})},
+    flyg: {D: 7.4, f(t){ const k = mj(.3, 1.6, t) * (1 - mj(5.8, 7.2, t)); return {a: mj(0, .8, t) * (1 - mj(6.6, 7.4, t)), y: k * (.42 + .16 * sin(t * 2)), x: k * 1.0 * sin(t * 1.4 - .4), rz: -k * .16 * cos(t * 1.4 - .4), ry: k * .5 * cos(t * 1.4 - .4), z: -.35 * k}; }},
+    fagel: {D: 6.6, f(t){ const k = mj(.4, 1.4, t) * (1 - mj(5, 6.2, t)); return {a: mj(.1, .6, t) * (1 - mj(5.8, 6.4, t)), y: k * (.55 + .12 * sin(t * 4)), x: k * 1.1 * sin(t * 1.5 - .5), ry: k * .7 * cos(t * 1.5 - .5), rz: k * .14 * cos(t * 1.5)}; }},
+    sim: {D: 8, f(t){ const v = mj(1.6, 2.4, t) - mj(5.0, 5.8, t); return {a: 1, x: .95 * sin(t * PI / 4 * 1.0) * (t < 2 ? 1 : 1) - (t > 4 ? 0 : 0), y: .16 * sin(t * 1.6), ry: PI * v, rz: .10 * cos(t * 1.6) * (1 - 2 * v)}; }},
+    segla: {D: 7, f: t => ({a: 1, x: .75 * sin(t * PI * 2 / 7), y: .05 * sin(t * 2.1), rz: .10 * sin(t * 1.7), ry: -.5 * sin(t * PI * 2 / 7 + .6), z: .1})},
+    raket: {D: 7, f(t){ const u = t < 3.3 ? 5 * Math.pow(mj(1, 3.3, t) * .4 + Math.max(0, (t - 1) / 2.3) * .6, 2) : 5 * Math.pow(1 - Math.min(1, (t - 3.6 > 0 ? t - 3.6 : 0) / 2.8), 2); return {a: mj(.1, .5, t) * (1 - mj(6.3, 6.9, t)), y: u, x: t < 1.2 ? .012 * sin(t * 70) : 0, ry: t * .8 * mj(.8, 1.6, t) - (t > 6.4 ? (t * .8 - PI * 2 * Math.round(t * .8 / PI / 2)) * mj(6.4, 7, t) : 0), rz: .02 * sin(t * 9)}; }}
+  };
+  // ---------- Klistermärken ----------
+  // Ritas i en ruta 100 × 100 och får en vit kant som riktiga klistermärken. KM: [id, namn, ritfunktion].
+  const kf = (g, f, s, w) => { if(f){ g.fillStyle = f; g.fill(); } if(s){ g.strokeStyle = s; g.lineWidth = w || 3; g.stroke(); } };
+  const kv2 = (g, P, f, s, w) => { g.beginPath(); P.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); kf(g, f, s, w); };
+  const kc = (g, x, y, r, f, s, w, ry) => { g.beginPath(); g.ellipse(x, y, r, ry || r, 0, 0, 2 * PI); kf(g, f, s, w); };
+  const ks = (g, d, f, s, w) => { const p = new Path2D(d); if(f){ g.fillStyle = f; g.fill(p); } if(s){ g.strokeStyle = s; g.lineWidth = w || 3; g.stroke(p); } };
+  const toning = (g, a, b, y0, y1) => { const q = g.createLinearGradient(0, y0 || 15, 0, y1 || 85); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+  const KM = [
+    ['oga', 'Öga', g => { kc(g, 50, 50, 36, '#ffffff', '#2a2622', 4); kc(g, 53, 53, 20, toning(g, '#4aa3f0', '#1f5fb8', 33, 73)); kc(g, 53, 53, 11, '#1d1a18'); kc(g, 45, 43, 7, '#ffffff'); kc(g, 60, 61, 3.5, 'rgba(255,255,255,.8)'); }],
+    ['glasogon', 'Glasögon', g => { ks(g, 'M43 50Q50 43 57 50', null, '#2a2622', 6); [28, 72].forEach(x => { kc(g, x, 52, 18, toning(g, '#5b4bd1', '#20204a', 34, 70), '#2a2622', 6); ks(g, `M${x - 10} 47Q${x - 6} 40 ${x + 2} 40`, null, 'rgba(255,255,255,.75)', 4); }); }],
+    ['mun', 'Glad mun', g => { ks(g, 'M16 38Q50 50 84 38Q80 78 50 80Q20 78 16 38Z', '#9c2433', '#2a2622', 4); ks(g, 'M22 42Q50 52 78 42L76 52Q50 60 24 52Z', '#ffffff'); ks(g, 'M32 71Q50 56 68 71Q60 78 50 78Q40 78 32 71Z', '#ff8a94'); }],
+    ['mustasch', 'Mustasch', g => { ks(g, 'M50 45C40 32 24 38 22 52C20 60 12 60 8 53C8 70 24 76 36 71C44 68 48 62 50 56C52 62 56 68 64 71C76 76 92 70 92 53C88 60 80 60 78 52C76 38 60 32 50 45Z', toning(g, '#6b4326', '#3a2212', 38, 74), '#2a1a10', 3); }],
+    ['hjarta', 'Hjärta', g => { ks(g, 'M50 84C20 62 12 47 14 34C17 16 40 13 50 31C60 13 83 16 86 34C88 47 80 62 50 84Z', toning(g, '#ff6a7d', '#d9203c'), '#a5142c', 3); kc(g, 32, 34, 7, 'rgba(255,255,255,.65)', null, 0, 5); }],
+    ['stjarna', 'Stjärna', g => { kv2(g, stj(50, 52, 40, .5).map(p => [p[0], 104 - p[1]]), toning(g, '#ffe45c', '#f5a70c'), '#c77d05', 4); kc(g, 43, 50, 3.4, '#5a3a05'); kc(g, 57, 50, 3.4, '#5a3a05'); ks(g, 'M42 58Q50 66 58 58', null, '#5a3a05', 3); }],
+    ['blomma', 'Blomma', g => { for(let k = 0; k < 6; k++){ const a = k * PI / 3; kc(g, 50 + 23 * cos(a), 50 + 23 * sin(a), 15, toning(g, '#ff9ed0', '#ee4f9c'), '#c42f79', 3); } kc(g, 50, 50, 14, '#ffd23c', '#d99a0b', 3); }],
+    ['krona', 'Krona', g => { ks(g, 'M15 76L10 32L31 52L50 20L69 52L90 32L85 76Z', toning(g, '#ffe062', '#f0a010', 20, 80), '#b87506', 4); [[10, 31, '#e8473c'], [50, 20, '#2f6fd6'], [90, 31, '#e8473c']].forEach(([x, y, c]) => kc(g, x < 20 ? 12 : x > 80 ? 88 : x, y, 6, c)); [[32, '#2f9e44'], [50, '#e8473c'], [68, '#2f9e44']].forEach(([x, c]) => kc(g, x, 66, 5, c)); }],
+    ['fjaril', 'Fjäril', g => { [1, -1].forEach(s => { g.save(); g.translate(50, 0); g.scale(s, 1); ks(g, 'M2 48C12 14 42 10 41 32C41 46 20 52 2 52Z', toning(g, '#8d6bf0', '#4b8df0', 15, 55), '#3a2f7a', 3); ks(g, 'M2 52C20 52 36 58 32 74C28 88 10 82 2 58Z', toning(g, '#ff9b4a', '#ff6fa8', 52, 85), '#3a2f7a', 3); kc(g, 27, 31, 6, '#ffe45c'); kc(g, 20, 68, 4.5, '#ffe45c'); ks(g, 'M1 34Q6 20 12 18', null, '#3a2f7a', 3); g.restore(); }); kc(g, 50, 52, 4.5, '#3a2f7a', null, 0, 21); }],
+    ['nyckelpiga', 'Nyckelpiga', g => { kc(g, 50, 26, 15, '#2a2622'); kc(g, 50, 56, 32, toning(g, '#ff5a48', '#cf1f1f', 26, 88), '#2a2622', 4, 30); ks(g, 'M50 27V86', null, '#2a2622', 4); [[35, 44], [65, 44], [32, 64], [68, 64], [42, 77], [58, 77]].forEach(([x, y]) => kc(g, x, y, 5.5, '#2a2622')); kc(g, 44, 21, 4, '#ffffff'); kc(g, 56, 21, 4, '#ffffff'); }],
+    ['blixt', 'Blixt', g => kv2(g, [[58, 10], [22, 55], [45, 55], [36, 91], [78, 41], [54, 41], [68, 10]], toning(g, '#fff06a', '#ffa516', 10, 90), '#c77d05', 4)],
+    ['regnbage', 'Regnbåge', g => { ['#e8473c', '#f28a2e', '#f5c02e', '#2f9e44', '#2f6fd6'].forEach((c, k) => { g.beginPath(); g.arc(50, 70, 39 - k * 6, PI, 0); g.strokeStyle = c; g.lineWidth = 6.6; g.stroke(); }); [[17, 70], [83, 70]].forEach(([x, y]) => [[-7, 2, 9], [3, -3, 10], [9, 3, 8]].forEach(([a, b, r]) => kc(g, x + a * .8, y + b, r, '#eef6ff'))); }],
+    ['rosett', 'Rosett', g => { [1, -1].forEach(s => { g.save(); g.translate(50, 0); g.scale(s, 1); ks(g, 'M4 50C14 28 34 22 41 28C45 42 45 60 41 73C34 78 14 72 4 50Z', toning(g, '#ff8ac0', '#e0418f', 25, 75), '#ab2468', 3); ks(g, 'M10 50Q24 44 33 40M10 52Q24 56 33 62', null, '#ab2468', 2.5); g.restore(); }); kc(g, 50, 50, 10, '#ff5fa6', '#ab2468', 3, 12); }],
+    ['jordgubbe', 'Jordgubbe', g => { ks(g, 'M50 90C22 76 12 50 20 36C28 26 72 26 80 36C88 50 78 76 50 90Z', toning(g, '#ff5a5a', '#d4202f', 28, 90), '#a5142c', 3); [[35, 46], [50, 50], [65, 46], [41, 62], [59, 62], [50, 75], [28, 56], [72, 56]].forEach(([x, y]) => kc(g, x, y, 1.9, '#ffe08a', null, 0, 3)); ks(g, 'M50 34L30 40L34 27L20 22L40 19L50 8L60 19L80 22L66 27L70 40Z', '#4fb84a', '#2a7a2a', 3); }],
+    ['eld', 'Eld', g => { ks(g, 'M50 92C24 92 16 74 20 58C23 46 32 42 33 27C44 33 46 41 47 47C55 36 53 20 48 8C68 18 84 42 81 64C79 82 68 92 50 92Z', toning(g, '#ff9a2e', '#e8361f', 10, 92), '#a82412', 3); ks(g, 'M50 88C36 88 32 76 36 66C39 59 45 57 47 49C58 56 66 66 64 76C62 84 57 88 50 88Z', toning(g, '#fff07a', '#ffb21c', 50, 88)); }],
+    ['tass', 'Tass', g => { ks(g, 'M50 48C64 48 78 62 76 75C74 87 60 82 50 82C40 82 26 87 24 75C22 62 36 48 50 48Z', '#6b4326'); [[24, 44, 8, 11], [41, 28, 8.5, 12], [59, 28, 8.5, 12], [76, 44, 8, 11]].forEach(([x, y, a, b]) => kc(g, x, y, a, '#6b4326', null, 0, b)); }]
+  ];
+  const KID = {}; KM.forEach((k, i) => { KID[k[0]] = i; });
+  let KARTA = null;   // alla märken i en bild 1024 × 1024, 4 × 4 rutor
+  function karta(){
+    if(KARTA) return KARTA; const S = 256, c = KARTA = duk(S * 4, S * 4), g = c.getContext('2d');
+    KM.forEach((k, i) => { const a = duk(S, S), q = a.getContext('2d'); q.translate(S * .08, S * .08); q.scale(S * .0084, S * .0084); q.lineJoin = q.lineCap = 'round'; k[2](q);
+      const v = duk(S, S), w = v.getContext('2d'); for(let n = 0; n < 28; n++) w.drawImage(a, 9 * cos(n * PI / 14), 9 * sin(n * PI / 14)); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#ffffff'; w.fillRect(0, 0, S, S);
+      const x = i % 4 * S, y = (i >> 2) * S; g.save(); g.shadowColor = 'rgba(30,20,10,.38)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.drawImage(v, x, y); g.restore(); g.drawImage(a, x, y); });
+    return c;
+  }
+  // Ett märke: {k: id, x, y (i 400 × 300), s: storlek, v: vridning}.
+  function ritaMarke(g, h, q, alfa){ const i = KID[h.k]; if(i === undefined) return; const s = h.s * q; g.save(); g.globalAlpha = alfa === undefined ? 1 : alfa; g.translate(h.x * q, h.y * q); g.rotate(h.v || 0); g.drawImage(karta(), i % 4 * 256, (i >> 2) * 256, 256, 256, -s / 2, -s / 2, s, s); g.restore(); }
+  // Var märket sitter fast: {d: delen, x, y}, eller null när det hör till bakgrunden. En krona som bara vilar mot huvudet räknas till figuren.
+  function pa(R, h){
+    const q = R.W / 400, at = (x, y) => { const a = Math.round(x * q), b = Math.round(y * q); if(a < 0 || b < 0 || a >= R.W || b >= R.H) return null; const n = R.id[b * R.W + a]; return n >= R.nBak ? R.info[n] : null; }, m = at(h.x, h.y); if(m) return {d: m, x: h.x, y: h.y};
+    let bra = null, L = 1e9, n = 0, alla = 0; const r = h.s * .40; for(let y = -r; y <= r; y += r / 12) for(let x = -r; x <= r; x += r / 12){ const l = hyp(x, y); if(l > r) continue; alla++; const d = at(h.x + x, h.y + y); if(d){ n++; if(l < L){ L = l; bra = {d, x: h.x + x, y: h.y + y}; } } }
+    return n / alla > .07 ? bra : null;
+  }
+  // Märket som en tunn yta som följer figurens form. Det som sticker utanför kanten står rakt ut.
+  function markesyta(R, h, sida, fast){
+    const N = 14, L = h.s / 100, v = [], I = [], i = KID[h.k], cx = h.x / 100 - 2, cy = 3 - h.y / 100, c = cos(h.v || 0), s = sin(h.v || 0), Z = (x, y) => { const a = Math.round((x + 2) * R.W / 4), b = Math.round((3 - y) * R.W / 4); return a < 0 || b < 0 || a >= R.W || b >= R.H || R.id[b * R.W + a] < R.nBak ? -1e9 : R.z[b * R.W + a]; }, fx = fast.x / 100 - 2, fy = 3 - fast.y / 100, z0 = Z(fx, fy), Q = [], P = [];
+    for(let b = 0; b <= N; b++) for(let a = 0; a <= N; a++){ const u = (a / N - .5) * L, w = (.5 - b / N) * L, dx = u * c + w * s, dy = w * c - u * s; let z = z0; for(let k = 1; k <= 24; k++){ const q = Z(fx + (cx + dx - fx) * k / 24, fy + (cy + dy - fy) * k / 24); if(q > -1e8 && Math.abs(q - z) < .16 && q > z0 - L * .6) z = q; } Q.push([cx + dx, cy + dy, z]); }
+    // Ligger utanpå allt som buktar ut under märket.
+    Q.forEach((p, k) => { const a = k % (N + 1), b = k / (N + 1) | 0; let m = p[2]; for(let y = -1; y <= 1; y++) for(let x = -1; x <= 1; x++) if(a + x >= 0 && a + x <= N && b + y >= 0 && b + y <= N) m = Math.max(m, Q[k + x + y * (N + 1)][2]); P.push([p[0], p[1], m + .018]); });
+    const at = (a, b) => P[Math.max(0, Math.min(N, b)) * (N + 1) + Math.max(0, Math.min(N, a))];
+    for(let b = 0; b <= N; b++) for(let a = 0; a <= N; a++){ const p = at(a, b), e = at(a + 1, b), f = at(a - 1, b), g = at(a, b - 1), h2 = at(a, b + 1), A = [0, 1, 2].map(k => e[k] - f[k]), B = [0, 1, 2].map(k => g[k] - h2[k]), n = nrm(A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]);
+      v.push(p[0], p[1], p[2] * sida, n[0], n[1], n[2] * sida, (i % 4 + .015 + .97 * a / N) / 4, ((i >> 2) + .015 + .97 * b / N) / 4, 0, -1, .35, 0); if(a < N && b < N){ const q = b * (N + 1) + a; I.push(...(sida > 0 ? [q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2] : [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1])); } }
+    return {v, I};
+  }
   const COLORS = [
     ['Röd', '#e8473c'], ['Orange', '#f28a2e'], ['Gul', '#f5c02e'], ['Ljusgrön', '#8bd25f'], ['Grön', '#2f9e44'],
     ['Ljusblå', '#7ec8f2'], ['Blå', '#2f6fd6'], ['Lila', '#9a5bd6'], ['Rosa', '#ff8fb7'], ['Brun', '#8a5a2b'],
     ['Ljusbrun', '#f2c9a0'], ['Grå', '#9aa3ad'], ['Svart', '#2a2a2a'], ['Vit', '#ffffff']
   ];
-
-  // ---------- Bilderna ----------
-  // Varje bild är ytor som går att fylla (i ritordning, bakgrunden först) och linjer ovanpå som inte fylls.
-  // Ytor: [taggnamn, attribut]. Bilderna ritas i 400 × 300.
-  const BG = ['rect', {x: 0, y: 0, width: 400, height: 300}];
-  const wheel = (x, y, r) => [['circle', {cx: x, cy: y, r}], ['circle', {cx: x, cy: y, r: Math.round(r * 0.42)}]];
-  const PICS = [
-    {id: 'fagel', name: 'Fågel', regions: [BG,
-      ['path', {d: 'M20 238 Q200 222 385 236 L385 252 Q200 240 20 254 Z'}],
-      ['path', {d: 'M128 158 L58 124 L66 182 Z'}],
-      ['ellipse', {cx: 200, cy: 165, rx: 82, ry: 60}],
-      ['ellipse', {cx: 220, cy: 185, rx: 46, ry: 32}],
-      ['path', {d: 'M148 152 Q192 118 236 160 Q194 204 148 152 Z'}],
-      ['circle', {cx: 270, cy: 112, r: 40}],
-      ['path', {d: 'M304 104 L342 116 L304 128 Z'}],
-      ['circle', {cx: 282, cy: 102, r: 10}],
-      ['circle', {cx: 340, cy: 52, r: 26}]
-    ], lines: '<circle cx="284" cy="103" r="4.5" fill="#222"/><path d="M190 222 L186 240 M212 222 L216 240 M180 240 h14 M208 240 h14" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/>'},
-
-    {id: 'polisbil', name: 'Polisbil', regions: [BG,
-      ['rect', {x: 0, y: 214, width: 400, height: 86}],
-      ['path', {d: 'M38 196 L38 152 Q44 140 70 138 L122 136 L162 100 L272 100 L312 136 L356 140 Q366 146 366 162 L366 196 Z'}],
-      ['rect', {x: 38, y: 158, width: 328, height: 18}],
-      ['path', {d: 'M170 108 L205 108 L205 134 L142 134 Z'}],
-      ['path', {d: 'M212 108 L264 108 L296 134 L212 134 Z'}],
-      ['rect', {x: 196, y: 86, width: 21, height: 13}], ['rect', {x: 217, y: 86, width: 21, height: 13}],
-      ['circle', {cx: 356, cy: 150, r: 6}],
-      ...wheel(110, 196, 28), ...wheel(300, 196, 28)
-    ], lines: '<path d="M208 136 L208 196 M140 150 h16 M232 150 h16" stroke="#222" stroke-width="3" fill="none"/><text x="246" y="173" font-family="system-ui,sans-serif" font-weight="900" font-size="15" fill="#fff" stroke="#222" stroke-width="3" paint-order="stroke">POLIS</text>'},
-
-    {id: 'brandbil', name: 'Brandbil', regions: [BG,
-      ['rect', {x: 0, y: 220, width: 400, height: 80}],
-      ['rect', {x: 38, y: 118, width: 236, height: 80}],
-      ['path', {d: 'M272 198 L272 108 L322 108 L360 150 L360 198 Z'}],
-      ['path', {d: 'M282 116 L318 116 L346 150 L282 150 Z'}],
-      ['rect', {x: 46, y: 98, width: 216, height: 14}],
-      ['rect', {x: 52, y: 132, width: 62, height: 48}], ['rect', {x: 124, y: 132, width: 62, height: 48}], ['rect', {x: 196, y: 132, width: 62, height: 48}],
-      ['rect', {x: 300, y: 96, width: 28, height: 12}],
-      ...wheel(98, 202, 24), ...wheel(176, 202, 24), ...wheel(316, 202, 24)
-    ], lines: '<path d="M66 98 v14 M90 98 v14 M114 98 v14 M138 98 v14 M162 98 v14 M186 98 v14 M210 98 v14 M234 98 v14" stroke="#222" stroke-width="3"/><path d="M38 188 h322" stroke="#222" stroke-width="3"/>'},
-
-    {id: 'hjullastare', name: 'Hjullastare', regions: [BG,
-      ['rect', {x: 0, y: 234, width: 400, height: 66}],
-      ['rect', {x: 104, y: 150, width: 50, height: 50}],
-      ['rect', {x: 122, y: 112, width: 10, height: 38}],
-      ['path', {d: 'M150 206 L150 140 L252 140 L268 172 L268 206 Z'}],
-      ['path', {d: 'M174 140 L174 78 L240 78 L252 140 Z'}],
-      ['path', {d: 'M184 88 L232 88 L242 132 L184 132 Z'}],
-      ['path', {d: 'M262 168 L322 148 L332 164 L272 188 Z'}],
-      ['path', {d: 'M312 136 L374 136 L386 210 L332 210 Q314 184 312 136 Z'}],
-      ...wheel(160, 216, 36), ...wheel(292, 216, 36)
-    ], lines: ''},
-
-    {id: 'mobilkran', name: 'Mobilkran', regions: [BG,
-      ['rect', {x: 0, y: 236, width: 400, height: 64}],
-      ['rect', {x: 50, y: 198, width: 12, height: 32}], ['rect', {x: 292, y: 198, width: 12, height: 32}],
-      ['rect', {x: 38, y: 172, width: 284, height: 30}],
-      ['path', {d: 'M320 202 L320 134 L362 134 L382 166 L382 202 Z'}],
-      ['path', {d: 'M328 142 L356 142 L372 166 L328 166 Z'}],
-      ['rect', {x: 68, y: 140, width: 28, height: 32}],
-      ['rect', {x: 96, y: 132, width: 92, height: 40}],
-      ['path', {d: 'M150 142 L322 40 L334 54 L166 154 Z'}],
-      ['path', {d: 'M318 112 q8 14 0 22 q-10 4 -12 -6'}],
-      ...wheel(92, 214, 20), ...wheel(144, 214, 20), ...wheel(252, 214, 20), ...wheel(350, 214, 20)
-    ], lines: '<path d="M328 52 L328 110" stroke="#222" stroke-width="3"/><path d="M180 132 L322 46" stroke="#222" stroke-width="2" stroke-dasharray="6 6"/>'},
-
-    {id: 'gravmaskin', name: 'Grävmaskin', regions: [BG,
-      ['rect', {x: 0, y: 238, width: 400, height: 62}],
-      ['path', {d: 'M88 236 L270 236 Q292 236 292 214 Q292 192 270 192 L88 192 Q66 192 66 214 Q66 236 88 236 Z'}],
-      ['circle', {cx: 92, cy: 214, r: 12}], ['circle', {cx: 150, cy: 214, r: 12}], ['circle', {cx: 208, cy: 214, r: 12}], ['circle', {cx: 266, cy: 214, r: 12}],
-      ['rect', {x: 96, y: 140, width: 142, height: 50}],
-      ['rect', {x: 104, y: 84, width: 68, height: 56}],
-      ['rect', {x: 112, y: 92, width: 52, height: 38}],
-      ['path', {d: 'M226 150 L298 70 L314 80 L242 166 Z'}],
-      ['path', {d: 'M298 70 L352 108 L342 122 L292 86 Z'}],
-      ['path', {d: 'M336 108 L378 124 L362 172 L328 150 Z'}]
-    ], lines: ''},
-
-    {id: 'traktor', name: 'Traktor', regions: [BG,
-      ['rect', {x: 0, y: 248, width: 400, height: 52}],
-      ['rect', {x: 174, y: 150, width: 152, height: 46}],
-      ['rect', {x: 270, y: 110, width: 9, height: 40}],
-      ['rect', {x: 324, y: 156, width: 12, height: 36}],
-      ['path', {d: 'M98 150 L110 66 L192 66 L196 150 Z'}],
-      ['path', {d: 'M118 76 L184 76 L188 140 L114 140 Z'}],
-      ...wheel(122, 200, 56), ...wheel(300, 216, 32)
-    ], lines: '<path d="M80 200 h84 M122 158 v84" stroke="#222" stroke-width="2" opacity=".35"/>'},
-
-    {id: 'segelbat', name: 'Segelbåt', regions: [BG,
-      ['path', {d: 'M0 214 Q50 200 100 214 Q150 228 200 214 Q250 200 300 214 Q350 228 400 214 L400 300 L0 300 Z'}],
-      ['circle', {cx: 72, cy: 66, r: 32}],
-      ['path', {d: 'M200 40 L200 182 L106 182 Z'}],
-      ['path', {d: 'M212 64 L212 182 L292 182 Z'}],
-      ['path', {d: 'M200 40 L232 48 L200 58 Z'}],
-      ['path', {d: 'M92 190 L318 190 L290 232 L120 232 Z'}],
-      ['circle', {cx: 150, cy: 210, r: 7}], ['circle', {cx: 200, cy: 210, r: 7}], ['circle', {cx: 250, cy: 210, r: 7}]
-    ], lines: '<path d="M206 36 L206 190" stroke="#222" stroke-width="5"/><path d="M40 260 q12 -8 24 0 M300 270 q12 -8 24 0" stroke="#222" stroke-width="3" fill="none"/>'}
-  ];
-
-  const attrs = a => Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ');
-  // Varje yta ritas med sin fyllning, de penseldrag som gjorts i den (klippta till ytan, så att färgen
-  // aldrig hamnar utanför linjerna) och sin kontur. Senare ytor täcker tidigare, som i en vanlig
-  // målarbok. Linjerna som inte går att fylla ligger överst.
-  let picUid = 0;
-  const ptsToD = p => p.length < 4 ? '' : `M${p[0]} ${p[1]}` + (p.length === 2 ? ' l0.01 0' : '') + Array.from({length: p.length / 2 - 1}, (_, k) => ` L${p[2 + k * 2]} ${p[3 + k * 2]}`).join('') + (p.length === 2 ? '' : '');
-  const strokeSvg = st => `<path d="${st.p.length === 2 ? `M${st.p[0]} ${st.p[1]} l0.01 0` : ptsToD(st.p)}" stroke="${st.c}" stroke-width="${st.w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  function picSvg(p, pic, interactive){
-    const id = 'flp' + (picUid++), fills = pic.f, byR = {};
-    (pic.s || []).forEach(st => { (byR[st.i] = byR[st.i] || []).push(st); });
-    const clips = p.regions.map(([tag, a], i) => `<clipPath id="${id}c${i}"><${tag} ${attrs(a)}/></clipPath>`).join('');
-    const body = p.regions.map(([tag, a], i) =>
-      `<${tag} ${attrs(a)} class="fr" data-i="${i}" fill="${fills[i] || '#ffffff'}"${interactive ? ' role="button" aria-label="Yta ' + (i + 1) + '"' : ''}/>`
-      + `<g class="pg" data-i="${i}" clip-path="url(#${id}c${i})" pointer-events="none">${(byR[i] || []).map(strokeSvg).join('')}</g>`
-      + `<${tag} ${attrs(a)} fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" pointer-events="none"/>`).join('');
-    return `<svg viewBox="0 0 400 300" aria-hidden="${interactive ? 'false' : 'true'}"><defs>${clips}</defs>${body}<g pointer-events="none">${p.lines}</g></svg>`;
-  }
+  const TUMME = {};   // små bilders delnummer och linjer, räknas ut en gång per bild
 
   function start(root, opts){
     opts = opts || {};
     const store = opts.storage || {get(){ return null; }, set(){}};
-    const load = id => {
-      let d = null; try{ d = JSON.parse(store.get('bild-' + id) || 'null'); }catch(e){}
-      if(Array.isArray(d)) return {f: d, s: []};
-      return d && Array.isArray(d.f) ? {f: d.f, s: Array.isArray(d.s) ? d.s : []} : {f: [], s: []};
-    };
-    const keep = (id, pic) => { try{ store.set('bild-' + id, JSON.stringify(pic)); }catch(e){} };
+    const load = id => { try{ const d = JSON.parse(store.get('mal-' + id) || '[]'); return Array.isArray(d) ? d.filter(h => h && ((h.r && h.c) || KID[h.k] !== undefined || h.bort)) : []; }catch(e){ return []; } };
+    const keep = (id, H) => { try{ store.set('mal-' + id, JSON.stringify(H)); }catch(e){} };
     // Stor nivå: pensel (förvald) och fyll. Liten nivå: bara fyll.
-    const BRUSH = opts.level === 'big';
-    const SIZES = [{w: 5, name: 'Liten pensel'}, {w: 11, name: 'Mellan pensel'}, {w: 22, name: 'Stor pensel'}];
-    const MAX_STROKES = 600;
+    const BRUSH = opts.level === 'big', SIZES = [{w: 5, name: 'Liten'}, {w: 11, name: 'Mellan'}, {w: 22, name: 'Stor'}], MAX = 600, KS = [36, 58, 92];
+    const lugn = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    if(!document.getElementById('fl-css')){
-      const s = document.createElement('style'); s.id = 'fl-css'; s.textContent = CSS; document.head.append(s);
-    }
+    { const o = document.getElementById('fl-css'); if(o) o.remove(); }
+    if(!document.getElementById('fl-css2')){ const s = document.createElement('style'); s.id = 'fl-css2'; s.textContent = CSS; document.head.append(s); }
     root.innerHTML = '';
-    const el = document.createElement('div'); el.className = 'fl';
-    root.append(el);
+    const el = document.createElement('div'); el.className = 'fl'; root.append(el);
 
     // ---------- Ljud ----------
-    let ac = null;
-    function tone(freqs, vol){
-      if(!opts.sound) return;
-      try{
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        freqs.forEach((f, i) => {
-          const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.1;
-          o.type = 'sine'; o.frequency.value = f;
-          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-          o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.25);
-        });
-      }catch(e){}
-    }
-    function say(text){
-      if(!opts.sound || !window.speechSynthesis) return;
-      try{
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'sv-SE'; u.rate = 0.95;
-        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv')));
-        if(v) u.voice = v;
-        speechSynthesis.speak(u);
-      }catch(e){}
+    let ac = null, dod = false, brus = null, ljudUt = null;
+    const actx = () => { if(!opts.sound || dod) return null; try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume(); }catch(e){ return null; } return ac; };
+    function tone(freqs, vol){ const a = actx(); if(!a) return; freqs.forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * 0.1; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.25); }); }
+    function say(text){ if(!opts.sound || !window.speechSynthesis) return;
+      try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE'; u.rate = 0.95; const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+    // Figurens läte. Allt går genom ljudUt så att det kan tystas när man lämnar scenen.
+    function tystna(){ if(ljudUt && ac){ const g = ljudUt; ljudUt = null; try{ g.gain.setTargetAtTime(0.0001, ac.currentTime, .06); setTimeout(() => { try{ g.disconnect(); }catch(e){} }, 400); }catch(e){} } }
+    function late(typ, D){
+      const a = actx(); if(!a) return; tystna(); const ut = ljudUt = a.createGain(), t0 = a.currentTime + .05; ut.gain.value = .8; ut.connect(a.destination);
+      const osc = (ty, P, vol, d0, dur, filt) => { const o = a.createOscillator(), g = a.createGain(); o.type = ty; P.forEach(([q, f], k) => k ? o.frequency.linearRampToValueAtTime(f, t0 + d0 + q) : o.frequency.setValueAtTime(f, t0 + d0)); g.gain.setValueAtTime(.0001, t0 + d0); g.gain.linearRampToValueAtTime(vol, t0 + d0 + Math.min(.06, dur * .2)); g.gain.setValueAtTime(vol, t0 + d0 + dur * .7); g.gain.linearRampToValueAtTime(.0001, t0 + d0 + dur); if(filt){ const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filt; o.connect(f).connect(g).connect(ut); } else o.connect(g).connect(ut); o.start(t0 + d0); o.stop(t0 + d0 + dur + .05); };
+      const sus = (f, vol, d0, dur, q, ty) => { if(!brus){ brus = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = brus.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), fi = a.createBiquadFilter(), g = a.createGain(); s.buffer = brus; s.loop = true; fi.type = ty || 'lowpass'; fi.frequency.value = f; fi.Q.value = q || .7; g.gain.setValueAtTime(.0001, t0 + d0); g.gain.linearRampToValueAtTime(vol, t0 + d0 + dur * .2); g.gain.setValueAtTime(vol, t0 + d0 + dur * .7); g.gain.linearRampToValueAtTime(.0001, t0 + d0 + dur); s.connect(fi).connect(g).connect(ut); s.start(t0 + d0); s.stop(t0 + d0 + dur + .05); };
+      const motor = v => { osc('sawtooth', [[0, 42], [.7, 46], [1.8, 95], [2.6, 80], [D - .6, 52], [D, 42]], .10 * v, 0, D, 320); osc('square', [[0, 21], [.7, 23], [1.8, 47], [2.6, 40], [D - .6, 26], [D, 21]], .07 * v, 0, D, 200); };
+      ({siren(){ motor(.7); const n = Math.floor((D - 1) / 1); for(let k = 0; k < n; k++){ osc('triangle', [[0, 440]], .07, .4 + k, .5); osc('triangle', [[0, 587]], .07, .9 + k, .5); } }, motor(){ motor(1.2); }, hav(){ [0, 2.2, 4.4].forEach(k => sus(700, .10, k, 2.4)); }, rotor(){ const n = Math.floor(D * 9); for(let k = 0; k < n; k++) sus(260, .22 * Math.min(1, k / 8, (n - k) / 8), k / 9, .10); }, pip(){ [0, .25, .5, 1.6, 1.85, 3, 3.25, 3.5].forEach(k => osc('sine', [[0, 2100], [.07, 3000], [.14, 2300]], .06, k, .15)); }, jama(){ [.2, 2.4].forEach(k => { osc('sawtooth', [[0, 520], [.18, 760], [.75, 430]], .07, k, .8, 1500); osc('sine', [[0, 1040], [.18, 1520], [.75, 860]], .03, k, .8); }); }, trumpet(){ [.4, 6.8].forEach(k => [1, 1.5].forEach(m => osc('sawtooth', [[0, 300 * m], [.25, 560 * m], [.8, 520 * m], [1.1, 380 * m]], .05, k, 1.1, 2200))); }, kvack(){ [0, .7, 1.4, 2.1, 2.8, 3.5].forEach(k => [0, .11].forEach(q => osc('square', [[0, 170], [.09, 240]], .07, k + q, .10, 900))); }, vral(){ [.1, D - 2.0].forEach(k => { osc('sawtooth', [[0, 58], [.4, 92], [1.5, 44]], .20, k, 1.6, 620); osc('sawtooth', [[0, 60], [.4, 95], [1.5, 45]], .16, k, 1.6, 480); sus(420, .16, k, 1.5); }); }, raket(){ sus(520, .28, .1, 3.2); sus(180, .30, .1, 3.2); sus(420, .22, 3.6, 3); }, robot(){ [523, 659, 587, 784, 698, 880, 784, 1047, 659, 523, 784, 1047].forEach((f, k) => osc('square', [[0, f]], .035, k * .42, .16, 2400)); }, ufo(){ const P = []; for(let k = 0; k <= D * 8; k++) P.push([k / 8, k % 2 ? 620 + 60 * Math.sin(k * .3) : 480 + 60 * Math.sin(k * .3)]); osc('sine', P, .07, 0, D); }, glitter(){ [1047, 1319, 1568, 2093, 1760, 2349, 2093, 2637].forEach((f, k) => osc('sine', [[0, f]], .05, k * .16 + (k > 3 ? 1.2 : 0), .5)); }}[typ] || (() => {}))();
     }
 
-    let color = 0, ro = null, yayTimer = null, sureTimer = null;
+    let color = 0, mark = 0, ro = null, sureTimer = null, bok = 0, raf = 0, scen = null, stadar = null;
+    const stadaVy = () => { if(ro){ ro.disconnect(); ro = null; } clearTimeout(sureTimer); if(stadar){ const f = stadar; stadar = null; f(); } };
 
     // ---------- Välj bild ----------
+    function tumme(p, cv){ const W = 400; let t = TUMME[p.id]; if(!t){ const mod = byggBild(p), R = rastrera(mod, W * 2), l = linjer(R, 1.5); t = TUMME[p.id] = {mod: {reg: mod.reg}, R: {id: R.id, info: R.info.map(d => d && {r: d.r, o: d.o}), W: R.W, H: R.H}, l}; }
+      cv.width = W; cv.height = W * .75; const g = cv.getContext('2d'), H = load(p.id); g.fillStyle = '#fff'; g.fillRect(0, 0, W, W); if(H.length){ const m = malning(t.mod, t.R, W); m.om(H); g.drawImage(m.duken, 0, 0); } g.drawImage(t.l, 0, 0, W, W * .75); H.forEach(h => { if(h.k) ritaMarke(g, h, W / 400); }); }
     function showList(){
-      if(ro){ ro.disconnect(); ro = null; }
-      el.innerHTML = `<div class="fl-top"><div class="fl-title">Färglägg</div></div><div class="fl-list" role="group" aria-label="Bilder"></div>`;
-      const list = el.querySelector('.fl-list');
-      PICS.forEach(p => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-thumb';
-        b.innerHTML = picSvg(p, load(p.id), false) + '<span class="nm"></span>';
-        b.querySelector('.nm').textContent = p.name;
-        b.setAttribute('aria-label', 'Färglägg ' + p.name.toLowerCase());
-        b.addEventListener('click', () => { tone([523, 659]); say(p.name); showPic(p); });
-        list.append(b);
-      });
+      stadaVy();
+      el.innerHTML = `<div class="fl-top"><div class="fl-title">Färglägg</div><div class="fl-flikar" role="group" aria-label="Målarböcker">${BOCKER.map((b, k) => `<button type="button" data-b="${k}" aria-pressed="${k === bok}"><span aria-hidden="true">${b.ikon}</span> ${b.namn}</button>`).join('')}</div></div><div class="fl-list" role="group" aria-label="Bilder"></div>`;
+      const list = el.querySelector('.fl-list'); let kvar = null;
+      const fyll = () => { clearTimeout(kvar); list.innerHTML = ''; const ko = BOCKER[bok].bilder.map(p => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-thumb'; b.innerHTML = '<canvas width="400" height="300" aria-hidden="true"></canvas><span class="nm"></span>'; b.querySelector('.nm').textContent = p.namn; b.setAttribute('aria-label', 'Färglägg ' + p.namn.toLowerCase()); b.addEventListener('click', () => { tone([523, 659]); say(p.namn); showPic(p); }); list.append(b); return [p, b.querySelector('canvas')]; }); list.dataset.n = ko.length;
+        const nasta = () => { const k = ko.shift(); if(!k || dod) return; tumme(k[0], k[1]); kvar = setTimeout(nasta, 0); }; kvar = setTimeout(nasta, 0); };
+      el.querySelectorAll('[data-b]').forEach(b => b.addEventListener('click', () => { bok = +b.dataset.b; el.querySelectorAll('[data-b]').forEach(q => q.setAttribute('aria-pressed', String(q === b))); tone([500 + bok * 60], .07); say(BOCKER[bok].namn); fyll(); }));
+      stadar = () => clearTimeout(kvar); fyll();
     }
 
     // ---------- Måla ----------
     function showPic(p){
-      let pic = load(p.id), undo = [], tool = BRUSH ? 'brush' : 'fill', size = 1;
+      stadaVy(); let H = load(p.id), tool = BRUSH ? 'brush' : 'fill', size = 1, drar = false;
       el.innerHTML = `
         <div class="fl-top"><button type="button" class="fl-btn" data-a="list">← Bilder</button><div class="fl-title"></div>
-          <button type="button" class="fl-btn" data-a="undo">↶ Ångra</button><button type="button" class="fl-btn" data-a="clear">Sudda allt</button><button type="button" class="fl-btn done" data-a="done">Klar!</button></div>
-        <div class="fl-main"><div class="fl-pic"><div class="fl-yay" aria-live="polite"><div class="stars">🎨⭐🎨</div><div class="big">Så fint!</div></div></div><div class="fl-side"><div class="fl-pal" role="group" aria-label="Färger"></div></div></div>`;
-      el.querySelector('.fl-title').textContent = p.name;
-      const picEl = el.querySelector('.fl-pic'), pal = el.querySelector('.fl-pal'), main = el.querySelector('.fl-main'), yay = el.querySelector('.fl-yay');
-      let svg = null;
-      const draw = () => {
-        picEl.querySelector('svg') && picEl.querySelector('svg').remove();
-        picEl.insertAdjacentHTML('afterbegin', picSvg(p, pic, true));
-        svg = picEl.querySelector('svg');
-        svg.style.touchAction = 'none';
-        svg.addEventListener('pointerdown', down);
-      };
-      // Den översta ytan under fingret.
-      const regionAt = (x, y) => { const hit = document.elementsFromPoint(x, y).find(n => n.classList && n.classList.contains('fr') && svg.contains(n)); return hit ? +hit.dataset.i : -1; };
-      function toSvg(e){ const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]; }
-      function down(e){
-        const i = regionAt(e.clientX, e.clientY); if(i < 0) return;
-        e.preventDefault();
-        if(tool === 'fill'){ fill(i); return; }
-        if(pic.s.length >= MAX_STROKES) pic.s.shift();
+          <button type="button" class="fl-btn" data-a="undo">↶ Ångra</button><button type="button" class="fl-btn" data-a="clear">Sudda allt</button><button type="button" class="fl-btn done" data-a="done">✨ Klar!</button></div>
+        <div class="fl-main"><div class="fl-pic"><div class="fl-ark"></div></div><div class="fl-side"><div class="fl-pal" role="group" aria-label="Färger"></div></div></div>`;
+      el.querySelector('.fl-title').textContent = p.namn;
+      const picEl = el.querySelector('.fl-pic'), ark = el.querySelector('.fl-ark'), pal = el.querySelector('.fl-pal'), main = el.querySelector('.fl-main');
+      const mod = byggBild(p), R = rastrera(mod, 1600), lin = linjer(R, 2.4), mal = malning(mod, R, 1200); mal.om(H); mal.duken.className = lin.className = 'fl-duk'; const kd = duk(1200, 900), kg = kd.getContext('2d'); kd.className = 'fl-duk fl-kd'; let lyft = null; ark.append(mal.duken, lin, kd);
+      const klister = () => { kg.clearRect(0, 0, 1200, 900); H.forEach(h => { if(h.k && h !== lyft) ritaMarke(kg, h, 3); }); if(lyft){ const ute = utanfor(lyft); ritaMarke(kg, {...lyft, s: lyft.s * 1.12}, 3, ute ? .35 : 1); } }, utanfor = h => h.x < 0 || h.y < 0 || h.x > 400 || h.y > 300; klister();
+      // Klistermärken: tryck sätter ett märke, dra flyttar det, tryck på ett märke vrider det, dra ut det ur bilden tar bort det.
+      function marke(e, q){
+        let i = -1; for(let k = H.length - 1; k >= 0; k--) if(H[k].k && hyp(H[k].x - q[0], H[k].y - q[1]) < H[k].s * .40){ i = k; break; }
+        const old = i >= 0 ? H[i] : null, h = old ? {k: old.k, x: old.x, y: old.y, s: old.s, v: old.v} : {k: KM[mark][0], x: q[0], y: q[1], s: KS[size], v: 0}, dx = h.x - q[0], dy = h.y - q[1]; let rort = false;
+        if(old) H.splice(i, 1); H.push(h); lyft = h; drar = true; klister(); try{ lin.setPointerCapture(e.pointerId); }catch(x){} tone([660, 880], .06);
+        const move = ev => { if(ev.pointerId !== e.pointerId) return; const [x, y] = pos(ev); if(!rort && hyp(x - q[0], y - q[1]) < 5) return; rort = true; h.x = Math.round((x + dx) * 10) / 10; h.y = Math.round((y + dy) * 10) / 10; klister(); };
+        const up = ev => { if(ev.pointerId !== e.pointerId) return; lin.removeEventListener('pointermove', move); lin.removeEventListener('pointerup', up); lin.removeEventListener('pointercancel', up); drar = false; lyft = null; H.pop();
+          if(old){ const o = {...old}; let n = o; for(let k = 0; k < 5 && n.fran; k++) n = n.fran.h = {...n.fran.h}; delete n.fran; if(utanfor(h)){ H.push({bort: o, i}); tone([400, 280], .06); } else { if(!rort) h.v = Math.round(((h.v || 0) + PI / 8) * 1000) / 1000; h.fran = {h: o, i}; H.push(h); tone([520], .05); } }
+          else if(!utanfor(h)){ if(H.filter(z => z.k).length >= 60) H.splice(H.findIndex(z => z.k), 1); H.push(h); } keep(p.id, H); klister(); };
+        lin.addEventListener('pointermove', move); lin.addEventListener('pointerup', up); lin.addEventListener('pointercancel', up);
+      }
+      lin.style.touchAction = 'none';
+      const pos = e => { const r = lin.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 4000) / 10, Math.round((e.clientY - r.top) / r.height * 3000) / 10]; };
+      lin.addEventListener('pointerdown', e => {
+        if(drar) return; e.preventDefault(); const q = pos(e); if(tool === 'klister'){ marke(e, q); return; } const r = mal.yta(q[0], q[1]); if(r < 0) return; const c = COLORS[color][1], n = mod.reg[r];
+        if(tool === 'fill'){ let nu = '#ffffff'; for(const h of H) if(h.r === n && !h.p) nu = h.c; if(nu === c && !H.some(h => h.r === n && h.p)) return; const h = {r: n, c}; H.push(h); mal.gor(h); keep(p.id, H); tone([330 + color * 30], .09); return; }
         // Ett penseldrag stannar i den yta där det började.
-        const st = {i, c: COLORS[color][1], w: SIZES[size].w, p: toSvg(e)};
-        pic.s.push(st);
-        const g = svg.querySelector(`.pg[data-i="${i}"]`);
-        g.insertAdjacentHTML('beforeend', strokeSvg(st));
-        const path = g.lastElementChild;
-        svg.setPointerCapture && svg.setPointerCapture(e.pointerId);
-        tone([330 + color * 30], 0.05);
-        const move = ev => {
-          const [x, y] = toSvg(ev), n = st.p.length;
-          if(Math.hypot(x - st.p[n - 2], y - st.p[n - 1]) < 1.6) return;
-          st.p.push(x, y); path.setAttribute('d', ptsToD(st.p));
-        };
-        const up = () => {
-          svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up);
-          undo.push({t: 'stroke'}); keep(p.id, pic);
-        };
-        svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-      }
-      function fill(i){
-        const c = COLORS[color][1];
-        if((pic.f[i] || '#ffffff') === c) return;
-        undo.push({t: 'fill', i, prev: pic.f[i]});
-        pic.f[i] = c; svg.querySelector(`.fr[data-i="${i}"]`).setAttribute('fill', c);
-        keep(p.id, pic);
-        tone([330 + color * 30], 0.09);
-      }
-      // Verktyg på stor nivå: pensel med tre storlekar, och fyll.
-      if(BRUSH){
+        if(H.filter(h => h.p).length >= MAX) H.splice(H.findIndex(h => h.p), 1);
+        const st = {r: n, c, w: SIZES[size].w, p: q}; H.push(st); drar = true; mal.drag(r, c, st.w, st.p); try{ lin.setPointerCapture(e.pointerId); }catch(x){} tone([330 + color * 30], .05);
+        const move = ev => { if(ev.pointerId !== e.pointerId) return; const [x, y] = pos(ev), k = st.p.length; if(hyp(x - st.p[k - 2], y - st.p[k - 1]) < 1.4) return; st.p.push(x, y); mal.drag(r, c, st.w, st.p, k - 2); };
+        const up = ev => { if(ev.pointerId !== e.pointerId) return; lin.removeEventListener('pointermove', move); lin.removeEventListener('pointerup', up); lin.removeEventListener('pointercancel', up); drar = false; keep(p.id, H); };
+        lin.addEventListener('pointermove', move); lin.addEventListener('pointerup', up); lin.addEventListener('pointercancel', up);
+      });
+      const ikon = (c, i) => c.getContext('2d').drawImage(karta(), i % 4 * 256, (i >> 2) * 256, 256, 256, 0, 0, c.width, c.height);
+      const kpal = document.createElement('div'); kpal.className = 'fl-kpal'; kpal.hidden = true; kpal.setAttribute('role', 'group'); kpal.setAttribute('aria-label', 'Klistermärken'); pal.after(kpal);
+      KM.forEach(([, namn], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-km'; b.setAttribute('aria-label', namn); b.setAttribute('aria-pressed', String(i === mark)); b.innerHTML = '<canvas width="112" height="112"></canvas>'; ikon(b.firstChild, i); b.addEventListener('click', () => { mark = i; kpal.querySelectorAll('.fl-km').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); tone([500 + i * 20], .06); say(namn); }); kpal.append(b); });
+      {
         const tools = document.createElement('div'); tools.className = 'fl-tools'; tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Verktyg');
-        tools.innerHTML = `<div class="fl-trow"><button type="button" class="fl-tool" data-t="brush" aria-label="Pensel">🖌️</button><button type="button" class="fl-tool" data-t="fill" aria-label="Fyll hela ytan">🪣</button></div>`
-          + `<div class="fl-trow fl-sizes">${SIZES.map((z, k) => `<button type="button" class="fl-size" data-s="${k}" aria-label="${z.name}"><i style="width:${6 + k * 7}px;height:${6 + k * 7}px"></i></button>`).join('')}</div>`;
-        const paintTools = () => {
-          tools.querySelectorAll('.fl-tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === tool)));
-          tools.querySelectorAll('.fl-size').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === size)));
-          tools.querySelector('.fl-sizes').style.visibility = tool === 'brush' ? 'visible' : 'hidden';
-        };
-        tools.addEventListener('click', ev => {
-          const b = ev.target.closest('button'); if(!b) return;
-          if(b.dataset.t){ tool = b.dataset.t; say(tool === 'brush' ? 'Pensel' : 'Fyll'); }
-          if(b.dataset.s){ size = +b.dataset.s; }
-          tone([600], 0.05); paintTools();
-        });
-        pal.before(tools); paintTools();
+        tools.innerHTML = `<div class="fl-trow">${BRUSH ? '<button type="button" class="fl-tool" data-t="brush" aria-label="Pensel">🖌️</button>' : ''}<button type="button" class="fl-tool" data-t="fill" aria-label="Fyll hela ytan">🪣</button><button type="button" class="fl-tool" data-t="klister" aria-label="Klistermärken"><canvas width="96" height="96"></canvas></button></div><div class="fl-trow fl-sizes">${SIZES.map((z, k) => `<button type="button" class="fl-size" data-s="${k}" aria-label="${z.name}"><i style="width:${6 + k * 7}px;height:${6 + k * 7}px"></i></button>`).join('')}</div>`;
+        const paintTools = () => { tools.querySelectorAll('.fl-tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === tool))); tools.querySelectorAll('.fl-size').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === size))); tools.querySelector('.fl-sizes').style.visibility = tool === 'fill' ? 'hidden' : 'visible'; pal.hidden = tool === 'klister'; kpal.hidden = !pal.hidden; };
+        tools.addEventListener('click', ev => { const b = ev.target.closest('button'); if(!b) return; if(b.dataset.t){ tool = b.dataset.t; say({brush: 'Pensel', fill: 'Fyll', klister: 'Klistermärken'}[tool]); } if(b.dataset.s) size = +b.dataset.s; tone([600], .05); paintTools(); });
+        pal.before(tools); ikon(tools.querySelector('.fl-tool canvas'), 5); paintTools();
       }
-      COLORS.forEach(([name, hex], i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-sw';
-        b.style.background = hex; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(i === color));
-        b.addEventListener('click', () => {
-          color = i;
-          pal.querySelectorAll('.fl-sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
-          tone([440 + i * 20], 0.07); say(name);
-        });
-        pal.append(b);
-      });
+      COLORS.forEach(([name, hx], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-sw'; b.style.background = hx; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(i === color));
+        b.addEventListener('click', () => { color = i; pal.querySelectorAll('.fl-sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); tone([440 + i * 20], .07); say(name); }); pal.append(b); });
       el.querySelector('[data-a="list"]').addEventListener('click', showList);
-      el.querySelector('[data-a="undo"]').addEventListener('click', () => {
-        const last = undo.pop(); if(!last) return;
-        if(last.t === 'stroke') pic.s.pop();
-        else if(last.prev) pic.f[last.i] = last.prev; else delete pic.f[last.i];
-        keep(p.id, pic); draw(); tone([400, 330], 0.07);
-      });
+      el.querySelector('[data-a="undo"]').addEventListener('click', () => { if(drar || !H.length) return; const u = H.pop(), t = u.bort ? {h: u.bort, i: u.i} : u.fran; if(t) H.splice(Math.min(t.i, H.length), 0, t.h); keep(p.id, H); if(u.r) mal.om(H); klister(); tone([400, 330], .07); });
       const clearBtn = el.querySelector('[data-a="clear"]');
-      clearBtn.addEventListener('click', () => {
-        if(!clearBtn.classList.contains('sure')){
-          clearBtn.classList.add('sure'); clearBtn.textContent = 'Tryck igen för att sudda';
-          clearTimeout(sureTimer); sureTimer = setTimeout(() => { clearBtn.classList.remove('sure'); clearBtn.textContent = 'Sudda allt'; }, 3000);
-          return;
-        }
-        clearTimeout(sureTimer); clearBtn.classList.remove('sure'); clearBtn.textContent = 'Sudda allt';
-        pic = {f: [], s: []}; undo = []; keep(p.id, pic); draw(); tone([500, 400, 300], 0.07);
-      });
-      el.querySelector('[data-a="done"]').addEventListener('click', () => {
-        yay.classList.add('on'); tone([523, 659, 784, 1047]); say('Så fint!');
-        clearTimeout(yayTimer); yayTimer = setTimeout(() => yay.classList.remove('on'), 2200);
-        if(typeof opts.onFinish === 'function') opts.onFinish();
-      });
-      const layout = () => main.classList.toggle('port', main.clientHeight > main.clientWidth * 0.9);
-      ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
-      if(ro) ro.observe(main);
-      draw(); layout();
+      clearBtn.addEventListener('click', () => { if(drar) return;
+        if(!clearBtn.classList.contains('sure')){ clearBtn.classList.add('sure'); clearBtn.textContent = 'Tryck igen för att sudda'; clearTimeout(sureTimer); sureTimer = setTimeout(() => { clearBtn.classList.remove('sure'); clearBtn.textContent = 'Sudda allt'; }, 3000); return; }
+        clearTimeout(sureTimer); clearBtn.classList.remove('sure'); clearBtn.textContent = 'Sudda allt'; H = []; keep(p.id, H); mal.om(H); klister(); tone([500, 400, 300], .07); });
+      el.querySelector('[data-a="done"]').addEventListener('click', () => { if(drar) return; vakna(p, mod, R, mal, H); if(typeof opts.onFinish === 'function') opts.onFinish(); });
+      const layout = () => { const po = main.clientHeight > main.clientWidth * .9, mh = main.clientHeight; main.classList.toggle('port', po); main.classList.toggle('mel', !po && mh < 650 && mh >= 525); main.classList.toggle('lag', !po && mh < 525); const w = picEl.clientWidth * .96, h = picEl.clientHeight * .96, b = Math.min(w, h * 4 / 3); ark.style.width = b + 'px'; ark.style.height = b * .75 + 'px'; };
+      ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro){ ro.observe(main); ro.observe(picEl); } layout();
+    }
+
+    // ---------- Teckningen vaknar ----------
+    function vakna(p, mod, R, mal, H){
+      if(scen) return; tone([523, 659, 784, 1047]);
+      const picEl = el.querySelector('.fl-pic'), lager = document.createElement('div'); lager.className = 'fl-scen';
+      lager.innerHTML = `<canvas aria-label="${p.namn} i 3D"></canvas><div class="fl-sag" aria-live="polite"></div><div class="fl-knr"><button type="button" class="fl-btn" data-a="mer">🖌️ Måla mer</button><button type="button" class="fl-btn done" data-a="igen">▶ En gång till</button></div>`; picEl.append(lager); el.classList.add('vaken');
+      const cv = lager.querySelector('canvas'), sag = lager.querySelector('.fl-sag');
+      // Bakgrunden utan figuren: samma handlingar på ett papper där bara bakgrunden finns.
+      const Rb = rastrera(mod, 1600, true), mb = malning(mod, Rb, 1200); mb.om(H); const bd = duk(1200, 900), bg = bd.getContext('2d'); bg.drawImage(mb.duken, 0, 0); bg.drawImage(linjer(Rb, 2.4), 0, 0, 1200, 900); const M = H.filter(h => h.k); M.forEach(h => { if(!pa(R, h)) ritaMarke(bg, h, 3); });
+      let S = null; try{ S = scen3d(cv, mod, mal, R, bd, M, !['katt', 'groda', 'kanin', 'robot', 'raket', 'ufo', 'gravmaskin', 'mobilkran'].includes(p.id)); }catch(e){ S = null; }
+      const platt = S ? null : (() => { const c = duk(1200, 900), g = c.getContext('2d'); g.drawImage(mal.duken, 0, 0); g.drawImage(linjer(R, 2.4), 0, 0, 1200, 900); const im = g.getImageData(0, 0, 1200, 900); for(let y = 0; y < 900; y++) for(let x = 0; x < 1200; x++) if(R.id[Math.floor((y + .5) * 4 / 3) * 1600 + Math.floor((x + .5) * 4 / 3)] < R.nBak) im.data[(y * 1200 + x) * 4 + 3] = 0; g.putImageData(im, 0, 0); M.forEach(h => { if(pa(R, h)) ritaMarke(g, h, 3); }); return c; })();
+      let t0 = 0, sist = 0, akt = -1, eg = 0, fart = 0, pek = null, tt = 0, klar = false, d0 = 0, dS = 0, cw = 0;
+      const RR = ROR[p.ror], UPP = 1.5, starta = () => { akt = tt; d0 = dS; late(p.ljud, RR.D); };
+      const matt = () => { const w = picEl.clientWidth, h = picEl.clientHeight, D = Math.min(2, window.devicePixelRatio || 1); if(w && h && (cv.width !== Math.round(w * D) || cv.height !== Math.round(h * D))){ cv.width = Math.round(w * D); cv.height = Math.round(h * D); } cw = w; };
+      const ram = t => {
+        if(!scen) return; raf = requestAnimationFrame(ram); if(document.hidden){ sist = t; return; } const dt = Math.min(.05, (t - (sist || t)) / 1000); sist = t; tt += dt; matt(); if(!cv.width) return;
+        const u = mj(.25, UPP, tt), hopp = tt < UPP ? 1 + .22 * sin(Math.min(1, Math.max(0, (tt - .25) / 1.25)) * PI) * u : 1; if(akt < 0 && tt > UPP + .25) starta();
+        let q = {}, vila = 1; if(akt >= 0){ const s = tt - akt; if(s < RR.D){ q = RR.f(s); vila = Math.max(1 - mj(0, .5, s), mj(RR.D - .6, RR.D, s)); } else if(!klar){ klar = true; sag.textContent = 'Dra med fingret så vrids den!'; sag.classList.add('on'); setTimeout(() => sag.classList.remove('on'), 4200); } }
+        if(!pek){ eg += fart * dt; fart *= Math.exp(-dt * 2.2); if(akt >= 0 && tt - akt < RR.D && Math.abs(fart) < .1){ const m = Math.round(eg / 2 / PI) * 2 * PI; eg += (m - eg) * Math.min(1, dt * 3); } }
+        dS = d0 + (q.d || 0); const sv = lugn ? 0 : vila * u * (.30 * sin((tt - UPP) * .8));
+        const L = {f: Math.max(.004, u * hopp), v: mj(.35, UPP + .1, tt), x: q.x || 0, y: (q.y || 0) + (tt < UPP ? .22 * sin(u * PI) : 0), z: q.z || 0, ry: (q.ry || 0) + eg + sv, rz: q.rz || 0, a: q.a === undefined ? .18 * u : Math.max(q.a, .12), d: dS, t: tt, luta: .15 * mj(.35, UPP + .1, tt), sk: p.sk === 0 ? 0 : 1, blink: akt >= 0 && tt - akt < RR.D ? q.blink || 0 : 0};
+        if(S) S.rita(L); else { const g = cv.getContext('2d'), w = cv.width, h = cv.height, b = Math.min(w, h * 4 / 3) * .96, x = (w - b) / 2, y = (h - b * .75) / 2; if(!g) return; g.clearRect(0, 0, w, h); g.drawImage(bd, x, y, b, b * .75); g.save(); g.beginPath(); g.rect(x, y, b, b * .75); g.clip(); const m = b / 4; g.translate(x + b / 2 + L.x * m, y + b * .75 - p.gy * m - L.y * m); g.rotate(-L.rz); g.scale(1 + .03 * sin(tt * 5), 1 - .03 * sin(tt * 5)); g.drawImage(platt, -b / 2, -(b * .75 - p.gy * m), b, b * .75); g.restore(); }
+      };
+      cv.addEventListener('pointerdown', e => { if(tt < UPP) return; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} pek = {id: e.pointerId, x: e.clientX, x0: e.clientX, t: performance.now()}; fart = 0; });
+      cv.addEventListener('pointermove', e => { if(!pek || e.pointerId !== pek.id) return; const d = (e.clientX - pek.x) / Math.max(200, cw) * 6.5, n = performance.now(); eg += d; fart = d / Math.max(.008, (n - pek.t) / 1000) * .6 + fart * .4; pek.t = n; pek.x = e.clientX; });
+      const upp = e => { if(!pek || e.pointerId !== pek.id) return; if(Math.abs(pek.x - pek.x0) < 8){ fart = 0; if(akt >= 0 && tt - akt > RR.D) starta(); } fart = Math.max(-9, Math.min(9, fart)); pek = null; }; cv.addEventListener('pointerup', upp); cv.addEventListener('pointercancel', upp);
+      const bort = () => { cancelAnimationFrame(raf); tystna(); if(S) S.slut(); scen = null; stadar = null; lager.remove(); el.classList.remove('vaken'); }; scen = {bort, _t: () => ({tt, akt: akt < 0 ? -1 : tt - akt, D: RR.D, gl: !!S, eg})}; stadar = bort;
+      lager.querySelector('[data-a=mer]').addEventListener('click', () => { tone([400], .06); bort(); }); lager.querySelector('[data-a=igen]').addEventListener('click', () => { if(tt > UPP && (akt < 0 || tt - akt > 1)) starta(); });
+      say(`Titta! ${/n$|t$/.test(p.namn) ? '' : ''}Din ${p.namn.toLowerCase()} vaknar!`); matt(); raf = requestAnimationFrame(ram);
     }
 
     showList();
-
-    return {
-      stop(){
-        clearTimeout(yayTimer); clearTimeout(sureTimer);
-        if(ro) ro.disconnect();
-        try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
-        try{ if(ac) ac.close(); }catch(e){}
-        root.innerHTML = '';
-      }
-    };
+    return {stop(){ dod = true; stadaVy(); cancelAnimationFrame(raf); scen = null; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(ac) ac.close(); }catch(e){} root.innerHTML = ''; },
+      _test: {scen: () => scen && scen._t(), oppna: id => { BOCKER.forEach((b, k) => b.bilder.forEach(p => { if(p.id === id){ bok = k; showPic(p); } })); }}};
   }
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'farglagg', title: 'Färglägg', icon: '🎨',
-    about: 'Välj en bild och en färg och tryck på ytorna för att fylla dem, eller måla med pensel på stor nivå. Fågel, polisbil, brandbil, hjullastare, mobilkran, grävmaskin, traktor och segelbåt. Stor nivå: pensel i tre storlekar som stannar inom ytan.',
-    start,
-    _test: {PICS, COLORS}
+    about: 'Fyra målarböcker med 24 bilder: fordon, djur, dinosaurier och saga och rymd. Välj en färg och tryck på ytorna för att fylla dem, eller måla med pensel på stor nivå. Pynta med klistermärken. När bilden är klar vaknar den till liv i 3D med barnets egna färger.',
+    start, _test: {BOCKER, COLORS, byggBild, rastrera}
   });
 })();

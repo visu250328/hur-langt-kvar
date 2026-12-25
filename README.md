@@ -414,7 +414,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v74). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v77). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -512,7 +512,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v74). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v77). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -1051,13 +1051,17 @@ Ett eget tre-i-rad-spel med godis, inspirerat av Candy Crush. Barnet byter plats
 
 En målarbok. Barnet väljer en svartvit bild, väljer en färg och trycker på en yta i bilden; hela ytan fylls direkt med färgen. Det går inte att måla utanför, och inget kan bli fel.
 
-**Bilderna** är egna teckningar med tydliga, stora ytor: Fågel, Polisbil, Brandbil, Hjullastare, Mobilkran, Grävmaskin, Traktor och Segelbåt. Varje bild har en bakgrund och oftast en mark att färglägga, och mellan 10 och 19 ytor. Linjer som dörrspringor, stegpinnar och texten POLIS ligger ovanpå och färgläggs inte.
+**Bilderna** är 24 egna teckningar i fyra målarböcker. Fordon: Polisbil, Brandbil, Grävmaskin, Hjullastare, Mobilkran, Traktor, Segelbåt och Helikopter. Djur: Fågel, Katt, Elefant, Fisk, Groda och Kanin. Dinosaurier: Stegosaurus, Tyrannosaurus, Triceratops, Brachiosaurus och Ankylosaurus. Saga och rymd: Raket, Robot, Drake, Ufo och Enhörning. Varje bild har en miljö att färglägga, till exempel en brandstation bakom brandbilen. Delar som hör ihop, som alla däck eller alla moln, är en gemensam yta och får samma färg. Ögon, dörrspringor, morrhår och texten POLIS är redan ifyllda.
 
-**Bildlistan** visar alla bilder som små bilder med den färg de har just nu. Ett tryck öppnar bilden och läser upp namnet. ← Bilder går tillbaka till listan.
+**Teckningen vaknar i 3D.** När barnet trycker på Klar! reser sig figuren ur pappret med barnets egna färger och penseldrag, och bakgrunden blir en scen runt den. Fordonen kör iväg och kommer tillbaka från andra hållet, polisbilen och brandbilen med blåljus och siren. Grävmaskinen gräver, kranen svänger, helikoptern och draken flyger, raketen lyfter, fisken simmar, roboten dansar och dinosaurierna går en runda och vrålar. Efteråt går det att dra med fingret för att vrida figuren. Ett tryck på figuren eller på En gång till spelar upp allt igen, och Måla mer går tillbaka till pappret. Baksidan och taket får den färg som det finns mest av på ytan. Om enheten saknar 3D-stöd rör sig teckningen platt i stället.
+
+**Så är bilderna gjorda.** Varje bild är en liten 3D-modell beskriven i kod, och teckningens ytor och linjer räknas ut ur modellen sedd rakt framifrån. Därför hamnar penseldragen på rätt ställe i 3D, och inga bildfiler behövs.
+
+**Bildlistan** har en flik för varje målarbok och visar bokens bilder med de färger de har just nu. Ett tryck öppnar bilden och läser upp namnet. ← Bilder går tillbaka till listan.
 
 **Färgerna** är 14: röd, orange, gul, ljusgrön, grön, ljusblå, blå, lila, rosa, brun, ljusbrun, grå, svart och vit. Vit fungerar som suddgummi för en enskild yta. Ett tryck på en färg väljer den, markerar den med en blå ring och läser upp färgens namn.
 
-**Knappar.** Ångra tar tillbaka den senaste fyllningen, och kan tryckas flera gånger. Sudda allt gör hela bilden vit igen och kräver två tryck inom 3 sekunder. Klar! visar Så fint! och anropar att spelet är klart; man kan fortsätta måla efteråt.
+**Knappar.** Ångra tar tillbaka den senaste fyllningen, och kan tryckas flera gånger. Sudda allt gör hela bilden vit igen och kräver två tryck inom 3 sekunder. Klar! väcker teckningen i 3D (se nedan) och anropar att spelet är klart; man kan fortsätta måla efteråt.
 
 **Liggande och stående.** I liggande läge står bilden till vänster och färgerna i två kolumner till höger. I stående läge ligger färgerna i rader under bilden.
 
@@ -1067,7 +1071,11 @@ En målarbok. Barnet väljer en svartvit bild, väljer en färg och trycker på 
 
 **Sparat med pensel.** Varje bild sparar både fyllningar och penseldrag, och bildlistan visar dem. Högst 600 penseldrag sparas per bild; därefter försvinner de äldsta. Penseldrag som gjorts på stor nivå syns även på liten nivå.
 
-**Sparat läge.** Varje bild sparar sina färger efter varje fyllning och finns kvar resten av resan, även i bildlistan. Ångra-historiken sparas inte.
+**Klistermärken (båda nivåerna).** Stjärnknappen bland verktygen byter färgerna mot 16 klistermärken: öga, glasögon, glad mun, mustasch, hjärta, stjärna, blomma, krona, fjäril, nyckelpiga, blixt, regnbåge, rosett, jordgubbe, eld och tass. De finns i tre storlekar. Ett tryck på bilden sätter ett märke. Dra i ett märke för att flytta det, tryck på det för att vrida det och dra ut det ur bilden för att ta bort det. Ångra tar tillbaka även det. Högst 60 märken får plats på varje bild; därefter försvinner det äldsta. Märkena ligger alltid ovanpå färgen.
+
+**Klistermärken i 3D.** Märken som sitter på figuren, eller vilar mot den som en krona på huvudet, följer med när den vaknar. De formar sig efter ytan och rör sig med den del de sitter på, så ett märke på ett hjul snurrar. Figurer som är ritade från sidan får märket på båda sidorna, utom grävmaskinen och mobilkranen. Märken på bakgrunden sitter kvar där.
+
+**Sparat läge.** Varje bild sparar sina färger efter varje fyllning och penseldrag och finns kvar resten av resan, även i bildlistan. Ångra fungerar även när man öppnar bilden igen. Målningar från de gamla teckningarna (före version 76) följer inte med, eftersom ytorna är nya.
 
 ## Spel: Prick till prick
 
@@ -1706,18 +1714,27 @@ När alla kunder har fått sin pizza visas Pizzerian stänger för idag! Du baka
 
 ## Spel: Dinosauriegrävningen
 
-Till vänster (nederst i stående läge) finns en sandlåda, och till höger (överst) ett museum där skelettet ska byggas, med de delar som saknas streckade. Barnet borstar bort sanden med fingret, med ett borstljud. När ungefär 70 % av ett ben syns säger rösten till exempel Du hittade ryggen!, och benet flyger i en båge till sin plats i skelettet; i sandlådan ligger bara avtrycket kvar. När alla delar är på plats fylls skelettet i med färg, dinosaurien vrålar och hoppar bredvid, och rösten säger vilken art det är. Slutrutan visar till exempel Du har grävt fram en Triceratops! 🦕 och samlingen (de arter man hittat, övriga som ❔), och spelet anropar att det är klart. Gräv efter en till börjar om med en ny art; arter man inte har hittat kommer först.
+En expedition i fyra steg: gräv fram benen i öknen, bygg skelettet på museet, se djuret vakna till liv och hör något roligt om det. Spelet anropar att det är klart när faktarutan visas. Gräv efter en till börjar om med en ny art; arter man inte har hittat kommer först.
 
-**Arterna** är Stegosaurus, Tyrannosaurus, Triceratops och Brachiosaurus. Alla har skalle, hals, rygg, svans och ben; på stor nivå tillkommer artens kännetecken: ryggplattor och svanstaggar (Stegosaurus), de små armarna och höften (Tyrannosaurus), nacksköld och horn (Triceratops) och revbenen (Brachiosaurus). Samlingen sparas per nivå (🏛️ uppe visar hur många av de fyra arterna man hittat).
+1. **Gräv.** Spaden tar det tjocka sandlagret, penseln det tunna dammet under och hackan spräcker stenarna. När ungefär 70 % av ett ben syns lyfts det upp och läggs i lådan, och rösten säger till exempel Du hittade ryggen!. Avtrycket ligger kvar i marken. Benen går aldrig sönder.
+2. **Bygg.** På museet dras varje ben till rätt plats på podiet, där skelettet syns som en svag skugga. På stor nivå ligger benen vridna, och ett tryck vrider dem ett kvarts varv.
+3. **Vakna.** Muskler och sedan hud växer fram från svansen till huvudet. Djuret vrålar, går en runda genom salen och kommer tillbaka. Flygödlan flyger, och för havsödlan fylls salen med vatten. Ett tryck får djuret att vråla igen.
+4. **Fakta.** Djuret visas i rätt storlek bredvid ett barn (1,15 meter) och en bil (4,4 meter), och rösten berättar något om det. Under texten syns samlingen: de åtta arterna och de sex andra fynden.
+
+**Andra fynd.** I varje grop ligger också två andra saker: ammonit, bärnsten med en mygga, fotspår, gammal sko, hajtand eller guldmynt. De behövs inte för att bli klar.
+
+**Utseende.** Djuren, skeletten, verktygen, öknen och museet är 3D-modeller som har renderats till bilder i förväg, som i Kontrollpanelen. Skelett och kropp är gjorda ur samma mått och passar därför på varandra. Gjordes om i december 2026 (version 75).
+
+**Arterna** är åtta: Stegosaurus, Tyrannosaurus, Triceratops, Brachiosaurus, Ankylosaurus, Velociraptor, Pteranodon och Plesiosaurus. De två sista var inga dinosaurier utan en flygödla och en havsödla, och det berättar rösten. På stor nivå är hals och rygg skilda ben, och ryggplattorna (Stegosaurus), nackskölden med hornen (Triceratops) och pansaret (Ankylosaurus) är egna delar. Samlingen sparas per nivå, och uppe står hur många av arterna man har hittat.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
 | Ben att hitta | 5 | 6–7 |
-| Borste | Stor, och sanden är tunn | Mindre, och sanden tjockare (varje ställe behöver borstas ungefär dubbelt så mycket) |
+| Borste | Stora verktyg, och rätt verktyg väljs av sig självt. 2 stenar | Mindre verktyg som barnet väljer själv. 4 stenar. Används fel verktyg blinkar det rätta, och rösten säger vilket det är |
 | Start | En liten bit av varje ben sticker upp ur sanden | Allt är täckt |
-| Ledtråd efter | 10 sekunder utan nytt fynd: ✨ glittrar över ett ben | 16 sekunder |
+| Ledtråd efter | 8 sekunder utan nytt fynd: det glittrar över ett ben | 15 sekunder |
 
-Benen placeras slumpvis i sandlådan, åt olika håll och utan att täcka varandra. På dator borstar mellanslag eller Enter fram nästa ben. Spelet ritar bara när man borstar eller något rör sig. Kontroll: hela dinosaurier grävdes fram på båda nivåerna och i stående läge, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+Benen placeras slumpvis i gropen, åt olika håll och så att de inte täcker varandra mer än nödvändigt. Kontroll: hela expeditioner spelades på båda nivåerna och i liggande, stående och telefonformat, alla åtta arterna kom fram, och ett stresstest med 840 slumpvisa åtgärder gav inga fel.
 
 ## Spel: Skuggspelet
 
