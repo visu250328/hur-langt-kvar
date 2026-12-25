@@ -414,7 +414,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v77). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v78). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -512,7 +512,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v77). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v78). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -935,7 +935,7 @@ Delarna ändrar bara utseendet, inte hur helikoptern flyger.
 
 ## Spel: Klä på dockan
 
-Ett skapande spel utan mål: barnet klär en figur i kläder från olika yrken och teman och blandar fritt. Inget kan bli fel. Figuren och alla kläder ritas av spelet, i lager ovanpå varandra.
+Ett skapande spel utan mål: barnet klär en figur i kläder från olika yrken och teman och blandar fritt. Inget kan bli fel. Dockan och alla kläder är 3D-modeller som beskrivs i kod, utan bildfiler. Dockan andas, blinkar, tittar mot fingret och går att snurra genom att dra. Ett tryck på dockan får den att hoppa, vinka eller snurra.
 
 **Plagg och teman.** Det finns fem sorters plagg och sex teman, med ett plagg av varje sort per tema:
 
@@ -956,13 +956,36 @@ Ett skapande spel utan mål: barnet klär en figur i kläder från olika yrken o
 
 De sex sista temana lades till senare, så det finns nu 12 teman med 60 plagg och saker. Temaknapparna (hela dräkter) går över två rader. Superhjältens mantel och handskar och trollkarlens långa kjortel ritas som en del av tröjan respektive byxorna, så de följer med när man blandar plagg.
 
-**Klä på.** Flikarna Hattar, Tröjor, Byxor, Skor och Saker visar plaggen som bilder. Ett tryck tar på plagget, som får gul ram, och med ljud på läses namnet upp. Ett tryck till på samma plagg tar av det. Ett nytt plagg av samma sort byter ut det gamla.
+**Klä på.** Flikarna Hattar, Tröjor, Byxor, Skor och Saker visar plaggen som bilder. Ett tryck tar på plagget, som får gul ram, och med ljud på läses namnet upp. Ett tryck till på samma plagg tar av det. Ett nytt plagg av samma sort byter ut det gamla. Det går också att dra plagget till dockan: scenen får en gul ram när man kan släppa. I liggande läge drar man åt sidan, i stående läge uppåt; i den andra riktningen bläddrar man i listan. Mantlar, kjolar och långt hår rör sig när dockan rör sig.
 
-**Figuren.** Fliken Figur har 4 hudfärger, 4 hårfärger (brunt, ljust, svart och rött) och 3 frisyrer (kort, långt och lockigt), så att barnen kan göra en figur som liknar dem själva. Utan skor syns bara fötter.
+**Figuren.** Fliken Figur har 4 hudfärger, 4 hårfärger (brunt, ljust, svart och rött) och 3 frisyrer (kort, långt och lockigt), så att barnen kan göra en figur som liknar dem själva. Utan kläder har dockan linne och prickiga shorts.
 
 **Hela dräkter.** En rad med en knapp per tema klär på alla fem plagg från det temat på en gång, och temats namn läses upp. Blanda väljer ett slumpat plagg av varje sort från olika teman, och ibland inget. Ta av allt tar av alla plagg.
 
-**Klar!** uppe till höger tar en kort blixt, som ett foto, visar Så snygg! över figurens ben, läser upp det och anropar att spelet är klart. Man kan fortsätta klä om efteråt.
+**Klar!** uppe till höger förstorar scenen, låter dockan spela sin roll i ungefär 10 sekunder och anropar att spelet är klart. Efteråt finns knapparna Klä om och En gång till.
+
+**Rollerna.** Med minst fyra plagg från samma tema, eller plagg från bara ett tema, spelas temats roll:
+
+| Tema | Det här händer |
+| --- | --- |
+| Polis | Stoppar en bil så att en ankfamilj kan gå över gatan |
+| Brandman | Åker nerför stången och släcker en eld |
+| Ballerina | Piruetter och ett språng medan blomblad faller |
+| Pirat | Spanar i kikaren och hittar en skattkista |
+| Astronaut | Hoppar på månen och möter en rymdvarelse |
+| Kock | Kastar pannkaka, som till slut landar på huvudet |
+| Dinosaurie | Stampar, vrålar och får sällskap av tre dinosaurieungar |
+| Snickare | Spikar ihop en fågelholk som en fågel flyttar in i |
+| Doktor | Lyssnar på en nalle, som får plåster och blir frisk |
+| Superhjälte | Flyger över staden och landar |
+| Trollkarl | Trollar fram en kanin, som sedan blir tre |
+| Fotbollsspelare | Jonglerar och skjuter i mål |
+
+Blandade kläder ger discodans, och rösten säger till exempel En pirat i tutu! Utan kläder huttrar dockan och säger Hoppsan! Var är kläderna? Rollens sak, till exempel brandsläckaren, dyker upp i handen även om barnet inte har valt den.
+
+**Platser.** Fliken Platser har 13 platser: Rummet, Gatan, Brandstationen, Scenen, Piratskeppet, Månen, Köket, Djungeln, Bygget, Mottagningen, Staden, Trollskogen och Fotbollsplanen. Väljer barnet ingen plats följer den med kläderna när minst tre plagg kommer från samma tema. Alla roller går att spela på alla platser, så brandmannen kan släcka en eld på månen. En hel dräkt byter alltid till dräktens egen plats.
+
+**Prestanda.** Skärpan sänks automatiskt om enheten inte hinner rita bilden tillräckligt fort.
 
 **Nivåer.** Spelet är detsamma på båda nivåerna.
 
