@@ -36,7 +36,7 @@ button,select{font:inherit;color:inherit}
     kurragomma: ['kurragomma.js'], forstabokstaven: ['forstabokstaven.js'], slangbellan: ['lib/matter.min.js', 'slangbellan.js'],
     ballonger: ['ballonger.js'], helikoptern: ['helikoptern.js'], klapadockan: ['klapadockan.js'], rakna: ['rakna.js'],
     parkera: ['parkera.js'], godis: ['godis.js'], farglagg: ['farglagg.js'], prickar: ['prickar.js'], musik: ['musik.js'],
-    byggbilen: ['byggbilen.js'], koppla: ['koppla.js'], panelen: ['panelen.js'],
+    byggbilen: ['lib/bil3d.js', 'byggbilen.js'], koppla: ['koppla.js'], panelen: ['panelen.js'],
     masken: ['masken.js'], murbrytaren: ['murbrytaren.js'], husdjuret: ['husdjuret.js'], hanoi: ['hanoi.js'], pip: ['pip.js'], labyrint: ['labyrint.js'], hittafelen: ['hittafelen.js'], fargminnet: ['fargminnet.js'], tagbanan: ['tagbanan.js'], fiskdammen: ['fiskdammen.js'], klockan: ['klockan.js'], papperskorgen: ['papperskorgen.js'], bilskroten: ['bilskroten.js'], saga: ['saga.js'], brandkaren: ['brandkaren.js'], pizzabagaren: ['pizzabagaren.js'], dinosaurie: ['dinosaurie.js'], skuggspelet: ['skuggspelet.js']
   };
   const q = new URLSearchParams(location.search), id = q.get('id');
@@ -51,7 +51,7 @@ button,select{font:inherit;color:inherit}
   if(!files){ fail('Spelet finns inte.'); return; }
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'spel/' + src; s.onload = ok; s.onerror = no; document.head.append(s); });
   let running = null;
-  files.reduce((p, f) => p.then(() => load(f)), Promise.resolve()).then(() => {
+  files.reduce((p, f) => p.then(() => load(f).catch(e => { if(f !== 'lib/bil3d.js') throw e; })), Promise.resolve()).then(() => {
     const g = (window.HLK_SPEL || []).find(x => x.id === id);
     if(!g){ fail('Spelet gick inte att starta.'); return; }
     running = g.start(document.getElementById('root'), {

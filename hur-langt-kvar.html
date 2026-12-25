@@ -2364,6 +2364,7 @@ function show(id){
 function startTrip(t, restored){
   trip = t;
   if(!restored){
+    resetGames();   // en ny resa börjar alltid med nollställda spel, även om förra resan aldrig avslutades
     try{ if(window.caches) caches.delete(TILE_CACHE).catch(() => {}); }catch(e){}
     prefetched = new Set(); mapCacheText = '';
   }
@@ -2379,8 +2380,15 @@ function startTrip(t, restored){
   ensureMap().then(() => { if(trip === t){ placeRoute(); render(); } }).catch(() => {});
   keepAwake();
 }
+// När en resa avslutas nollställs allt spelen har sparat (ritade bilder, banor, samlingar, garaget, husdjuret …),
+// så att nästa resa börjar från början. Görs en gång till strax efter, om ett spel hann spara när det stängdes.
+function resetGames(){
+  try{ const ks = []; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf('hlk-spel-') === 0) ks.push(k); }
+    ks.forEach(k => localStorage.removeItem(k)); }catch(e){}
+}
 function endTrip(){
   if(!$('#gameOv').hidden) closeGame();
+  resetGames(); setTimeout(resetGames, 1500);
   stopGps();
   trip = null;
   try{ localStorage.removeItem(KEY); }catch(e){}
@@ -2436,14 +2444,16 @@ $('#skipFood').addEventListener('click', async () => {
   render();
 });
 /* ================= Vuxenlås =================
-   Vuxenpanelen öppnas efter en mattefråga som kräver räkneordning: multiplikation före addition.
-   Talen väljs så att man får fel svar om man räknar från vänster till höger. Rätt svar låser upp i 5 minuter. */
+   Vuxenpanelen öppnas efter en mattefråga: gånger plus ett ensiffrigt tal, svar högst 40.
+   Rätt svar låser upp i 5 minuter. */
 let adultUntil = 0, lockQ = null, lockTxt = '';
 const ADULT_MIN = 5;
 function newLockQ(){
-  const r = () => 2 + Math.floor(Math.random() * 8);   // 2–9
-  if(Math.random() < 0.5){ const a = r(), b = r(), c = r(); lockQ = {t: `${a} + ${b} × ${c}`, v: a + b * c}; }
-  else { const a = r(), b = r(), c = r(), d = r(); lockQ = {t: `${a} × ${b} + ${c} × ${d}`, v: a * b + c * d}; }
+  // Gånger plus ett ensiffrigt tal, svar högst 40. Ena faktorn är minst 6 och den andra minst 3, så att barnens
+  // enkla tal (till exempel 5 × 5 och 4 × 3) inte kommer med.
+  let a, b, c; do { a = 6 + Math.floor(Math.random() * 4); b = 3 + Math.floor(Math.random() * 7); c = 1 + Math.floor(Math.random() * 9); } while(a * b + c > 40);
+  if(Math.random() < 0.5) [a, b] = [b, a];
+  lockQ = {t: `${a} × ${b} + ${c}`, v: a * b + c};
   lockTxt = ''; $('#lockQ').textContent = lockQ.t + ' ='; $('#lockAns').textContent = '';
 }
 function openLock(){ newLockQ(); $('#lock').hidden = false; }

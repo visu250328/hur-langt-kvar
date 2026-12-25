@@ -1,8 +1,8 @@
-/* Fiskdammen – dra kroken dit du vill i vattnet och tryck Dra upp när en fisk är vid kroken. Fångsten hamnar
-   i hinken och rösten säger vad det blev; ibland nappar en stövel. Blir det ingen fisk åker kroken bara ned
-   igen. Fiskboken sparar vilka sorter som har fångats. Liten nivå: långsamma, nyfikna fiskar och stor krok.
-   Stor nivå: snabbare fiskar, mindre krok, fler sorter och en sällsynt guldfisk.
-   Följer spelbibliotekets gränssnitt: se bilbingo.js. */
+/* Fiskdammen – dra kroken dit du vill i vattnet och vänta på napp. En nyfiken fisk nosar på masken, flötet
+   guppar, och när det sjunker trycker man Dra upp. Stora fiskar kämpar emot och ska vevas in. Fångsten mäts,
+   hamnar i hinken och sparas i fiskboken med rekord. På botten ligger skatter, och ibland simmar en val förbi.
+   När hinken är full släpps fiskarna ut igen. Liten nivå: lång tid vid napp och linan går aldrig av. Stor nivå:
+   kortare tid och linan kan gå av. Följer spelbibliotekets gränssnitt: se bilbingo.js. */
 (function(){
   const CSS = `
 .fd{height:100%;display:flex;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;color:var(--ink,#1D2842);font-family:inherit;position:relative;user-select:none;-webkit-user-select:none}
@@ -14,233 +14,413 @@
 .fd-pull{position:absolute;right:16px;bottom:16px;z-index:3;border:0;border-radius:999px;background:#f5c02e;color:#2B1E00;font:inherit;font-weight:900;font-size:1.4rem;padding:16px 26px;box-shadow:0 5px 0 #b8860b;cursor:pointer;touch-action:manipulation}
 .fd-pull:active{transform:translateY(3px);box-shadow:0 2px 0 #b8860b}
 .fd-pull:disabled{opacity:.5}
-.fd-say{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(255,255,255,.94);border-radius:16px;padding:8px 18px;font-weight:800;font-size:1.3rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;white-space:nowrap;color:#1D2842}
+.fd-pull{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;background:linear-gradient(#ffe07a,#f5c02e 50%,#e2a51a);border:3px solid #fff3c4}
+.fd-pull.go{animation:fd-go .45s ease-in-out infinite alternate;background:linear-gradient(#ff9a8a,#e8302a 55%,#b81c14);color:#fff;border-color:#ffd9d2;box-shadow:0 5px 0 #7d150f,0 0 0 10px rgba(255,90,70,.35)}
+.fd-pull.reel{background:linear-gradient(#9fe08a,#43b55a 55%,#2a8a40);color:#fff;border-color:#e0f8d8;box-shadow:0 5px 0 #1c6a30;font-size:1.7rem;padding:20px 34px}
+@keyframes fd-go{to{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.fd-pull.go{animation:none}}
+.fd-say{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(255,255,255,.94);border-radius:16px;padding:8px 18px;font-weight:800;font-size:1.3rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;white-space:nowrap;color:#1D2842}
 .fd-say.on{opacity:1}
-.fd-book{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(10,18,40,.45)}
+.fd-book{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(10,18,40,.45)}
 .fd-book.on{display:flex}
-.fd-bookcard{background:var(--card,#fff);border-radius:24px;padding:16px 20px 20px;width:min(560px,92%);text-align:center}
+
+.fd-bookcard{background:var(--card,#fff);border-radius:24px;padding:14px 18px 16px;width:min(860px,94%);max-height:94%;box-sizing:border-box;text-align:center;display:flex;flex-direction:column}
 .fd-bookcard h3{margin:0 0 10px;font-size:1.4rem}
-.fd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.fd-sp{background:var(--sky,#DCEAF6);border-radius:16px;padding:8px 4px;font-weight:800;font-size:.9rem}
-.fd-sp .e{font-size:2.2rem;line-height:1.2}
-.fd-sp.no .e{filter:grayscale(1) brightness(.2);opacity:.35}
+.fd-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;overflow:auto;min-height:0;padding:2px}
+@media (max-width:640px){.fd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fd-sp{background:linear-gradient(#cdeefa,#7fc4e6);color:#12304c;border-radius:16px;padding:4px 4px 7px;font-weight:800;font-size:.95rem;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.fd-sp canvas{width:100%;max-width:150px;height:auto;display:block}
+.fd-sp small{font-weight:700;opacity:.8;min-height:1.1em}
+.fd-sp.no{background:linear-gradient(#dfe7ee,#b9c9d6)}
+.fd-sp.no canvas{opacity:.55}
+.fd-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.fd-bookcard .fd-tabs button{margin:0;font-size:1rem;padding:7px 16px;background:transparent;color:inherit;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF)}
+.fd-bookcard .fd-tabs button[aria-pressed="true"]{box-shadow:inset 0 0 0 4px var(--accent,#2F6FD6)}
+.fd-close{align-self:center}
 .fd-end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(220,234,246,0.70);background:color-mix(in srgb,var(--sky,#DCEAF6) 70%,transparent);z-index:5}
 .fd-end.on{display:flex}
 .fd-end .fd-big{font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;text-align:center}
-.fd-end .fd-catch{font-size:2.4rem;max-width:80%;text-align:center}
+.fd-end .fd-catch{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:92%;background:linear-gradient(#cdeefa,#7fc4e6);border-radius:22px;padding:8px 14px}
+.fd-end .fd-catch canvas{width:110px;height:auto}
+.fd-end .fd-best{font-weight:800;font-size:1.2rem}
 .fd-end button,.fd-bookcard button{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-size:1.2rem;font-weight:800;border-radius:18px;padding:10px 24px;cursor:pointer;margin-top:12px}
 .fd button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}`;
 
-  // Sorterna: emoji, namn, hur ofta, var de simmar (bottom = på botten), och om de finns på liten nivå.
+  // ---------- Rithjälp ----------
+  const hexRgb = c => { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); };
+  const toHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (c, k) => toHex(hexRgb(c).map(v => k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  const blend = (c, d, k) => { const b = hexRgb(d); return toHex(hexRgb(c).map((v, i) => v + (b[i] - v) * k)); };
+  const lin = (c, x0, y0, x1, y1, stops) => { const gr = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => Array.isArray(s) ? gr.addColorStop(s[0], s[1]) : gr.addColorStop(i / (stops.length - 1), s)); return gr; };
+  const hash = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const oval = (g, x, y, rx, ry, a) => { g.beginPath(); g.ellipse(x, y, rx, ry == null ? rx : ry, a || 0, 0, Math.PI * 2); };
+  const box = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+  const P2 = new Map(), pth = d => { let p = P2.get(d); if(!p){ p = new Path2D(d); P2.set(d, p); if(P2.size > 400) P2.delete(P2.keys().next().value); } return p; };
+  const line = (g, d, c, w, a) => { g.globalAlpha = a == null ? 1 : a; g.strokeStyle = c; g.lineWidth = w; g.stroke(pth(d)); g.globalAlpha = 1; };
+  // Blank lack: himlen upptill, ljus skuldra, mörk underkant.
+  const lacquer = (g, c, top, bot) => lin(g, 0, top, 0, bot, [[0, mix(c, 0.55)], [0.14, mix(c, 0.22)], [0.42, c], [0.48, mix(c, 0.34)], [0.54, mix(c, -0.08)], [0.85, mix(c, -0.45)], [1, mix(c, -0.3)]]);
+  const chrome = (g, y, h) => lin(g, 0, y, 0, y + h, [[0, '#ffffff'], [0.4, '#a9b2bc'], [0.52, '#59626d'], [1, '#c3cad2']]);
+  // Mjuka prickar (rök, ånga, ljussken) ritas en gång som bilder och skalas sedan. Billigt även när det är många.
+  const puffs = {}; function puff(rgb, core){ const k = rgb + core; if(puffs[k]) return puffs[k]; const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d'), gr = q.createRadialGradient(48, 48, 0, 48, 48, 48); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(core, `rgba(${rgb},.55)`); gr.addColorStop(1, `rgba(${rgb},0)`); q.fillStyle = gr; q.fillRect(0, 0, 96, 96); return puffs[k] = c; }
+  const blob = (g, x, y, r, rgb, a, core) => { if(a <= 0.01) return; g.globalAlpha = Math.min(1, a); g.drawImage(puff(rgb, core || 0.45), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+  // Lövverk: klumpar av blad med ljuset uppifrån vänster.
+  // Lövkrona: klungor av små löv i fyra toner, mörkast nederst och ljusast upp mot vänster.
+  function foliage(g, x, y, r, c, sd, n){
+    n = n || 16; const leaf = Math.max(3, r * 0.135);
+    for(let k = 0; k < 4; k++){ const m = Math.round(n * [2.4, 2.2, 1.7, 1][k]), R = r * [1, 0.9, 0.74, 0.5][k], cx = x - k * r * 0.07, cy = y - k * r * 0.1;
+      if(k < 2){ g.fillStyle = mix(c, -0.46 + k * 0.2); g.beginPath(); for(let j = 0; j < 14; j++){ const a = j / 14 * 6.283, w = R * (0.72 + hash(sd + j * 5 + k) * 0.12), px = cx + Math.cos(a) * w, py = cy + Math.sin(a) * w * 0.88; g.moveTo(px + R * 0.24, py); g.arc(px, py, R * 0.24, 0, 7); } g.fill(); oval(g, cx, cy, R * 0.8, R * 0.72); g.fill(); }
+      for(let i = 0; i < m * 2; i++){ const a = hash(sd + i * 3 + k * 31) * 6.283, d = Math.sqrt(hash(sd + i * 7 + k * 17)) * R, q = leaf * (0.75 + hash(sd + i + k) * 0.6); g.fillStyle = mix(c, -0.36 + k * 0.22 + (hash(sd + i * 5 + k) - 0.5) * 0.16); oval(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.88, q, q * 0.62, a + hash(i) * 2); g.fill(); } }
+  }
+  const trunk = (g, x, y0, y1, w) => { g.fillStyle = lin(g, x - w, 0, x + w, 0, ['#6b4322', '#a8743f', '#4a2c14']); g.beginPath(); g.moveTo(x - w * 0.6, y0); g.lineTo(x + w * 0.6, y0); g.quadraticCurveTo(x + w * 0.7, y1 - 24, x + w * 1.5, y1); g.lineTo(x - w * 1.5, y1); g.quadraticCurveTo(x - w * 0.7, y1 - 24, x - w * 0.6, y0); g.fill(); g.strokeStyle = 'rgba(40,20,5,.45)'; g.lineWidth = 1.4; for(let i = 0; i < 4; i++){ const q = x - w * 0.4 + i * w * 0.27; g.beginPath(); g.moveTo(q, y0 + 6); g.quadraticCurveTo(q + 3, (y0 + y1) / 2, q - 1, y1 - 8); g.stroke(); } };
+  function spruce(g, x, y, h, c){ g.fillStyle = '#4a2c14'; g.fillRect(x - h * 0.03, y - h * 0.12, h * 0.06, h * 0.12); for(let i = 0; i < 5; i++){ const w = h * (0.3 - i * 0.05), b = y - h * (0.1 + i * 0.17); g.fillStyle = lin(g, x - w, 0, x + w, 0, [mix(c, 0.22), c, mix(c, -0.4)]); g.beginPath(); g.moveTo(x, b - h * 0.3); for(let j = 0; j <= 6; j++){ const q = 1 - j / 3; g.lineTo(x + w * q, b + (j % 2 ? -h * 0.03 : h * 0.015)); } g.closePath(); g.fill(); } }
+
+  // ---------- Figurer: djuren och brandmännen ----------
+  function drawAnimal(g, k, R, happy, t){
+    t = t || 0; const C = {katt: '#e8964a', hund: '#c98d55', kanin: '#cfc4bb', fagel: '#ffd23f', hamster: '#e2a65c', get: '#f1ece2', ekorre: '#c9692b', uggla: '#a9764a'}[k], ln = mix(C, -0.62); g.save(); g.lineJoin = g.lineCap = 'round'; const wag = Math.sin(t * 9) * 0.35, blink = (t % 3.1) < 0.13;
+    const el = (c, x, y, a, b, r) => { const gr = g.createRadialGradient(x - a * 0.35, y - b * 0.45, 0, x, y, Math.max(a, b) * 1.15); gr.addColorStop(0, mix(c, 0.4)); gr.addColorStop(1, mix(c, -0.12)); g.fillStyle = gr; oval(g, x * R, y * R, a * R, b * R, r); g.fill(); g.strokeStyle = ln; g.lineWidth = R * 0.055; g.stroke(); };
+    const flat = (c, x, y, a, b, r) => { g.fillStyle = c; oval(g, x * R, y * R, a * R, b * R, r); g.fill(); }, tri = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y]) => g.lineTo(x * R, y * R)); g.closePath(); g.fill(); g.strokeStyle = ln; g.lineWidth = R * 0.055; g.stroke(); };
+    // Svans, kropp och armar. En arm vinkar.
+    if(k === 'katt' || k === 'hund'){ g.strokeStyle = ln; g.lineWidth = R * 0.24; g.beginPath(); g.moveTo(R * 0.4, R * 0.85); g.quadraticCurveTo(R * 1.15, R * 0.8, R * (0.95 + wag * 0.4), R * 0.15); g.stroke(); g.strokeStyle = C; g.lineWidth = R * 0.16; g.stroke(); }
+    if(k === 'ekorre'){ el('#b4561d', 0.78, 0.2, 0.36, 0.72, 0.3); el('#d98247', 0.8, 0.05, 0.17, 0.42, 0.3); }
+    const belly = {katt: '#fbe9d2', hund: '#f6e6d0', kanin: '#f4eee8', fagel: '#fff0a8', hamster: '#fff3e0', get: '#ffffff', ekorre: '#f8e2c8', uggla: '#f3dfc4'}[k];
+    el(C, 0, 0.62, 0.52, 0.52); flat(belly, 0, 0.68, 0.32, 0.38);
+    if(k === 'uggla'){ g.strokeStyle = '#a9764a'; g.lineWidth = R * 0.04; [0.55, 0.72, 0.89].forEach(y => { g.beginPath(); for(let i = -1; i <= 1; i++) g.arc(i * R * 0.17, y * R, R * 0.08, 0.1, 3.04); g.stroke(); }); }
+    const arm = (s, up) => { g.save(); g.translate(s * R * 0.42, R * 0.38); g.rotate(s * (up ? -2.3 + wag : 0.45)); el(C, 0, 0.24, k === 'fagel' || k === 'uggla' ? 0.2 : 0.13, 0.3); g.restore(); };
+    arm(-1, happy); arm(1, true); [-1, 1].forEach(s => el(k === 'fagel' || k === 'uggla' ? '#f59a23' : mix(C, 0.12), s * 0.24, 1.08, 0.2, 0.1));
+    // Öron och horn.
+    if(k === 'kanin') [-1, 1].forEach(s => { el(C, s * 0.26, -1.0, 0.17, 0.5, s * 0.16 + wag * 0.1); flat('#f4a9b4', s * 0.26, -0.98, 0.08, 0.34, s * 0.16 + wag * 0.1); });
+    if(k === 'katt') [-1, 1].forEach(s => { tri(C, [s * 0.16, -0.66], [s * 0.62, -1.02], [s * 0.64, -0.36]); tri('#f4a9a0', [s * 0.32, -0.66], [s * 0.55, -0.86], [s * 0.55, -0.5]); });
+    if(k === 'ekorre' || k === 'hamster') [-1, 1].forEach(s => { el(C, s * 0.44, -0.7, 0.17, k === 'ekorre' ? 0.26 : 0.18, s * 0.3); flat('#f4b9a4', s * 0.44, -0.68, 0.09, 0.11); });
+    if(k === 'uggla') [-1, 1].forEach(s => tri(C, [s * 0.18, -0.68], [s * 0.6, -0.98], [s * 0.62, -0.4]));
+    if(k === 'get') [-1, 1].forEach(s => { g.strokeStyle = '#6b5a44'; g.lineWidth = R * 0.17; g.beginPath(); g.moveTo(s * R * 0.2, -R * 0.65); g.quadraticCurveTo(s * R * 0.3, -R * 1.1, s * R * 0.6, -R * 1.05); g.stroke(); g.strokeStyle = '#a8957a'; g.lineWidth = R * 0.09; g.stroke(); el(C, s * 0.68, -0.32, 0.26, 0.12, s * 0.5); });
+    el(C, 0, -0.26, 0.62, 0.53);
+    if(k === 'hund') [-1, 1].forEach(s => el('#7d4d26', s * 0.56, -0.2, 0.17, 0.4, s * -0.22)); if(k === 'fagel'){ g.strokeStyle = ln; g.lineWidth = R * 0.07; g.beginPath(); g.moveTo(0, -R * 0.76); g.quadraticCurveTo(-R * 0.05, -R, R * 0.12, -R * 1.02); g.moveTo(0, -R * 0.76); g.quadraticCurveTo(-R * 0.18, -R * 0.94, -R * 0.12, -R); g.stroke(); }
+    if(k === 'katt'){ g.strokeStyle = '#a8602a'; g.lineWidth = R * 0.08; [-0.16, 0, 0.16].forEach(x => { g.beginPath(); g.moveTo(x * R, -R * 0.74); g.lineTo(x * 0.8 * R, -R * 0.55); g.stroke(); }); }
+    if(k === 'uggla') [-1, 1].forEach(s => { flat('#fff', s * 0.25, -0.3, 0.25, 0.26); g.strokeStyle = '#6d4526'; g.lineWidth = R * 0.05; g.stroke(); }); else if(k !== 'fagel') flat(belly, 0, -0.08, 0.3, 0.22); if(k === 'hund') flat('#7d4d26', 0.24, -0.4, 0.17, 0.19);
+    // Ögon, nos och mun: orolig före räddningen, glad efteråt.
+    [-1, 1].forEach(s => { if(blink || (happy && t % 6 > 4)){ g.strokeStyle = '#241a1a'; g.lineWidth = R * 0.07; g.beginPath(); g.arc(s * R * 0.24, -R * 0.3, R * 0.1, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } else { flat('#241a1a', s * 0.24, -0.33, 0.095, 0.125); flat('#fff', s * 0.24 - 0.035, -0.38, 0.038); } flat('rgba(255,110,110,.45)', s * 0.42, -0.1, 0.1, 0.065); });
+    if(k === 'fagel' || k === 'uggla') tri('#f59a23', [-0.13, -0.2], [0.13, -0.2], [0, 0.02]); else flat(k === 'kanin' || k === 'hamster' ? '#e8788a' : '#2b1a18', 0, -0.17, 0.085, 0.06);
+    if(k !== 'fagel' && k !== 'uggla'){ g.strokeStyle = '#2b1a18'; g.lineWidth = R * 0.055; if(happy){ g.fillStyle = '#8a2a2a'; g.beginPath(); g.arc(0, -R * 0.08, R * 0.15, 0.05 * Math.PI, 0.95 * Math.PI); g.closePath(); g.fill(); g.stroke(); } else { oval(g, 0, 0, R * 0.06, R * 0.08); g.fillStyle = '#6b2020'; g.fill(); } }
+    if(k === 'katt' || k === 'hamster' || k === 'kanin'){ g.strokeStyle = 'rgba(60,40,30,.6)'; g.lineWidth = R * 0.025; [-1, 1].forEach(s => [0, 0.09].forEach(d => { g.beginPath(); g.moveTo(s * R * 0.26, R * (-0.1 + d)); g.lineTo(s * R * 0.68, R * (-0.16 + d * 1.8)); g.stroke(); })); }
+    if(k === 'get') tri('#d9d0c0', [-0.1, 0.1], [0.1, 0.1], [0, 0.42]);
+    if(!happy){ const d = (t * 0.7) % 1; g.globalAlpha = 1 - d; flat('#7cc8f7', 0.6, -0.62 + d * 0.3, 0.07, 0.11); g.globalAlpha = 1; } g.restore();
+  }
+  // ---------- Fiskarna ----------
+  // Alla ritas åt höger i ett eget mått: nosen vid x = 50 och stjärten vid x = −50. cm = längd, L = storlek på skärmen,
+  // d = djup (0 yta, 1 botten), w = hur vanlig, kamp = fisken kämpar emot och måste vevas in.
   const KINDS = [
-    {k: 'fisk', e: '🐟', name: 'En blå fisk!', book: 'Blå fisk', w: 34, small: true},
-    {k: 'rand', e: '🐠', name: 'En randig fisk!', book: 'Randig fisk', w: 24, small: true},
-    {k: 'blas', e: '🐡', name: 'En blåsfisk!', book: 'Blåsfisk', w: 14, small: true},
-    {k: 'blck', e: '🐙', name: 'En bläckfisk!', book: 'Bläckfisk', w: 8, small: true},
-    {k: 'krab', e: '🦀', name: 'En krabba!', book: 'Krabba', w: 9, small: true, bottom: true},
-    {k: 'rak', e: '🦐', name: 'En räka!', book: 'Räka', w: 8, small: false},
-    {k: 'stov', e: '👢', name: 'En stövel! Hihi!', book: 'Stövel', w: 4, small: true, bottom: true, junk: true},
-    {k: 'guld', e: '🐠', name: 'En guldfisk! Wow!', book: 'Guldfisk', w: 3, small: false, gold: true}
+    {k: 'mort', name: 'Mört', en: 'En mört!', cm: [10, 32], L: [52, 80], d: [0.05, 0.6], w: 14},
+    {k: 'abborre', name: 'Abborre', en: 'En abborre!', cm: [12, 45], L: [58, 98], d: [0.1, 0.7], w: 13},
+    {k: 'clown', name: 'Clownfisk', en: 'En clownfisk!', cm: [6, 14], L: [46, 66], d: [0.2, 0.85], w: 9},
+    {k: 'makrill', name: 'Makrill', en: 'En makrill!', cm: [20, 48], L: [66, 100], d: [0.02, 0.5], w: 10},
+    {k: 'kirurg', name: 'Kirurgfisk', en: 'En kirurgfisk!', cm: [12, 30], L: [56, 82], d: [0.2, 0.8], w: 8},
+    {k: 'blas', name: 'Blåsfisk', en: 'En blåsfisk!', cm: [10, 40], L: [54, 82], d: [0.2, 0.8], w: 8},
+    {k: 'torsk', name: 'Torsk', en: 'En torsk!', cm: [30, 110], L: [100, 150], d: [0.45, 0.95], w: 7, kamp: 0.8},
+    {k: 'lax', name: 'Lax', en: 'En lax!', cm: [40, 120], L: [110, 160], d: [0.15, 0.7], w: 6, kamp: 1},
+    {k: 'gadda', name: 'Gädda', en: 'En gädda!', cm: [40, 130], L: [125, 185], d: [0.3, 0.9], w: 6, kamp: 1.1},
+    {k: 'al', name: 'Ål', en: 'En ål!', cm: [30, 100], L: [100, 150], d: [0.6, 0.98], w: 5},
+    {k: 'flundra', name: 'Flundra', en: 'En flundra!', cm: [15, 50], L: [64, 96], d: [1, 1], w: 7, bottom: 1},
+    {k: 'krab', name: 'Krabba', en: 'En krabba!', cm: [8, 25], L: [56, 80], d: [1, 1], w: 7, bottom: 1},
+    {k: 'hummer', name: 'Hummer', en: 'En hummer!', cm: [20, 50], L: [76, 106], d: [1, 1], w: 4, bottom: 1},
+    {k: 'rak', name: 'Räka', en: 'En räka!', cm: [3, 12], L: [36, 54], d: [0.5, 0.95], w: 7},
+    {k: 'sjohast', name: 'Sjöhäst', en: 'En sjöhäst!', cm: [5, 25], L: [56, 82], d: [0.4, 0.9], w: 5},
+    {k: 'manet', name: 'Manet', en: 'En manet!', cm: [10, 45], L: [54, 84], d: [0.05, 0.6], w: 5},
+    {k: 'blck', name: 'Bläckfisk', en: 'En bläckfisk!', cm: [30, 90], L: [86, 122], d: [0.5, 0.95], w: 4, kamp: 0.8},
+    {k: 'svard', name: 'Svärdfisk', en: 'En svärdfisk! Wow!', cm: [120, 320], L: [170, 235], d: [0.3, 0.8], w: 2, kamp: 1.3},
+    {k: 'haj', name: 'Liten haj', en: 'En liten haj! Wow!', cm: [80, 220], L: [165, 230], d: [0.4, 0.9], w: 2, kamp: 1.4},
+    {k: 'guld', name: 'Guldfisk', en: 'En guldfisk! Wow!', cm: [8, 30], L: [56, 78], d: [0.2, 0.8], w: 1.6}
   ];
-  const VW = 1000, VH = 620, WATER = 170;
+  const SKATT = [['stovel', 'Stövel', 'En gammal stövel! Hihi!'], ['flaska', 'Flaskpost', 'En flaskpost!'], ['nyckel', 'Nyckel', 'En gammal nyckel!'], ['kista', 'Skattkista', 'En skattkista! Guld!'], ['krona', 'Krona', 'En kungakrona!'], ['klocka', 'Skeppsklocka', 'En skeppsklocka! Pling!']];
+  const rbox = (g, x, y, w, h, r, c, s, lw) => { box(g, x, y, w, h, r); if(c){ g.fillStyle = c; g.fill(); } if(s){ g.strokeStyle = s; g.lineWidth = lw || 1; g.stroke(); } };
+  const poly = (g, p, c) => { g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = c; g.fill(); };
+  const eye = (g, x, y, r, iris) => { oval(g, x, y, r); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = 'rgba(20,20,40,.55)'; g.lineWidth = r * 0.22; g.stroke(); oval(g, x + r * 0.14, y, r * 0.66); g.fillStyle = iris || '#20242c'; g.fill(); oval(g, x + r * 0.16, y, r * 0.44); g.fillStyle = '#0c0e14'; g.fill(); oval(g, x + r * 0.36, y - r * 0.3, r * 0.22); g.fillStyle = '#fff'; g.fill(); };
+  // Gemensam fiskkropp: h = halva höjden, topp- och magfärg, fenor, mönster och stjärtform.
+  const SPEC = {
+    mort: {h: 16, a: '#6f8ea3', b: '#f6fafb', f: '#e2583a', tail: 'fork', scale: 1},
+    abborre: {h: 19, a: '#55762f', b: '#f7efc4', f: '#e2502c', tail: 'fork', spiky: 1, scale: 1, pat: g => { for(let i = 0; i < 6; i++){ const x = 30 - i * 11; poly(g, [[x - 3.4, -26], [x + 3.4, -26], [x + 1, 7], [x - 1, 7]], 'rgba(30,50,20,.62)'); } }},
+    clown: {h: 21, a: '#f26a14', b: '#ffa64a', f: '#ff8a2a', tail: 'round', edge: 1, pat: g => [[25, 7], [0, 9], [-27, 6]].forEach(([x, w]) => { [[w + 2.4, '#1d1a20'], [w, '#ffffff']].forEach(([q, c]) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - q / 2, -30); g.quadraticCurveTo(x + q / 2 + 3, 0, x - q / 2, 30); g.lineTo(x + q / 2, 30); g.quadraticCurveTo(x + q * 1.5 + 3, 0, x + q / 2, -30); g.fill(); }); })},
+    makrill: {h: 13, a: '#1f7ba6', b: '#f4fafb', f: '#3f8fb4', tail: 'fork', pat: g => { g.strokeStyle = 'rgba(8,36,58,.8)'; g.lineWidth = 2; g.lineCap = 'round'; for(let i = 0; i < 13; i++){ const x = 30 - i * 5.2; g.beginPath(); g.moveTo(x, -16); g.quadraticCurveTo(x + 3, -8, x - 1, -1); g.stroke(); } }},
+    kirurg: {h: 23, a: '#1c47c8', b: '#4f8cf8', f: '#2a5fe0', tail: 'round', tailC: '#ffd23f', pat: g => { g.fillStyle = 'rgba(10,14,46,.88)'; g.beginPath(); g.moveTo(26, -8); g.bezierCurveTo(12, -24, -20, -22, -40, -3); g.bezierCurveTo(-24, -6, -16, 10, 0, 9); g.bezierCurveTo(10, 8, 6, -4, 26, -8); g.fill(); }},
+    torsk: {h: 17, a: '#84683a', b: '#f8f0da', f: '#8f7848', tail: 'cut', fins3: 1, barb: 1, pat: g => { for(let i = 0; i < 34; i++){ oval(g, 34 - hash(i) * 72, -15 + hash(i + 40) * 16, 1.2 + hash(i + 9) * 1.4); g.fillStyle = 'rgba(70,48,18,.55)'; g.fill(); } g.strokeStyle = 'rgba(255,250,225,.85)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(26, -5); g.quadraticCurveTo(4, -9, -36, 0); g.stroke(); }},
+    lax: {h: 15, a: '#4f7590', b: '#fdf3f0', f: '#7f98a8', tail: 'cut', scale: 1, pat: g => { g.fillStyle = 'rgba(240,120,130,.42)'; g.fillRect(-40, -4, 76, 7); for(let i = 0; i < 26; i++){ oval(g, 34 - hash(i + 2) * 66, -13 + hash(i + 30) * 10, 1.1); g.fillStyle = 'rgba(24,34,48,.75)'; g.fill(); } }},
+    gadda: {h: 11.5, a: '#4a6d2e', b: '#f3efbe', f: '#c26a34', tail: 'fork', back: 1, snout: 1, pat: g => { for(let i = 0; i < 36; i++){ oval(g, 28 - (i % 12) * 5.6, -8 + Math.floor(i / 12) * 5 + (i % 2) * 2, 2.1, 1.3); g.fillStyle = 'rgba(238,240,160,.72)'; g.fill(); } }},
+    svard: {h: 12, a: '#2f5288', b: '#f0f6fa', f: '#2c4a78', tail: 'moon', sail: 1, sword: 1},
+    haj: {h: 14, a: '#6c7f92', b: '#fbfdfe', f: '#6c7f92', tail: 'shark', shark: 1},
+    guld: {h: 20, a: '#ff9d14', b: '#fff2a8', f: '#ffb62e', tail: 'veil', scale: 1, glow: 1},
+    al: {h: 5.6, a: '#4c5236', b: '#e9e2b0', f: '#5d6340', tail: 'eel', eel: 1}
+  };
+  function paintFish(g, k){
+    const S = SPEC[k], h = S.h, fin = (d, c, rays) => { const p = pth(d); g.fillStyle = c; g.fill(p); g.save(); g.clip(p); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.9; (rays || []).forEach(([a, b, x, y]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); }); g.restore(); g.strokeStyle = mix(S.f, -0.45); g.lineWidth = 0.9; g.stroke(p); }, fc = lin(g, -50, 0, 30, 0, [mix(S.f, 0.25), S.f]), tc = S.tailC || fc, ray = n => Array.from({length: n}, (_, i) => [-30, 0, -80, -34 + i * 68 / (n - 1)]);
+    // Stjärt och fenor bakom kroppen.
+    const T = {fork: 'M-32 -3 C-42 -8 -50 -18 -60 -21 C-55 -10 -53 -4 -52 0 C-53 4 -55 10 -60 21 C-50 18 -42 8 -32 3 Z', cut: 'M-32 -4 C-42 -8 -50 -15 -58 -16 Q-52 0 -58 16 C-50 15 -42 8 -32 4 Z', round: 'M-32 -4 C-42 -13 -56 -17 -62 -9 Q-66 0 -62 9 C-56 17 -42 13 -32 4 Z', moon: 'M-34 -3 C-44 -10 -50 -26 -62 -34 C-56 -14 -52 -6 -51 0 C-52 6 -56 14 -62 34 C-50 26 -44 10 -34 3 Z', shark: 'M-34 -3 C-46 -10 -54 -26 -68 -36 C-60 -14 -54 -4 -52 1 C-53 6 -56 11 -60 17 C-50 14 -42 8 -34 4 Z', veil: 'M-30 -4 C-44 -18 -62 -28 -74 -20 C-66 -12 -62 -6 -66 0 C-62 6 -66 14 -74 22 C-60 28 -42 18 -30 4 Z', eel: 'M-40 -4 Q-58 -4 -64 0 Q-58 4 -40 4 Z'}[S.tail]; fin(T, tc, ray(9));
+    if(S.eel){ fin('M20 -4 C-10 -13 -44 -10 -62 -1 L-40 -2 L20 -3 Z', fc); fin('M4 4 C-16 11 -44 8 -62 1 L-40 2 L4 3 Z', fc); }
+    else if(S.sail) fin(`M24 ${-h + 3} C16 -44 -2 -40 -12 -24 Q-22 -16 -30 ${-h + 7} Z`, fc, [[24, -4, 12, -44], [16, -4, 2, -44], [8, -4, -8, -36], [0, -4, -18, -26]]); else if(S.shark) fin(`M10 ${-h + 3} C2 -22 -6 -31 -14 -34 C-14 -24 -14 -16 -12 ${-h + 4} Z`, fc);
+    else if(S.back) fin(`M-14 ${-h + 3} C-18 -20 -26 -22 -34 -17 L-32 -4 Z`, fc, ray(5)); else if(S.fins3) [[18, 2], [-3, -17], [-20, -32]].forEach(([a, b]) => fin(`M${a} ${-h + 4} Q${(a + b) / 2} ${-h - 10} ${b} ${-h + 5 + (18 - a) * 0.14} Z`, fc));
+    else if(S.spiky){ fin(`M20 ${-h + 3} L18 -31 L13 -26 L9 -33 L5 -27 L1 -33 L-3 -26 L-8 -30 L-12 -22 L-15 -24 L-30 -8 Z`, lin(g, 20, 0, -30, 0, ['#7a8a3a', '#55702c'])); } else fin(`M18 ${-h + 3} C10 ${-h - 11} -14 ${-h - 11} -30 -6 L-20 -4 Z`, fc, [[14, 0, 6, -40], [6, 0, -4, -40], [-2, 0, -14, -40], [-10, 0, -26, -36]]);
+    if(!S.eel){ fin(`M4 ${h - 3} Q-6 ${h + 10} -14 ${h + 8} L-10 ${h - 6} Z`, fc); fin(`M-16 ${h - 6} Q-24 ${h + 6} -32 ${h - 1} L-30 3 Z`, fc); }
+    const n = S.snout ? 58 : S.shark ? 56 : 50, body = S.eel ? 'M52 0 C52 -8 40 -7 26 -6 L-50 -3 Q-60 0 -50 3 L26 6 C40 7 52 8 52 0 Z' : S.snout ? `M58 1 C48 -4 38 -6 28 ${-h + 1} C10 ${-h - 1} -16 ${-h} -36 -4 L-36 4 C-16 ${h} 10 ${h + 1} 30 ${h - 1} C42 7 52 6 58 1 Z` : `M${n} 1 C${n - 6} ${-h * 0.75} 22 ${-h} 6 ${-h} C-14 ${-h} -26 -5 -36 -4 L-36 4 C-26 6 -14 ${h} 6 ${h} C22 ${h} ${n - 6} ${h * 0.8} ${n} 1 Z`, P = pth(body);
+    if(S.sword) poly(g, [[44, -2], [94, 0.5], [44, 4]], lin(g, 0, -2, 0, 4, ['#8fa6c0', '#33496a']));
+    g.fillStyle = lin(g, 0, -h, 0, h, [[0, mix(S.a, -0.12)], [0.3, S.a], [0.62, blend(S.a, S.b, 0.7)], [0.8, S.b], [1, mix(S.b, -0.14)]]); g.fill(P); g.save(); g.clip(P);
+    if(S.scale){ g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 0.8; for(let r = 0; r < 9; r++) for(let i = 0; i < 16; i++){ g.beginPath(); g.arc(26 - i * 4.4 - (r % 2) * 2.2, -h + r * h * 0.24, 2.6, 1.9, 4.4); g.stroke(); } } if(S.pat) S.pat(g);
+    const q = g.createLinearGradient(0, -h, 0, 0); q.addColorStop(0, 'rgba(255,255,255,.05)'); q.addColorStop(0.45, 'rgba(255,255,255,.42)'); q.addColorStop(0.7, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-40, -h, 78, h); g.restore();
+    if(S.shark){ g.strokeStyle = 'rgba(40,52,66,.7)'; g.lineWidth = 1.3; for(let i = 0; i < 4; i++){ g.beginPath(); g.moveTo(23 - i * 3.4, -5); g.quadraticCurveTo(21 - i * 3.4, 0, 23 - i * 3.4, 5); g.stroke(); } } else if(!S.eel){ g.strokeStyle = mix(S.a, -0.4); g.globalAlpha = 0.6; g.lineWidth = 1.4; g.beginPath(); g.arc(S.snout ? 20 : 14, 0, h * 0.74, -0.9, 0.95); g.stroke(); g.globalAlpha = 1; }
+    g.strokeStyle = mix(S.a, -0.5); g.lineWidth = 1.2; g.stroke(P); fin(S.shark ? 'M14 5 C8 14 0 22 -10 25 C-8 16 -4 10 0 6 Z' : S.eel ? 'M28 1 Q22 9 14 6 L22 0 Z' : 'M10 3 C4 4 -8 8 -11 14 C-2 16 8 12 12 6 Z', fc, [[10, 4, -12, 8], [10, 4, -10, 13], [10, 4, -4, 16]]);
+    const ex = S.eel ? 43 : S.snout ? 33 : S.shark ? 36 : 30 - (h > 18 ? 1 : 0), ey = S.eel ? -1.6 : -h * 0.28; eye(g, ex, ey, S.eel ? 2.4 : S.snout || S.shark ? 3.4 : 4.6, S.shark ? '#22303e' : '#d99a1a'); g.strokeStyle = 'rgba(50,20,20,.75)'; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); if(S.snout){ g.moveTo(57, 1.6); g.quadraticCurveTo(48, 4.4, 40, 3); } else if(S.shark){ g.moveTo(52, 4); g.quadraticCurveTo(44, 9, 37, 5); } else if(S.eel){ g.moveTo(51, 1.6); g.lineTo(46, 2.4); } else { g.moveTo(n - 1.4, 2.4); g.quadraticCurveTo(n - 5, 6.4, n - 9, 5.4); } g.stroke(); if(S.shark) for(let i = 0; i < 4; i++) poly(g, [[49 - i * 3, 5.8 + Math.min(i, 1) * 0.8], [47 - i * 3, 6 + Math.min(i, 1) * 0.8], [48 - i * 3, 9]], '#fff'); if(S.barb){ g.beginPath(); g.moveTo(43, 8); g.quadraticCurveTo(42, 13, 38, 14); g.stroke(); }
+    if(!S.shark && !S.eel){ blob(g, ex - 1, ey + 7, 4.4, '255,120,120', 0.4, 0.4); }
+  }
+  // Övriga djur ritas direkt, med egna rörelser. p = hur uppblåst eller upprörd (0–1).
+  const OTHER = {
+    // Ålen är en enda böljande form.
+    al(g, t){ const N = 26, P = []; for(let i = 0; i <= N; i++){ const u = i / N; P.push([52 - u * 122, Math.sin(t * 5 - u * 7.5) * 11 * (0.18 + u * 0.95), 6.6 * (u < 0.12 ? 0.62 + u * 3.2 : 1 - Math.pow((u - 0.12) / 0.88, 2.2) * 0.86)]); } const side = (k, m, o) => P.map(([x, y, w]) => [x, y + k * (w * m + o)]), shape = (m, o) => { g.beginPath(); side(-1, m, o).concat(side(1, m, o).reverse()).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }; g.lineJoin = g.lineCap = 'round'; g.beginPath(); P.slice(7).forEach(([x, y, w]) => g.lineTo(x, y - w - 4)); P.slice(7).reverse().forEach(([x, y, w]) => g.lineTo(x, y + w + 3)); g.closePath(); g.fillStyle = 'rgba(96,108,62,.9)'; g.fill(); shape(1, 0); g.fillStyle = '#4f5a34'; g.fill(); g.strokeStyle = '#262e18'; g.lineWidth = 1.3; g.stroke(); g.strokeStyle = '#e9e2ac'; g.lineWidth = 4; g.beginPath(); P.slice(1, 24).forEach(([x, y, w]) => g.lineTo(x, y + w * 0.5)); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.8; g.beginPath(); P.slice(1, 22).forEach(([x, y, w]) => g.lineTo(x, y - w * 0.5)); g.stroke(); const [hx, hy] = P[2]; oval(g, hx - 13, hy + 5, 6, 2.8, 0.5); g.fillStyle = '#6f7a48'; g.fill(); eye(g, hx + 1, hy - 1.6, 2.7, '#d99a1a'); g.strokeStyle = '#262e18'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(P[0][0] - 0.5, P[0][1] + 1.6); g.lineTo(P[0][0] - 8, P[1][1] + 3); g.stroke(); },
+    flundra(g, t){ g.save(); g.scale(1, 0.62); const P = pth('M50 2 C42 -16 14 -26 -8 -24 C-26 -22 -34 -8 -40 -6 L-58 -16 Q-52 0 -58 16 L-40 7 C-32 10 -24 24 -8 26 C16 27 42 18 50 2 Z'), F = pth('M44 -8 C30 -26 6 -36 -14 -32 C-28 -28 -34 -14 -38 -8 L-38 8 C-32 16 -26 30 -14 34 C8 38 30 28 44 10 Z'); g.fillStyle = '#a88a56'; g.fill(F); g.strokeStyle = '#6d5530'; g.lineWidth = 1.2; g.stroke(F); g.fillStyle = lin(g, 0, -26, 0, 26, ['#c4a56a', '#8a6c3c']); g.fill(P); g.stroke(P); for(let i = 0; i < 22; i++){ oval(g, 30 - hash(i) * 62, (hash(i + 9) - 0.5) * 34, 2 + hash(i + 3) * 2); g.fillStyle = i % 3 ? 'rgba(90,64,28,.45)' : '#e8813a'; g.fill(); } g.restore(); eye(g, 32, -6, 4.4, '#d99a1a'); eye(g, 36, 3, 4, '#d99a1a'); g.strokeStyle = '#4a3418'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(47, 3); g.lineTo(42, 6); g.stroke(); },
+    blas(g, t, p){ const r = 21 + p * 9, f = Math.sin(t * 12) * 0.35; g.fillStyle = '#e6b43c'; [[-1, 0], [1, 0]].forEach(() => 0); g.save(); g.translate(-r - 2, 0); g.rotate(f * 0.7); poly(g, [[4, -4], [-14, -11], [-11, 0], [-14, 11], [4, 4]], '#e2a92e'); g.restore(); g.fillStyle = '#c98f1e'; for(let i = 0; i < 20; i++){ const a = i / 20 * 6.283, q = r + 2 + p * 7; poly(g, [[Math.cos(a - 0.09) * (r - 1), Math.sin(a - 0.09) * (r - 1)], [Math.cos(a) * (q + 2), Math.sin(a) * (q + 2)], [Math.cos(a + 0.09) * (r - 1), Math.sin(a + 0.09) * (r - 1)]], '#b97f16'); } const q = g.createRadialGradient(-5, -9, 2, 0, 0, r); q.addColorStop(0, '#fff0a8'); q.addColorStop(0.55, '#f4c53e'); q.addColorStop(1, '#c98f1e'); oval(g, 0, 0, r); g.fillStyle = q; g.fill(); g.save(); g.clip(); oval(g, 2, r * 0.75, r * 1.05, r * 0.6); g.fillStyle = 'rgba(255,253,235,.9)'; g.fill(); for(let i = 0; i < 9; i++){ oval(g, -14 + hash(i) * 26, -r + 3 + hash(i + 7) * 12, 2.2); g.fillStyle = 'rgba(130,80,14,.5)'; g.fill(); } g.restore(); g.save(); g.translate(-3, 3); g.rotate(0.3 + f); oval(g, -6, 0, 9, 5); g.fillStyle = '#e2a92e'; g.fill(); g.restore(); eye(g, r * 0.5, -5, 6); oval(g, r - 1, 5, 3.4, 4); g.fillStyle = '#e8815a'; g.fill(); oval(g, r, 5, 1.6, 2); g.fillStyle = '#6a2214'; g.fill(); },
+    sjohast(g, t){ g.save(); g.translate(0, Math.sin(t * 2) * 1.5); g.lineCap = g.lineJoin = 'round'; const c = '#f0913a', b = pth('M8 -20 C-10 -18 -12 0 -4 10 C4 20 2 30 -6 34 C-14 37 -18 30 -14 26 C-12 24 -8 26 -9 29'); [[mix(c, -0.5), 19], [c, 16.4], [mix(c, 0.35), 7]].forEach(([q, w], i) => { g.strokeStyle = q; g.lineWidth = w * 0.72; g.stroke(b); }); g.save(); g.translate(-11, -2); g.rotate(Math.sin(t * 22) * 0.22); poly(g, [[4, -8], [-11, -5], [-12, 5], [4, 7]], 'rgba(255,214,120,.9)'); g.restore(); g.strokeStyle = 'rgba(140,60,10,.5)'; g.lineWidth = 1.4; for(let i = 0; i < 6; i++){ g.beginPath(); g.moveTo(-10 + i * 0.6, -10 + i * 6); g.quadraticCurveTo(-3, -7 + i * 6, 5 - i * 0.2, -10 + i * 6.2); g.stroke(); } oval(g, 9, -26, 11, 9.4, 0.2); g.fillStyle = lin(g, 0, -36, 0, -16, [mix(c, 0.35), c]); g.fill(); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.4; g.stroke(); rbox(g, 16, -27, 15, 6, 3, c, mix(c, -0.5), 1.3); [[2, -35], [-3, -30], [-5, -23]].forEach(([x, y]) => poly(g, [[x - 3, y + 4], [x - 4, y - 5], [x + 4, y + 1]], '#ffd23f')); eye(g, 11, -28, 4); g.restore(); },
+    manet(g, t){ const s = Math.sin(t * 2.6), w = 23 + s * 2.6; g.lineCap = 'round'; for(let i = 0; i < 7; i++){ const x = -w * 0.72 + i * w * 0.24; g.strokeStyle = i % 2 ? 'rgba(255,190,235,.8)' : 'rgba(214,130,220,.75)'; g.lineWidth = i % 2 ? 2 : 4; g.beginPath(); g.moveTo(x, -4); for(let k = 1; k <= 6; k++) g.lineTo(x + Math.sin(t * 2.6 - k * 0.8 + i) * k * 0.9, -4 + k * (i % 2 ? 7 : 5.2)); g.stroke(); } blob(g, 0, -12, 44, '255,170,230', 0.45, 0.3); g.beginPath(); g.moveTo(-w, -3); g.bezierCurveTo(-w, -40 + s * 2, w, -40 + s * 2, w, -3); for(let i = 0; i < 5; i++) g.quadraticCurveTo(w - (i + 0.5) * w * 0.4, 5, w - (i + 1) * w * 0.4, -3); g.closePath(); g.fillStyle = lin(g, 0, -34, 0, 4, ['rgba(255,225,250,.95)', 'rgba(236,140,214,.85)']); g.fill(); g.strokeStyle = 'rgba(170,70,150,.6)'; g.lineWidth = 1.3; g.stroke(); [-7, 7].forEach(x => { oval(g, x, -11, 2.6, 3.4); g.fillStyle = '#4a1a44'; g.fill(); oval(g, x + 0.8, -12.4, 1); g.fillStyle = '#fff'; g.fill(); }); g.strokeStyle = '#4a1a44'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, -8, 3.4, 0.3, 2.84); g.stroke(); oval(g, -9, -24, 6, 3, -0.5); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill(); },
+    blck(g, t, p){ const c = '#a45bd0'; g.lineCap = 'round'; for(let i = 0; i < 8; i++){ const s = i < 4 ? -1 : 1, k = i % 4, a = 0.35 + k * 0.34; g.strokeStyle = mix(c, k % 2 ? -0.22 : 0.02); const pts = []; for(let q = 0; q <= 8; q++){ const u = q / 8; pts.push([s * (5 + Math.sin(a) * u * 34 + Math.sin(t * 3 + i + u * 4) * 4 * u), 4 + Math.cos(a) * u * 38 + Math.cos(t * 3 + i * 2 + u * 3) * 4 * u - u * u * k * 3]); } for(let q = 0; q < 8; q++){ g.lineWidth = 9 - q * 0.85; g.beginPath(); g.moveTo(pts[q][0], pts[q][1]); g.lineTo(pts[q + 1][0], pts[q + 1][1]); g.stroke(); } g.fillStyle = 'rgba(255,220,250,.8)'; [2, 4, 6].forEach(q => { oval(g, pts[q][0], pts[q][1], 1.7 - q * 0.12); g.fill(); }); } const h = g.createRadialGradient(-6, -26, 2, 0, -16, 28); h.addColorStop(0, mix(c, 0.55)); h.addColorStop(0.6, c); h.addColorStop(1, mix(c, -0.35)); g.beginPath(); g.moveTo(-15, 7); g.bezierCurveTo(-30, -14, -18, -42, 0, -42); g.bezierCurveTo(18, -42, 30, -14, 15, 7); g.quadraticCurveTo(0, 14, -15, 7); g.fillStyle = h; g.fill(); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.3; g.stroke(); [[-9, -34, 3], [6, -36, 2.2], [13, -27, 2.6]].forEach(([x, y, r]) => { oval(g, x, y, r); g.fillStyle = 'rgba(90,30,130,.35)'; g.fill(); }); [-8, 8].forEach(x => eye(g, x, -11, 6)); g.strokeStyle = '#4a1a64'; g.lineWidth = 1.8; g.beginPath(); g.arc(0, -3, 4.4, 0.25, 2.9); g.stroke(); },
+    krab(g, t, p){ const c = '#e2482e'; g.lineCap = g.lineJoin = 'round'; [-1, 1].forEach(s => { for(let i = 0; i < 3; i++){ const w = Math.sin(t * 9 + i * 2 + s) * 2.4; [[mix(c, -0.5), 5.4], [mix(c, -0.1), 3.6]].forEach(([q, l]) => { g.strokeStyle = q; g.lineWidth = l; g.beginPath(); g.moveTo(s * 17, 4 + i * 3); g.lineTo(s * (30 + i * 1), 0 + i * 5 + w); g.lineTo(s * (35 - i * 2), 13 + i * 3); g.stroke(); }); } const o = 0.25 + Math.abs(Math.sin(t * 2.6 + s)) * 0.3; [[mix(c, -0.5), 7], [c, 5]].forEach(([q, l]) => { g.strokeStyle = q; g.lineWidth = l; g.beginPath(); g.moveTo(s * 18, -4); g.lineTo(s * 31, -10); g.lineTo(s * 32, -19); g.stroke(); }); g.save(); g.translate(s * 33, -24); g.scale(s, 1); [[-o - 0.2, 1], [o, -1]].forEach(([a, z]) => { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-6, 5); g.quadraticCurveTo(-11, -8, 1, -16); g.quadraticCurveTo(3, -7, 6, 4); g.closePath(); g.fillStyle = lin(g, 0, -16, 0, 5, [mix(c, 0.3), c]); if(z < 0) g.translate(3, 1); g.fill(); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.3; g.stroke(); g.restore(); }); g.restore(); }); g.beginPath(); g.moveTo(-24, 1); g.bezierCurveTo(-24, -20, 24, -20, 24, 1); g.bezierCurveTo(20, 20, -20, 20, -24, 1); g.fillStyle = lin(g, 0, -15, 0, 15, [mix(c, 0.4), c, mix(c, -0.3)]); g.fill(); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.4; g.stroke(); [[-10, -6], [10, -6], [-3, 7], [6, 8], [-12, 4]].forEach(([x, y]) => { oval(g, x, y, 1.8); g.fillStyle = 'rgba(120,20,8,.35)'; g.fill(); }); [-7, 7].forEach(x => { g.strokeStyle = mix(c, -0.2); g.lineWidth = 3; g.beginPath(); g.moveTo(x, -12); g.lineTo(x, -20); g.stroke(); eye(g, x, -22, 4.6); }); g.strokeStyle = '#6a1408'; g.lineWidth = 1.8; g.beginPath(); g.arc(0, -3, 5, 0.3, 2.84); g.stroke(); },
+    hummer(g, t){ const c = '#c4342c'; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = mix(c, -0.35); g.lineWidth = 2.4; for(let i = 0; i < 4; i++){ g.beginPath(); g.moveTo(16 - i * 7, 6); g.lineTo(18 - i * 8 + Math.sin(t * 8 + i) * 2, 17); g.stroke(); } g.strokeStyle = mix(c, 0.1); g.lineWidth = 1.4; [0, 1].forEach(i => { g.beginPath(); g.moveTo(26, -5); g.quadraticCurveTo(44, -26 - i * 5, 20 - i * 12, -32 + Math.sin(t * 2 + i) * 3); g.stroke(); }); for(let i = 5; i >= 0; i--){ const x = -4 - i * 8, y = 1 + i * i * 0.22; oval(g, x, y, 8, 9 - i * 0.8); g.fillStyle = lin(g, 0, y - 9, 0, y + 8, [mix(c, 0.35), c, mix(c, -0.35)]); g.fill(); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.2; g.stroke(); } [-0.5, 0, 0.5].forEach(a => { g.save(); g.translate(-49, 9); g.rotate(a); oval(g, -7, 0, 8, 3.8); g.fillStyle = mix(c, -0.05); g.fill(); g.stroke(); g.restore(); }); oval(g, 13, -1, 18, 10.4); g.fillStyle = lin(g, 0, -11, 0, 9, [mix(c, 0.4), c, mix(c, -0.35)]); g.fill(); g.stroke(); [[0, 5], [1, -4]].forEach(([i, y]) => { const o = 0.18 + Math.abs(Math.sin(t * 2 + i)) * 0.25; g.strokeStyle = mix(c, -0.1); g.lineWidth = 5; g.beginPath(); g.moveTo(24, y); g.lineTo(34, y + (i ? -8 : 5)); g.stroke(); g.save(); g.translate(39, y + (i ? -11 : 6)); g.rotate(i ? -0.35 : 0.2); [[-o, -1], [o * 0.6, 1]].forEach(([a, z]) => { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(2, z * 12, 20, z * 1.6); g.lineTo(-4, 0); g.closePath(); g.fillStyle = mix(c, 0.12); g.fill(); g.strokeStyle = mix(c, -0.5); g.lineWidth = 1.2; g.stroke(); g.restore(); }); g.restore(); }); eye(g, 25, -8, 3.6); },
+    rak(g, t){ const c = '#ff9a7a'; g.lineCap = 'round'; g.strokeStyle = mix(c, -0.25); g.lineWidth = 1.6; for(let i = 0; i < 6; i++){ g.beginPath(); g.moveTo(18 - i * 8, 9 - Math.abs(i - 2)); g.lineTo(14 - i * 8 + Math.sin(t * 14 + i) * 3, 21 - Math.abs(i - 2) * 1.5); g.stroke(); } [0, 1].forEach(i => { g.beginPath(); g.moveTo(34, -6); g.quadraticCurveTo(52, -26 - i * 6, 16 - i * 22, -30 + Math.sin(t * 3 + i) * 3); g.stroke(); }); const pt = i => [28 - i * 9.6, -4 + Math.pow(i - 2.4, 2) * 2.1 - 4]; for(let i = 6; i >= 0; i--){ const [x, y] = pt(i), r = i ? 12.4 - i * 1.15 : 11; oval(g, x, y + 4, r, r * 0.96); g.fillStyle = lin(g, 0, y - 8, 0, y + 14, [mix(c, 0.55), c, mix(c, -0.18)]); g.fill(); g.strokeStyle = mix(c, -0.35); g.lineWidth = 1.2; g.stroke(); } const [tx, ty] = pt(6); [-0.4, 0.3].forEach(a => { g.save(); g.translate(tx - 3, ty + 9); g.rotate(a + 0.9); oval(g, -1, 8, 4, 9); g.fillStyle = mix(c, -0.08); g.fill(); g.stroke(); g.restore(); }); poly(g, [[34, 1], [52, -3], [34, 8]], c); eye(g, 33, 0, 4.4); }
+  };
+  const SB = [-80, 100, -52, 52], SQ = 2.4, fishIm = {}, fishSprite = k => { if(fishIm[k]) return fishIm[k]; const c = document.createElement('canvas'); c.width = 180 * SQ; c.height = 104 * SQ; const b = c.getContext('2d'); b.setTransform(SQ, 0, 0, SQ, 80 * SQ, 52 * SQ); paintFish(b, k); return fishIm[k] = c; };
+  // Rita en fisk med längden L. Fiskar ritas i smala skivor som förskjuts i en våg, så att kroppen slingrar.
+  function drawFish(g, k, x, y, L, dir, ang, t, sp, p, p2){
+    g.save(); g.translate(x, y); g.scale(dir, 1); g.rotate(ang || 0); const q = L / 100; g.scale(q, q);
+    if(OTHER[k]) OTHER[k](g, t, p || 0); else { if(SPEC[k].glow && !p2) blob(g, 0, 0, 66 + Math.sin(t * 3) * 5, '255,220,90', 0.75, 0.3); const im = fishSprite(k), N = L > 88 ? 40 : 24, st = 180 / N, sw = im.width / N, eel = 0, amp = eel ? 9 : SPEC[k].shark || SPEC[k].sword ? 5 : 6; for(let i = 0; i < N; i++){ const X = -80 + i * st, u = Math.max(0, (46 - X) / 120), o = Math.sin(t * (eel ? 6 : 7) * (sp || 1) + X * (eel ? 0.075 : 0.045)) * amp * (eel ? 0.35 + u * 0.8 : u * u * 1.1); g.drawImage(im, i * sw, 0, sw, im.height, X, -52 + o, st + 0.4, 104); } }
+    g.restore();
+  }
+  // Skatterna på botten, med origo mitt på undersidan.
+  function drawSkatt(g, k, s, t, open){
+    g.save(); g.scale(s, s); g.lineJoin = 'round';
+    if(k === 'stovel'){ g.beginPath(); g.moveTo(-12, -44); g.lineTo(8, -46); g.lineTo(9, -18); g.quadraticCurveTo(28, -16, 28, -4); g.lineTo(28, 0); g.lineTo(-13, 0); g.closePath(); g.fillStyle = lin(g, -12, 0, 26, 0, ['#4f9a5c', '#2f7a44', '#1d5230']); g.fill(); g.strokeStyle = '#133a20'; g.lineWidth = 1.6; g.stroke(); rbox(g, -14, -49, 24, 8, 3, '#e9c23a', '#8a6a10', 1.3); rbox(g, -15, -4, 45, 6, 2.6, '#23272d'); poly(g, [[12, -14], [20, -13], [17, -8]], '#fff3c4'); oval(g, -4, -28, 3, 9); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); }
+    if(k === 'flaska'){ g.save(); g.translate(0, -12); g.rotate(-0.35); rbox(g, -26, -11, 40, 22, 9, 'rgba(120,220,180,.55)', '#2f8a68', 1.6); rbox(g, 12, -5.4, 14, 10.8, 3, 'rgba(120,220,180,.6)', '#2f8a68', 1.4); rbox(g, 24, -5, 8, 10, 2, '#b07c4c', '#6b4424', 1.2); rbox(g, -20, -5.6, 28, 11.2, 5, '#fbf0cf', '#b89a5c', 1.2); g.fillStyle = '#d6301f'; g.fillRect(-8, -6, 4, 12); rbox(g, -22, -9, 30, 3.4, 1.7, 'rgba(255,255,255,.7)'); g.restore(); }
+    if(k === 'nyckel'){ g.save(); g.translate(0, -12); g.rotate(-0.4); const c = lin(g, 0, -12, 0, 12, ['#fff0b0', '#e2b13a', '#94680e']); g.strokeStyle = '#6b4a08'; g.lineWidth = 9.4; oval(g, -18, 0, 9); g.stroke(); g.strokeStyle = c; g.lineWidth = 6.4; g.stroke(); rbox(g, -9, -3.4, 38, 6.8, 2, c, '#6b4a08', 1.4); rbox(g, 14, 2, 5, 9, 1.4, c, '#6b4a08', 1.3); rbox(g, 22, 2, 5, 12, 1.4, c, '#6b4a08', 1.3); g.restore(); }
+    if(k === 'kista'){ if(open){ blob(g, 0, -28, 60, '255,226,110', 0.85, 0.3); for(let i = 0; i < 16; i++){ oval(g, -24 + hash(i) * 48, -27 - hash(i + 5) * 11, 5, 3.4); g.fillStyle = i % 2 ? '#ffe27a' : '#f0b41c'; g.fill(); g.strokeStyle = '#a8740c'; g.lineWidth = 0.8; g.stroke(); } } rbox(g, -31, -26, 62, 26, 3, lin(g, 0, -26, 0, 0, ['#b5793a', '#7a4a1e']), '#3f240c', 1.6); g.fillStyle = 'rgba(40,20,4,.35)'; [-18, -9].forEach(y => g.fillRect(-30, y, 60, 1.4)); g.save(); if(open){ g.translate(0, -23); g.scale(1, 0.55); } g.beginPath(); g.moveTo(-32, -25); g.quadraticCurveTo(-32, -48, -14, -48); g.lineTo(14, -48); g.quadraticCurveTo(32, -48, 32, -25); g.closePath(); g.fillStyle = lin(g, 0, -48, 0, -25, ['#cf924c', '#8a5a26']); g.fill(); g.strokeStyle = '#3f240c'; g.lineWidth = 1.6; g.stroke(); g.restore(); [-23, 17].forEach(x => rbox(g, x, open ? -26 : -46, 6, open ? 26 : 46, 1.4, lin(g, x, 0, x + 6, 0, ['#ffe8a0', '#c08a14']), '#6b4a08', 1)); rbox(g, -7, -31, 14, 14, 3, '#ffd85a', '#6b4a08', 1.4); oval(g, 0, -25, 2.4); g.fillStyle = '#3f240c'; g.fill(); }
+    if(k === 'krona'){ poly(g, [[-25, 0], [-29, -32], [-14, -17], [0, -40], [14, -17], [29, -32], [25, 0]], lin(g, -25, -40, 25, 0, ['#fff6b8', '#f5c02e', '#b87f10'])); g.strokeStyle = '#7a5408'; g.lineWidth = 1.7; g.stroke(); rbox(g, -26, -9, 52, 10, 3, '#ffdf70', '#7a5408', 1.5); [[-29, -33, '#e8302a'], [0, -41, '#2f7be0'], [29, -33, '#e8302a']].forEach(([x, y, c]) => { oval(g, x, y, 4.4); g.fillStyle = c; g.fill(); g.stroke(); }); [[-15, '#43b55a'], [0, '#e8302a'], [15, '#2f7be0']].forEach(([x, c]) => { oval(g, x, -4, 3.2); g.fillStyle = c; g.fill(); }); }
+    if(k === 'klocka'){ rbox(g, -6, -52, 12, 8, 3, '#8a5a26', '#3f240c', 1.3); g.beginPath(); g.moveTo(-9, -44); g.quadraticCurveTo(-17, -40, -18, -20); g.quadraticCurveTo(-19, -10, -27, -5); g.lineTo(27, -5); g.quadraticCurveTo(19, -10, 18, -20); g.quadraticCurveTo(17, -40, 9, -44); g.closePath(); g.fillStyle = lin(g, -26, 0, 26, 0, ['#fff0b0', '#e2a92e', '#8a5f0c']); g.fill(); g.strokeStyle = '#5a3c06'; g.lineWidth = 1.7; g.stroke(); oval(g, 0, -2, 6); g.fillStyle = '#8a5f0c'; g.fill(); rbox(g, -28, -8, 56, 5, 2.4, '#ffdf80', '#5a3c06', 1.2); }
+    g.restore();
+  }
 
   function start(root, opts){
     opts = opts || {};
-    const big = opts.level === 'big';
-    const kinds = KINDS.filter(k => big || k.small);
-    const GOAL = big ? 10 : 6, REACH = big ? 46 : 74, SPEED = big ? 1.6 : 1;
-    const store = opts.storage || {get(){ return null; }, set(){}};
-    let book = {};
-    try{ book = JSON.parse(store.get('fiskbok') || '{}') || {}; }catch(e){}
-    const saveBook = () => { try{ store.set('fiskbok', JSON.stringify(book)); }catch(e){} };
+    const big = opts.level === 'big', GOAL = big ? 7 : 5, BITE = big ? 1.9 : 4, NOTICE = big ? 170 : 240, SPEED = big ? 1.35 : 0.9, WATER = 170;
+    const store = opts.storage || {get(){ return null; }, set(){}}, read = (k, d) => { try{ const v = JSON.parse(store.get(k)); return v == null ? d : v; }catch(e){ return d; } }, keep = (k, v) => { try{ store.set(k, JSON.stringify(v)); }catch(e){} };
+    // Fiskboken: antal och största per sort, och antal per skatt. Gemensam för båda nivåerna.
+    let book = read('bok2', {}), loot = read('skatter', {}), turn = read('tur', 0);
 
     if(!document.getElementById('fd-css')){ const s = document.createElement('style'); s.id = 'fd-css'; s.textContent = CSS; document.head.append(s); }
     root.innerHTML = '';
     const el = document.createElement('div'); el.className = 'fd';
-    el.innerHTML = `<div class="fd-top"><div class="fd-title">Fiskdammen</div><button type="button" class="fd-btn" data-a="book">📖 Fiskboken</button></div>
-      <div class="fd-area"><canvas aria-label="Damm med fiskar: dra kroken och tryck Dra upp"></canvas><div class="fd-say" aria-live="polite"></div>
-        <button type="button" class="fd-pull">🎣 Dra upp!</button>
-        <div class="fd-book" role="dialog" aria-label="Fiskboken"><div class="fd-bookcard"><h3>📖 Fiskboken</h3><div class="fd-grid"></div><button type="button">Stäng</button></div></div></div>
-      <div class="fd-end" role="dialog" aria-live="polite"><div class="fd-big">Hinken är full! 🪣</div><div class="fd-catch"></div><button type="button">Töm hinken och fiska mer</button></div>`;
+    el.innerHTML = `<div class="fd-top"><div class="fd-title">Fiskdammen</div><button type="button" class="fd-btn" data-a="book">📖 Fiskboken <b></b></button></div>
+      <div class="fd-area"><canvas aria-label="Vatten med fiskar: dra kroken, vänta på napp och tryck Dra upp"></canvas><div class="fd-say" aria-live="polite"></div>
+        <button type="button" class="fd-pull"><span>🎣</span> <b>Dra upp!</b></button></div>
+      <div class="fd-end" role="dialog" aria-live="polite"><div class="fd-big">Hinken är full! 🪣</div><div class="fd-catch"></div><div class="fd-best"></div><button type="button">🌊 Släpp ut fiskarna</button></div>
+      <div class="fd-book" role="dialog" aria-label="Fiskboken"><div class="fd-bookcard"><h3>📖 Fiskboken</h3><div class="fd-tabs"><button type="button" data-t="f"></button><button type="button" data-t="s"></button></div><div class="fd-grid"></div><button type="button" class="fd-close">Stäng</button></div></div>`;
     root.append(el);
-    const cv = el.querySelector('canvas'), g = cv.getContext('2d'), area = el.querySelector('.fd-area'), sayEl = el.querySelector('.fd-say');
-    const pullBtn = el.querySelector('.fd-pull'), bookEl = el.querySelector('.fd-book'), endEl = el.querySelector('.fd-end');
+    const $ = q => el.querySelector(q), cv = $('canvas'), g = cv.getContext('2d'), area = $('.fd-area'), sayEl = $('.fd-say'), pullBtn = $('.fd-pull'), pullTx = pullBtn.querySelector('b'), bookEl = $('.fd-book'), endEl = $('.fd-end');
 
-    let ac = null;
-    function tone(freqs, vol, type, gap, dur){
-      if(!opts.sound) return;
-      try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        freqs.forEach((f, i) => { const o = ac.createOscillator(), gg = ac.createGain(), t = ac.currentTime + i * (gap || 0.08);
-          o.type = type || 'sine'; o.frequency.value = f; gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.02); gg.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.2));
-          o.connect(gg).connect(ac.destination); o.start(t); o.stop(t + (dur || 0.2) + 0.02); }); }catch(e){}
-    }
-    function speak(text){
-      if(!opts.sound || !window.speechSynthesis) return;
-      try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE';
-        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
-    }
-    let sayTimer = null;
-    const say = (t, ms) => { sayEl.textContent = t; sayEl.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), ms || 1600); };
+    // ---------- Ljud ----------
+    let ac = null, nb = null;
+    const actx = () => { if(!opts.sound) return null; try{ return ac = ac || new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } };
+    function tone(freqs, vol, type, gap, dur, glide){ const a = actx(); if(!a) return; try{ freqs.forEach((f, i) => { const o = a.createOscillator(), q = a.createGain(), t = a.currentTime + i * (gap || 0.08); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if(glide) o.frequency.exponentialRampToValueAtTime(f * glide, t + (dur || 0.2)); q.gain.setValueAtTime(0.0001, t); q.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.02); q.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.2)); o.connect(q).connect(a.destination); o.start(t); o.stop(t + (dur || 0.2) + 0.02); }); }catch(e){} }
+    function hiss(vol, dur, freq){ const a = actx(); if(!a) return; try{ if(!nb || nb.sampleRate !== a.sampleRate){ nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), f = a.createBiquadFilter(), q = a.createGain(), t = a.currentTime; s.buffer = nb; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.4, t + dur); f.Q.value = 0.7; q.gain.setValueAtTime(0.0001, t); q.gain.exponentialRampToValueAtTime(vol, t + 0.02); q.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(q).connect(a.destination); s.start(t, Math.random() * 0.3, dur + 0.05); }catch(e){} }
+    const plask = v => hiss(v || 0.14, 0.4, 1500), blupp = () => tone([260], 0.09, 'sine', 0, 0.12, 2.2);
+    function speak(text){ if(!opts.sound || !window.speechSynthesis) return; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE'; const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+    let sayTimer = null; const say = (t, ms) => { sayEl.textContent = t; sayEl.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), ms || 1700); };
+    const timers = new Set(), later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
 
-    // ---------- Fiskar ----------
-    let fish = [], bucket = [], hook = {x: 500, y: 400, tx: 500, ty: 400}, state = 'fish', anim = null, clock = 0, splash = [];
-    function pickKind(){ const tot = kinds.reduce((s, k) => s + k.w, 0); let r = Math.random() * tot; for(const k of kinds){ r -= k.w; if(r <= 0) return k; } return kinds[0]; }
-    function spawn(fromSide){
-      const kind = pickKind(), dir = Math.random() < 0.5 ? 1 : -1, sz = kind.bottom ? 44 : 38 + Math.random() * 22;
-      const y = kind.bottom ? VH - 34 : WATER + 60 + Math.random() * (VH - WATER - 140);
-      fish.push({kind, x: fromSide ? (dir > 0 ? -60 : VW + 60) : 80 + Math.random() * (VW - 160), y, dir, sz,
-        v: (kind.bottom ? 22 : 40 + Math.random() * 40) * SPEED, ph: Math.random() * 6});
-    }
-    function reset(){ fish = []; const n = big ? 7 : 6; for(let i = 0; i < n; i++) spawn(false); bucket = []; endEl.classList.remove('on'); state = 'fish'; pullBtn.disabled = false; }
+    // ---------- Världen ----------
+    let WW = 1000, WH = 620, scale = 1, dpr = 1, bg = null;
+    const FLOOR = () => WH - 44, depthY = d => WATER + 60 + d * (FLOOR() - 40 - WATER - 60);
+    let fish = [], bucket = [], hook = {x: 560, y: 380, tx: 560, ty: 380}, state = 'wait', fan = null, waitT = 0, clock = 0, anim = null, parts = [], rings = [], bubbles = [], held = false, tens = 0, burst = 0, burstT = 1, bob = 0, happy = 0, skatt = null, skattT = 4, onSk = 0, val = null, valT = 25, card = null, pour = null, shoal = {x: -200, y: 260, dir: 1};
+    const WHO = ['katt', 'get', 'hund', 'uggla', 'hamster', 'kanin', 'ekorre', 'fagel']; const animal = () => WHO[turn % WHO.length];
+    function pickKind(){ const got = new Set(fish.map(f => f.kind.k)), ws = KINDS.map(k => k.w * (book[k.k] ? 1 : 1.6) * (got.has(k.k) ? 0.25 : 1) * (k.kamp && fish.filter(f => f.kind.kamp).length >= 2 ? 0 : 1)); let r = Math.random() * ws.reduce((a, b) => a + b, 0); for(let i = 0; i < KINDS.length; i++){ r -= ws[i]; if(r <= 0) return KINDS[i]; } return KINDS[0]; }
+    function spawn(side, kd){ const kind = kd || pickKind(), dir = Math.random() < 0.5 ? 1 : -1, u = Math.pow(Math.random(), 1.4), L = kind.L[0] + (kind.L[1] - kind.L[0]) * u, cm = Math.round(kind.cm[0] + (kind.cm[1] - kind.cm[0]) * u), y = kind.bottom ? FLOOR() - (kind.k === 'flundra' ? 2 : 12) : depthY(kind.d[0] + Math.random() * (kind.d[1] - kind.d[0])); fish.push({kind, dir, L, cm, x: side ? (dir > 0 ? -L : WW + L) : 60 + Math.random() * (WW - 120), y, y0: y, v: (kind.bottom ? 20 : kind.k === 'manet' || kind.k === 'sjohast' ? 16 : 34 + Math.random() * 30) * SPEED, ph: Math.random() * 6, st: 'swim', calm: clock + (side ? 0 : 0.6), ang: 0, p: 0, sp: 1}); }
+    let nFix = -1; const nFish = () => nFix >= 0 ? nFix : (big ? 8 : 7) + (WH > 800 ? 4 : 0);
+    function fill(){ while(fish.filter(f => f.st !== 'fri').length < nFish()) spawn(fish.length > 0 && clock > 1); }
+    function reset(){ bucket = []; endEl.classList.remove('on'); state = 'wait'; fan = null; anim = null; card = null; hook.y = Math.max(WATER + 50, hook.ty); fill(); btn(); }
+    function putSkatt(){ const ks = SKATT.map(s => s[0]), un = ks.filter(k => !loot[k]), k = un.length && Math.random() < 0.75 ? un[Math.floor(Math.random() * un.length)] : ks[Math.floor(Math.random() * ks.length)]; let x; for(let i = 0; i < 20; i++){ x = 90 + Math.random() * (WW - 330); if(Math.abs(x - hook.x) > 130) break; } skatt = {k, x, y: FLOOR() + 13, r: (Math.random() - 0.5) * 0.4}; }
+    const btn = () => { const bite = state === 'wait' && (fan && fan.st === 'bite' || onSk > 0.5); pullBtn.classList.toggle('go', !!bite); pullBtn.classList.toggle('reel', state === 'reel'); pullTx.textContent = state === 'reel' ? 'Veva!' : 'Dra upp!'; pullBtn.disabled = !(state === 'wait' || state === 'reel'); };
+    const mouth = f => [f.x + f.dir * f.L * (f.kind.bottom || OTHER[f.kind.k] && f.kind.k !== 'al' ? 0.25 : SPEC[f.kind.k].sword ? 0.5 : 0.52), f.y];
+    const pop = (x, y, n, c, sp) => { for(let i = 0; i < n; i++){ const a = -Math.PI * Math.random(), q = (sp || 150) * (0.4 + Math.random()); parts.push({x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 1.3, t: 0, T: 0.7 + Math.random() * 0.3, r: 2 + Math.random() * 3.4, c: c || '#e6f6ff'}); } };
+
+    function flee(f, s){ f.st = 'flee'; f.fl = 0.9; f.calm = clock + (s || (big ? 5 : 2.5)); f.dir = f.x < hook.x ? -1 : 1; if(fan === f) fan = null; }
     function step(dt){
-      clock += dt;
-      hook.x += (hook.tx - hook.x) * Math.min(1, dt * 8); if(state === 'fish') hook.y += (hook.ty - hook.y) * Math.min(1, dt * 8);
-      fish.forEach(f => {
-        if(f.caught) return;
-        // Liten nivå: fiskar nära kroken blir nyfikna och simmar sakta dit.
-        const dx = hook.x - f.x, dy = hook.y - f.y, d = Math.hypot(dx, dy);
-        if(!big && state === 'fish' && d < 170 && !f.kind.bottom){ f.x += dx * dt * 0.5; f.y += dy * dt * 0.5; f.dir = dx > 0 ? 1 : -1; }
-        else { f.x += f.dir * f.v * dt; if(!f.kind.bottom) f.y += Math.sin(clock * 1.5 + f.ph) * 10 * dt; }
-        if(f.x < -80 || f.x > VW + 80) f.gone = true;
-      });
-      const before = fish.length; fish = fish.filter(f => !f.gone); for(let i = fish.length; i < before; i++) spawn(true);
-      splash.forEach(s => s.t += dt); splash = splash.filter(s => s.t < 0.8);
-      if(anim) anim(dt);
-    }
-    // Dra upp: fångar den fisk som är närmast kroken, om den är tillräckligt nära.
-    function pull(){
-      if(state !== 'fish') return;
-      state = 'up'; pullBtn.disabled = true; tone([392, 523], 0.07, 'triangle', 0.06);
-      const near = fish.filter(f => !f.caught).map(f => [f, Math.hypot(f.x - hook.x, f.y - hook.y)]).sort((a, b) => a[1] - b[1])[0];
-      const got = near && near[1] < REACH + near[0].sz * 0.4 ? near[0] : null;
-      if(got) got.caught = true;
-      splash.push({x: hook.x, y: WATER, t: 0});
-      const startY = hook.y; let t = 0;
-      anim = dt => {
-        t += dt; const k = Math.min(1, t / 0.7);
-        hook.y = startY + (60 - startY) * k;
-        if(got){ got.x = hook.x; got.y = hook.y + 22; }
-        if(k >= 1){ anim = null; got ? landed(got) : missed(); }
-      };
-    }
-    function landed(f){
-      const kind = f.kind; let t = 0; const sx = f.x, sy = f.y, bx = 900, by = 95;
-      say(kind.name, 2000); speak(kind.name);
-      tone(kind.junk ? [330, 262] : kind.gold ? [784, 988, 1175, 1568] : [659, 880], 0.1, 'sine', 0.09);
-      anim = dt => {
-        t += dt; const k = Math.min(1, t / 0.6);
-        f.x = sx + (bx - sx) * k; f.y = sy + (by - sy) * k - Math.sin(k * Math.PI) * 120;
-        if(k >= 1){
-          anim = null; fish = fish.filter(x => x !== f); spawn(true);
-          bucket.push(kind.k); book[kind.k] = (book[kind.k] || 0) + 1; saveBook();
-          if(bucket.length >= GOAL) full(); else down();
-        }
-      };
-    }
-    function missed(){ say('Ingen fisk den här gången', 1300); tone([300], 0.05, 'triangle'); down(); }
-    function down(){
-      let t = 0; const ty = hook.ty;
-      anim = dt => { t += dt; const k = Math.min(1, t / 0.5); hook.y = 60 + (ty - 60) * k; if(k >= 1){ anim = null; state = 'fish'; pullBtn.disabled = false; } };
-    }
-    function full(){
-      state = 'full';
-      [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone([f], 0.1), i * 110));
-      speak('Hinken är full!');
-      endEl.querySelector('.fd-catch').textContent = bucket.map(k => KINDS.find(x => x.k === k).e).join(' ');
-      setTimeout(() => endEl.classList.add('on'), 700);
-      if(typeof opts.onFinish === 'function') opts.onFinish();
-    }
-
-    // ---------- Ritning ----------
-    // Emojis ritas en gång per storlek till en liten bild och återanvänds (att rita emojitext varje bildruta är
-    // tungt i Safari). Guldfisken färgas guld genom att lägga guld ovanpå bilden och får ett sken; förut användes
-    // canvas-filter, som äldre Safari inte kan, så där blev guldfisken inte guld alls.
-    const sprites = new Map();
-    function sprite(e, size, gold){
-      const px = Math.max(8, Math.round(size * scale * (window.devicePixelRatio || 1))), key = e + '|' + px + '|' + (gold ? 1 : 0);
-      let c = sprites.get(key); if(c) return c;
-      const pad = Math.round(px * (gold ? 0.5 : 0.15)), n = px + pad * 2; c = document.createElement('canvas'); c.width = c.height = n;
-      const b = c.getContext('2d'); b.textAlign = 'center'; b.textBaseline = 'middle';
-      b.font = `${px}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; b.fillText(e, n / 2, n / 2);
-      if(gold){
-        b.globalCompositeOperation = 'source-atop'; b.fillStyle = 'rgba(255,196,40,.55)'; b.fillRect(0, 0, n, n);
-        b.globalCompositeOperation = 'destination-over'; const gl = b.createRadialGradient(n / 2, n / 2, px * 0.2, n / 2, n / 2, n / 2);
-        gl.addColorStop(0, 'rgba(255,220,80,.75)'); gl.addColorStop(1, 'rgba(255,220,80,0)'); b.fillStyle = gl; b.fillRect(0, 0, n, n);
+      clock += dt; if(happy > 0) happy -= dt; hook.x += (hook.tx - hook.x) * Math.min(1, dt * 7); if(state === 'wait') hook.y += (hook.ty - hook.y) * Math.min(1, dt * 7);
+      // Fiskarna: simmar, blir nyfikna, nosar, nafsar och nappar.
+      if(state === 'wait'){
+        waitT += dt; const reach = NOTICE + waitT * 26;
+        if(!fan && onSk < 0.5){ const c = fish.filter(f => f.st === 'swim' && clock > f.calm && f.x > 20 && f.x < WW - 20 && (!f.kind.bottom || hook.y > FLOOR() - 130)).map(f => [Math.hypot(f.x - hook.x, f.y - hook.y), f]).sort((a, b) => a[0] - b[0])[0]; if(c && c[0] < reach && Math.random() < dt * 1.7){ fan = c[1]; fan.st = 'nos'; fan.nib = 1 + Math.floor(Math.random() * (big ? 3 : 2)); } }
+        // Skatten fastnar om kroken hålls nära en stund.
+        if(skatt && !fan && Math.hypot(skatt.x - hook.x, skatt.y - 22 - hook.y) < 58){ const o = onSk; onSk += dt; if(o <= 0.5 && onSk > 0.5){ say('Något har fastnat! Dra upp!', 2600); tone([523, 659], 0.09); btn(); } } else if(onSk){ onSk = 0; btn(); }
       }
-      c.__s = n / px; sprites.set(key, c); if(sprites.size > 80) sprites.delete(sprites.keys().next().value); return c;
+      fish.forEach(f => {
+        const s = f.st, hx = hook.x, hy = hook.y; f.sp += ((s === 'flee' || s === 'fri' ? 2.4 : s === 'swim' ? 1 : 1.3) - f.sp) * Math.min(1, dt * 4); f.p += ((s === 'hk' ? 1 : 0) - f.p) * Math.min(1, dt * 5);
+        if(s === 'swim'){ f.x += f.dir * f.v * dt; if(f.kind.bottom) f.y += (f.y0 - f.y) * Math.min(1, dt * 2); else { f.y += (f.y0 + Math.sin(clock * 0.8 + f.ph) * 14 - f.y) * Math.min(1, dt); } f.ang += (0 - f.ang) * Math.min(1, dt * 4); if(f.x < -f.L * 1.2 || f.x > WW + f.L * 1.2) f.gone = true; }
+        else if(s === 'flee' || s === 'fri'){ f.x += f.dir * f.v * (s === 'fri' ? 3 : 3.4) * dt; if(s === 'fri'){ f.y += (f.y0 - f.y) * Math.min(1, dt * 1.4); if(f.x < -f.L * 1.2 || f.x > WW + f.L * 1.2) f.gone = true; } else { f.fl -= dt; if(f.fl <= 0) f.st = 'swim'; } f.ang += (0 - f.ang) * Math.min(1, dt * 4); }
+        else if(s === 'nos' || s === 'nib' || s === 'bite'){
+          if(state !== 'wait' && s !== 'hk'){ flee(f); return; } const [mx, my] = mouth(f), dx = hx - mx, dy = hy + 6 - my, d = Math.hypot(dx, dy); if(Math.abs(dx) > f.L * 0.35 && Math.sign(dx) !== f.dir && s === 'nos') f.dir = Math.sign(dx);
+          const vv = Math.min(d * 4, (big ? 150 : 125)) * dt / Math.max(1, d); f.x += dx * vv; f.y += dy * vv; f.ang += (Math.max(-0.4, Math.min(0.4, dy / 120)) - f.ang) * Math.min(1, dt * 3);
+          if(d > NOTICE * 2.2 + waitT * 26){ fan = null; f.st = 'swim'; f.y0 = f.y; return; }
+          if(s === 'nos' && d < 9){ f.st = 'nib'; f.nt = 0.45; } if(s === 'nib'){ if(d > 30) f.st = 'nos'; f.nt -= dt; if(f.nt <= 0){ if(f.nib-- > 0){ f.nt = 0.55 + Math.random() * 0.5; bob = 0.35; blupp(); rings.push({x: hx, y: WATER, t: 0}); f.x -= f.dir * 7; } else { f.st = 'bite'; f.bt = BITE; bob = 1; plask(0.12); tone([880, 1175], 0.12, 'triangle', 0.09); rings.push({x: hx, y: WATER, t: 0}); say('NAPP! Dra upp! 🎣', BITE * 1000); btn(); } } }
+          else if(s === 'bite'){ bob = 1; f.bt -= dt; f.x += Math.sin(clock * 40) * 0.7; if(f.bt <= 0){ say('Oj, den simmade iväg!'); flee(f); bob = 0; waitT = 0; btn(); } }
+        }
+        else if(s === 'hk'){ const [mx, my] = mouth(f), q = f.L * 0.5; f.ang += ((state === 'reel' ? -1.05 + Math.sin(clock * (burst ? 22 : 7)) * (burst ? 0.4 : 0.14) : -1.45) - f.ang) * Math.min(1, dt * 7); const off = OTHER[f.kind.k] ? 0.42 : 0.5; f.x = hx - f.dir * Math.cos(f.ang) * q * off * 2; f.y = hy + 6 - Math.sin(f.ang) * q * off * 2; }
+      });
+      fish = fish.filter(f => !f.gone); fill(); bob += (0 - bob) * (fan && fan.st === 'bite' ? 0 : Math.min(1, dt * 6));
+      if(state === 'reel') reelStep(dt);
+      // Skatter på botten, valen långt bort och ett litet stim.
+      if(!skatt){ skattT -= dt; if(skattT <= 0) putSkatt(); }
+      if(val){ val.x += val.dir * 38 * dt; if(val.x < -420 || val.x > WW + 420) val = null; } else { valT -= dt; if(valT <= 0){ valT = 55 + Math.random() * 45; const d = Math.random() < 0.5 ? 1 : -1; val = {dir: d, x: d > 0 ? -400 : WW + 400, y: WATER + 130 + Math.random() * Math.max(30, WH - 520)}; tone([150], 0.09, 'sine', 0, 1.6, 1.7); later(() => tone([240], 0.07, 'sine', 0, 1.8, 0.55), 1500); } }
+      shoal.x += shoal.dir * 46 * dt; if(shoal.x > WW + 260 || shoal.x < -260){ shoal.dir *= -1; shoal.y = depthY(0.1 + Math.random() * 0.6); }
+      if(Math.random() < dt * 1.6) bubbles.push({x: Math.random() * WW, y: FLOOR(), r: 1.5 + Math.random() * 4, v: 38 + Math.random() * 40, ph: Math.random() * 6}); bubbles = bubbles.filter(b => (b.y -= b.v * dt) > WATER + 6);
+      parts = parts.filter(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g == null ? 420 : p.g) * dt; return p.t < p.T; }); rings = rings.filter(r => (r.t += dt) < 1.1);
+      if(anim) anim(dt); if(pour) pourStep(dt);
     }
-    function emoji(e, x, y, size, flip, gold){
-      const c = sprite(e, size, gold), w = size * c.__s;
-      g.save(); g.translate(x, y); if(flip) g.scale(-1, 1); g.drawImage(c, -w / 2, -w / 2, w, w); g.restore();
-    }
-    function draw(){
-      const sky = g.createLinearGradient(0, 0, 0, WATER); sky.addColorStop(0, '#9fd6ff'); sky.addColorStop(1, '#e6f6ff');
-      g.fillStyle = sky; g.fillRect(0, 0, VW, WATER);
-      const water = g.createLinearGradient(0, WATER, 0, VH); water.addColorStop(0, '#4aa8e8'); water.addColorStop(1, '#1d5f9c');
-      g.fillStyle = water; g.fillRect(0, WATER, VW, VH - WATER);
-      g.fillStyle = '#d8c27a'; g.fillRect(0, VH - 18, VW, 18);
-      // Vass och stenar på botten.
-      g.strokeStyle = '#3c9a3c'; g.lineWidth = 5; [70, 90, 830, 960].forEach((x, i) => { g.beginPath(); g.moveTo(x, VH - 16); g.quadraticCurveTo(x + 14, VH - 90 - i * 10, x + 4 + Math.sin(clock + i) * 6, VH - 150 - i * 10); g.stroke(); });
-      // Vågor i ytan.
-      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3; g.beginPath();
-      for(let x = 0; x <= VW; x += 10){ const y = WATER + Math.sin(x / 40 + clock * 2) * 4; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
-      // Bryggan och spöet.
-      g.fillStyle = '#8a5a2b'; g.fillRect(0, WATER - 40, 190, 18); g.fillRect(30, WATER - 22, 14, 60); g.fillRect(150, WATER - 22, 14, 60);
-      const tipX = Math.max(260, Math.min(hook.x, 760)), tipY = 40;
-      g.strokeStyle = '#5b3a1a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(110, WATER - 46); g.lineTo(tipX, tipY); g.stroke();
-      g.strokeStyle = 'rgba(30,30,30,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(tipX, tipY); g.lineTo(hook.x, hook.y - 14); g.stroke();
-      // Flötet och kroken.
-      g.fillStyle = '#e8302a'; g.beginPath(); g.arc(hook.x, Math.min(hook.y - 30, WATER + Math.sin(clock * 3) * 3), 8, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#555'; g.lineWidth = 4; g.beginPath(); g.arc(hook.x, hook.y, 10, 0, Math.PI * 1.2); g.stroke();
-      if(state === 'fish'){ g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.arc(hook.x, hook.y, REACH, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
-      // Fiskar (emojin pekar åt vänster; vänd när fisken simmar åt höger).
-      fish.forEach(f => emoji(f.kind.e, f.x, f.y, f.sz, f.dir > 0 && !f.caught, f.kind.gold));
-      splash.forEach(s => { g.globalAlpha = 1 - s.t / 0.8; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.ellipse(s.x, s.y, 20 + s.t * 60, 6 + s.t * 10, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; });
-      // Hinken uppe till höger, med det som fångats.
-      g.fillStyle = '#9aa4b0'; g.beginPath(); g.moveTo(850, 60); g.lineTo(950, 60); g.lineTo(938, 140); g.lineTo(862, 140); g.closePath(); g.fill();
-      g.strokeStyle = '#6b7584'; g.lineWidth = 4; g.beginPath(); g.arc(900, 60, 50, Math.PI, 0); g.stroke();
-      bucket.slice(-4).forEach((k, i) => emoji(KINDS.find(x => x.k === k).e, 870 + i * 20, 52 - (i % 2) * 8, 28, false, k === 'guld'));
-      g.fillStyle = '#1D2842'; g.font = 'bold 26px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(`${bucket.length}/${GOAL}`, 900, 112);
-    }
-    let scale = 1, ox = 0, oy = 0;
-    function layout(){
-      const w = area.clientWidth, h = area.clientHeight; if(!w || !h) return;
-      const dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
-      scale = Math.max(w / VW, h / VH); ox = (w - VW * scale) / 2; oy = (h - VH * scale) / 2;   // fyll ytan, beskär kanterna
-      g.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
-    }
-    // Kroken följer fingret i vattnet.
-    // k: om sidan visas förminskad (t.ex. skalad i en ram) skiljer sig visad och verklig storlek; räkna om fingrets läge.
-    const toWorld = e => { const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1); return [((e.clientX - r.left) * k - ox) / scale, ((e.clientY - r.top) * k - oy) / scale]; };
-    let dragging = false;
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} dragging = true; moveHook(e); });
-    cv.addEventListener('pointermove', e => { if(dragging) moveHook(e); });
-    const up = () => { dragging = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    function moveHook(e){ const [x, y] = toWorld(e); hook.tx = Math.max(40, Math.min(VW - 40, x)); hook.ty = Math.max(WATER + 40, Math.min(VH - 40, y)); }
-    pullBtn.addEventListener('click', pull);
-    const onKey = e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); pull(); } };
-    window.addEventListener('keydown', onKey);
-    el.querySelector('[data-a="book"]').addEventListener('click', () => {
-      el.querySelector('.fd-grid').innerHTML = KINDS.map(k => `<div class="fd-sp ${book[k.k] ? '' : 'no'}"><div class="e" style="${k.gold && book[k.k] ? 'filter:sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15)' : ''}">${k.e}</div>${book[k.k] ? k.book + ' × ' + book[k.k] : '?'}</div>`).join('');
-      bookEl.classList.add('on');
-    });
-    bookEl.querySelector('button').addEventListener('click', () => bookEl.classList.remove('on'));
-    endEl.querySelector('button').addEventListener('click', reset);
 
-    let raf = 0, last = 0;
-    function frame(t){ raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; step(dt); draw(); }
+    // ---------- Dra upp och veva ----------
+    function press(){
+      actx(); if(state === 'reel'){ held = true; return; } if(state !== 'wait') return;
+      if(onSk > 0.5 && skatt){ state = 'up'; btn(); tone([392, 523], 0.07, 'triangle', 0.06); lift(null, skatt); skatt = null; onSk = 0; skattT = 22 + Math.random() * 20; return; }
+      if(fan && fan.st === 'bite'){ const f = fan; fan = null; f.st = 'hk'; bob = 0; sayEl.classList.remove('on'); if(f.kind.kamp){ state = 'reel'; held = true; tens = 0.1; burst = 0; burstT = 1.1; say('En stor! Håll inne och veva!', 2600); speak('En stor! Veva!'); tone([330, 440, 587], 0.09, 'triangle'); btn(); } else { state = 'up'; btn(); tone([392, 523], 0.07, 'triangle', 0.06); lift(f); } return; }
+      if(fan){ say('Vänta tills flötet sjunker …'); tone([300], 0.05, 'triangle'); if(big) flee(fan, 2.5); else { fan.st = 'nos'; fan.x -= fan.dir * 34; fan.nib = 1; } return; }
+      say(waitT < 1.2 ? 'Vänta på napp …' : hook.y < WATER + 90 ? 'Prova djupare!' : 'Vänta på napp …'); tone([300], 0.04, 'triangle');
+    }
+    const release = () => { held = false; };
+    let tick = 0;
+    function reelStep(dt){
+      const f = fish.find(q => q.st === 'hk'); if(!f){ state = 'wait'; btn(); return; } const K = f.kind.kamp;
+      burstT -= dt; if(burstT <= 0){ burst = burst ? 0 : 1; burstT = burst ? 0.6 + Math.random() * 0.7 : 1.1 + Math.random() * 1.3; if(burst){ hiss(0.06, 0.25, 700); hook.tx = Math.max(60, Math.min(WW - 60, hook.tx + (Math.random() - 0.5) * 170)); } }
+      const slip = !big && tens > 0.97; if(held && !slip){ hook.y -= (big ? 68 : 60) / K * (burst ? 0.35 : 1) * dt; tens += (burst ? 1 : 0.17) * K * dt; tick += dt; if(tick > 0.085){ tick = 0; tone([1500], 0.018, 'square', 0, 0.03); } } else { hook.y += (burst ? 30 : 7) * K * dt; tens -= 1.15 * dt; }
+      tens = Math.max(0, Math.min(1, tens)); hook.y = Math.min(FLOOR() - 20, hook.y); hook.ty = Math.max(WATER + 50, hook.y);
+      if(big && tens >= 1){ held = false; f.st = 'flee'; flee(f, 8); tone([600, 300], 0.1, 'triangle', 0.07); say('Linan gick av! Släpp när den blir röd.', 2600); state = 'down'; btn(); hook.y = WATER - 60; down(); return; }
+      if(!big && tens > 0.9 && held && Math.random() < dt * 1.4) say('Släpp en liten stund!'); if(hook.y <= WATER + 26){ held = false; state = 'up'; btn(); lift(f); }
+    }
+    function lift(f, sk){
+      const y0 = hook.y, T = f && f.kind.kamp ? 0.45 : 0.7; let t = 0, wet = false; const thing = {f, sk};
+      anim = dt => { t += dt; const k = Math.min(1, t / T); hook.y = y0 + (96 - y0) * k; if(sk){ sk.up = 1; sk.x = hook.x; sk.y = hook.y + 54; } if(!wet && hook.y < WATER + 10){ wet = true; plask(f && f.kind.kamp ? 0.24 : 0.14); pop(hook.x, WATER, f && f.kind.kamp ? 30 : 16); rings.push({x: hook.x, y: WATER, t: 0}); } if(k >= 1){ anim = null; show(thing); } };
+      card = null; lifting = sk || null;
+    }
+    let lifting = null;
+    // Fångstkortet: fisken visas stort med ett måttband, och sedan hoppar den ned i hinken.
+    function show(th){
+      state = 'show'; happy = 2.4; const f = th.f; let head, sub = '', nytt = false;
+      if(f){ const b = book[f.kind.k] || {n: 0, max: 0}; nytt = !b.n; const rec = b.n > 0 && f.cm > b.max; book[f.kind.k] = {n: b.n + 1, max: Math.max(b.max, f.cm)}; keep('bok2', book); head = f.kind.name; sub = nytt ? 'Ny i fiskboken! ⭐' : rec ? 'Nytt rekord! 🏆' : ''; speak(f.kind.en + (rec ? ' Nytt rekord!' : '')); tone(f.kind.k === 'guld' ? [784, 988, 1175, 1568] : nytt || rec ? [659, 784, 988] : [659, 880], 0.1, 'sine', 0.09); fish = fish.filter(q => q !== f); }
+      else { const s = SKATT.find(q => q[0] === th.sk.k); nytt = !loot[s[0]]; loot[s[0]] = (loot[s[0]] || 0) + 1; keep('skatter', loot); head = s[2]; sub = nytt ? 'Ny skatt! ⭐' : ''; speak(s[2]); tone(s[0] === 'stovel' ? [330, 262] : s[0] === 'klocka' ? [1047, 1047] : [784, 988, 1175], 0.1, 'sine', 0.12, 0.35); }
+      paintBtn(); card = {f, sk: th.sk, head, sub, t: 0}; lifting = null; let t = 0; const T = nytt ? 2.5 : 1.9;
+      anim = dt => { t += dt; card.t = t; if(t >= T){ const c = card; card = null; anim = null; if(f) fly(f); else { state = 'down'; down(); } } };
+    }
+    const BUCK = [92, 92];
+    function fly(f){ let t = 0; const x0 = WW / 2, y0 = 200; f.fly = 1; anim = dt => { t += dt; const k = Math.min(1, t / 0.6); flying = {f, x: x0 + (BUCK[0] - x0) * k, y: y0 + (BUCK[1] - 6 - y0) * k - Math.sin(k * Math.PI) * 90, L: Math.min(f.L, 170) * (1 - k * 0.55), a: -k * 5}; if(k >= 1){ anim = null; flying = null; plask(0.08); pop(BUCK[0], BUCK[1] - 6, 7, '#bfe4fa', 80); bucket.push({k: f.kind.k, cm: f.cm, kind: f.kind}); if(bucket.length >= GOAL) full(); else { state = 'down'; down(); } } }; }
+    let flying = null;
+    function down(){ let t = 0; const y0 = hook.y, ty = Math.max(WATER + 50, hook.ty < WATER + 90 ? WATER + 150 : hook.ty); hook.ty = ty; let wet = false; anim = dt => { t += dt; const k = Math.min(1, t / 0.6); hook.y = y0 + (ty - y0) * k; if(!wet && hook.y > WATER){ wet = true; plask(0.06); pop(hook.x, WATER, 6, null, 80); rings.push({x: hook.x, y: WATER, t: 0}); } if(k >= 1){ anim = null; state = 'wait'; waitT = 0; tens = 0; btn(); } }; }
+    function full(){
+      state = 'full'; happy = 99; btn(); [523, 659, 784, 1047].forEach((f, i) => later(() => tone([f], 0.1), i * 110)); speak('Hinken är full!'); const c = $('.fd-catch'); c.innerHTML = ''; bucket.forEach(b => { const d = document.createElement('canvas'); d.width = 220; d.height = 150; pic(d, b.k, true); c.append(d); }); const top = bucket.slice().sort((a, b) => b.cm - a.cm)[0]; $('.fd-best').textContent = `Störst: ${top.kind.name.toLowerCase()}, ${top.cm} cm`; later(() => endEl.classList.add('on'), 900); if(typeof opts.onFinish === 'function') opts.onFinish();
+    }
+    // Hinken hälls ut och fiskarna simmar iväg, en i taget.
+    function letGo(){ if(state !== 'full') return; endEl.classList.remove('on'); state = 'pour'; pour = {t: 0, list: bucket.slice(), out: []}; bucket = []; say('Hej då, fiskar! 👋', 2600); speak('Hej då, fiskar!'); }
+    function pourStep(dt){
+      pour.t += dt; if(pour.t > 0.5 && pour.list.length && pour.t > 0.5 + pour.out.length * 0.38){ const b = pour.list.shift(); pour.out.push({b, t: 0, tx: 270 + Math.random() * 130}); tone([520 + pour.out.length * 60], 0.06, 'sine', 0, 0.15, 1.5); }
+      pour.out.forEach(o => { if(o.done) return; o.t += dt; if(o.t > 0.75){ o.done = true; plask(0.09); pop(o.tx, WATER, 9); rings.push({x: o.tx, y: WATER, t: 0}); const k = o.b.kind, L = k.L[0] + (k.L[1] - k.L[0]) * Math.max(0, Math.min(1, (o.b.cm - k.cm[0]) / (k.cm[1] - k.cm[0]))); fish.push({kind: k, dir: Math.random() < 0.8 ? 1 : -1, L, cm: o.b.cm, x: o.tx, y: WATER + 20, y0: k.bottom ? FLOOR() - 12 : depthY(k.d[0] + Math.random() * (k.d[1] - k.d[0])), v: 45, ph: 0, st: 'fri', calm: 1e9, ang: 0.5, p: 0, sp: 2}); for(let i = 0; i < 3; i++) parts.push({x: o.tx + i * 8, y: WATER + 10, vx: (Math.random() - 0.5) * 30, vy: -60 - i * 16, t: 0, T: 1.4, r: 7, heart: 1, g: -10}); } });
+      if(!pour.list.length && pour.out.every(o => o.done) && pour.t > 1.2){ later(() => { if(state === 'pour2'){ turn++; keep('tur', turn); happy = 0; reset(); } }, 1700); pour = null; state = 'pour2'; }
+    }
+
+    // ---------- Rita ----------
+    function paintBg(){
+      bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const b = bg.getContext('2d'), F = FLOOR(); b.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+      b.fillStyle = lin(b, 0, 0, 0, WATER, ['#5fb4ec', '#bfe6fa', '#fff2d6']); b.fillRect(0, 0, WW, WATER + 4); blob(b, WW - 170, 60, 170, '255,246,200', 0.9, 0.2); oval(b, WW - 170, 60, 24); b.fillStyle = '#fffbe2'; b.fill(); [[430, 50, 0.9], [700, 74, 0.7], [250, 34, 0.55]].forEach(([x, y, k]) => { b.fillStyle = 'rgba(255,255,255,.94)'; b.beginPath(); [[-34, 8, 15], [-12, 0, 21], [14, -9, 25], [42, 0, 20], [62, 9, 13]].forEach(([dx, dy, r]) => { b.moveTo(x + (dx + r) * k, y + dy * k); b.arc(x + dx * k, y + dy * k, r * k, 0, 7); }); b.fill(); });
+      [[0.5, '#9cc8d4', 26, 0.006], [0.2, '#6fae8c', 20, 0.011]].forEach(([, c, h, f], i) => { b.fillStyle = c; b.beginPath(); b.moveTo(0, WATER + 5); for(let x = 0; x <= WW + 10; x += 10) b.lineTo(x, WATER - 8 - h * (0.6 + 0.5 * Math.sin(x * f + i * 2) + 0.2 * Math.sin(x * f * 3.3))); b.lineTo(WW, WATER + 5); b.fill(); }); for(let i = 0; i < 40; i++){ const x = hash(i) * WW, y = WATER - 4 - hash(i + 9) * 8; if(x < 260) continue; spruce(b, x, y + 5, 22 + hash(i + 4) * 20, '#4f8f6c'); } const sx = WW - 330; b.fillStyle = '#c8412f'; b.fillRect(sx, WATER - 32, 34, 24); poly(b, [[sx - 5, WATER - 31], [sx + 17, WATER - 48], [sx + 39, WATER - 31]], '#5b3428'); b.fillStyle = '#fff'; b.fillRect(sx + 6, WATER - 25, 8, 8); b.fillRect(sx + 21, WATER - 25, 7, 17);
+      b.fillStyle = lin(b, 0, WATER, 0, WH, [[0, '#6fd3ea'], [0.16, '#3fb0dc'], [0.5, '#1f7fb8'], [0.82, '#155a92'], [1, '#0f4478']]); b.fillRect(0, WATER, WW, WH - WATER);
+      // Klippor och ett skeppsvrak långt bort.
+      [['rgba(20,84,132,.55)', 150, 0.005, 0], ['rgba(14,68,112,.7)', 84, 0.008, 2]].forEach(([c, h, f, o]) => { b.fillStyle = c; b.beginPath(); b.moveTo(0, WH); for(let x = 0; x <= WW + 10; x += 10) b.lineTo(x, F - h * (0.45 + 0.4 * Math.sin(x * f + o) + 0.16 * Math.sin(x * f * 4.1 + o))); b.lineTo(WW, WH); b.fill(); });
+      b.save(); b.translate(WW * 0.68, F - 10); b.rotate(-0.14); b.globalAlpha = 0.62; poly(b, [[-120, -44], [-92, 14], [88, 20], [128, -62], [96, -50], [-80, -36]], '#0e4068'); b.fillStyle = '#0e4068'; b.fillRect(-34, -128, 8, 100); b.fillRect(38, -104, 7, 70); b.fillRect(-66, -112, 74, 4); poly(b, [[-26, -106], [8, -100], [-2, -66], [-24, -58]], 'rgba(60,130,176,.6)'); b.fillStyle = '#2a78ac'; [-60, -24, 12, 48].forEach(x => { oval(b, x, -14, 6); b.fill(); }); b.restore(); b.globalAlpha = 1;
+      // Sandbotten med krusningar, stenar, snäckor, sjöstjärnor och koraller.
+      const fy = x => F + 4 + 5 * Math.sin(x * 0.014) + 3 * Math.sin(x * 0.037 + 1); b.beginPath(); b.moveTo(0, WH); for(let x = 0; x <= WW + 10; x += 10) b.lineTo(x, fy(x)); b.lineTo(WW, WH); b.fillStyle = lin(b, 0, F, 0, WH, ['#f0dca0', '#c9a868']); b.fill(); for(let i = 0; i < 120; i++){ const x = hash(i) * WW, y = fy(x) + 4 + hash(i + 50) * 34; b.strokeStyle = i % 2 ? 'rgba(150,110,50,.32)' : 'rgba(255,250,215,.6)'; b.lineWidth = 1.4; b.beginPath(); b.moveTo(x - 9, y); b.quadraticCurveTo(x, y - 3, x + 9, y); b.stroke(); }
+      const stone = (x, r, c) => { const y = fy(x) + r * 0.32; b.fillStyle = 'rgba(60,40,10,.25)'; oval(b, x + 4, y + 2, r * 1.15, r * 0.26); b.fill(); b.beginPath(); b.moveTo(x - r, y); b.bezierCurveTo(x - r * 1.05, y - r * 0.8, x - r * 0.3, y - r * 1.05, x + r * 0.1, y - r * 0.95); b.bezierCurveTo(x + r * 0.8, y - r * 0.85, x + r * 1.1, y - r * 0.3, x + r, y); b.closePath(); b.fillStyle = lin(b, x - r, y - r, x + r * 0.6, y, [mix(c, 0.35), c, mix(c, -0.4)]); b.fill(); b.fillStyle = 'rgba(120,190,120,.4)'; oval(b, x - r * 0.1, y - r * 0.86, r * 0.5, r * 0.13, -0.1); b.fill(); };
+      const coral = (x, h, c) => { const br = (x, y, a, l, w) => { if(l < 5) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; b.strokeStyle = mix(c, -0.28); b.lineWidth = w + 2; b.lineCap = 'round'; b.beginPath(); b.moveTo(x, y); b.lineTo(X, Y); b.stroke(); b.strokeStyle = c; b.lineWidth = w; b.stroke(); br(X, Y, a - 0.42, l * 0.72, w * 0.76); br(X, Y, a + 0.38, l * 0.7, w * 0.76); oval(b, X, Y, w * 0.5); b.fillStyle = mix(c, 0.3); b.fill(); }; br(x, fy(x) + 5, -1.57, h, h * 0.24); };
+      stone(60, 34, '#8a94a0'); stone(118, 19, '#a39a8c'); stone(WW - 60, 42, '#7d8792'); stone(WW - 285, 24, '#9a9186'); stone(WW * 0.42, 16, '#8a94a0'); coral(170, 30, '#ff7a8a'); coral(WW * 0.52, 26, '#ffb04a'); coral(WW - 330, 34, '#e86ab8'); coral(WW - 118, 24, '#ff8a5a'); coral(WW * 0.33, 18, '#b98af0');
+      [[0.27, '#ff9a4a'], [0.61, '#ff6f91']].forEach(([u, c]) => { const x = WW * u, y = fy(x) + 14; b.beginPath(); for(let i = 0; i < 10; i++){ const a = -1.57 + i * 0.628, r = i % 2 ? 4.6 : 11; b.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.62); } b.closePath(); b.lineJoin = 'round'; b.strokeStyle = mix(c, -0.35); b.lineWidth = 3.4; b.stroke(); b.fillStyle = c; b.fill(); }); [[0.2, 0], [0.47, 1], [0.8, 2]].forEach(([u]) => { const x = WW * u, y = fy(x) + 22; b.beginPath(); b.moveTo(x, y + 4); for(let i = 0; i <= 8; i++){ const a = Math.PI + i * Math.PI / 8; b.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 8); } b.closePath(); b.fillStyle = '#fff2e6'; b.fill(); b.strokeStyle = '#d99a86'; b.lineWidth = 1; for(let i = 1; i < 8; i++){ const a = Math.PI + i * Math.PI / 8; b.beginPath(); b.moveTo(x, y + 4); b.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 8); b.stroke(); } });
+    }
+    const weed = (x, h, c, w, ph) => { const y = FLOOR() + 10; g.lineCap = 'round'; [[mix(c, -0.35), w + 2], [c, w]].forEach(([q, l]) => { g.strokeStyle = q; g.beginPath(); g.moveTo(x, y); g.lineWidth = l; for(let i = 1; i <= 7; i++){ const u = i / 7; g.lineTo(x + Math.sin(clock * 1.1 + ph + u * 3) * 13 * u, y - h * u); } g.stroke(); }); for(let i = 1; i < 7; i++){ const u = i / 7, X = x + Math.sin(clock * 1.1 + ph + u * 3) * 13 * u, Y = y - h * u, s = i % 2 ? 1 : -1; oval(g, X + s * w * 1.5, Y, w * 1.7, w * 0.62, s * -0.5); g.fillStyle = i % 2 ? c : mix(c, 0.18); g.fill(); } };
+    function whale(){ const {x, y, dir} = val, u = Math.sin(clock * 1.2); g.save(); g.translate(x, y + Math.sin(clock * 0.7) * 9); g.scale(dir * 1.5, 1.5); g.globalAlpha = 0.62; g.save(); g.translate(-122, 0); g.rotate(u * 0.16); g.beginPath(); g.moveTo(16, -9); g.quadraticCurveTo(-14, -9, -34, -30); g.quadraticCurveTo(-34, -8, -22, 0); g.quadraticCurveTo(-34, 8, -32, 24); g.quadraticCurveTo(-14, 9, 16, 9); g.fillStyle = '#2f6fa4'; g.fill(); g.restore(); g.beginPath(); g.moveTo(-122, -6); g.bezierCurveTo(-70, -30, -20, -52, 40, -48); g.bezierCurveTo(98, -44, 122, -16, 118, 8); g.bezierCurveTo(112, 38, 60, 46, 14, 40); g.bezierCurveTo(-40, 32, -80, 14, -122, 8); g.closePath(); g.fillStyle = lin(g, 0, -50, 0, 44, ['#5f9fd0', '#3a78ae', '#2a5f94']); g.fill(); g.save(); g.clip(); g.beginPath(); g.moveTo(122, 4); g.quadraticCurveTo(60, 14, -10, 40); g.lineTo(122, 60); g.closePath(); g.fillStyle = 'rgba(220,240,250,.75)'; g.fill(); g.strokeStyle = 'rgba(60,110,150,.5)'; g.lineWidth = 1.6; for(let i = 0; i < 6; i++){ g.beginPath(); g.moveTo(114, 12 + i * 5); g.quadraticCurveTo(60, 20 + i * 6, 0, 44 + i * 6); g.stroke(); } g.restore(); g.save(); g.translate(38, 28); g.rotate(0.6 + u * 0.18); oval(g, -16, 6, 30, 9); g.fillStyle = '#2a5f94'; g.fill(); g.restore(); oval(g, 78, -4, 4.4); g.fillStyle = '#0e2438'; g.fill(); oval(g, 79.4, -5.4, 1.5); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = 'rgba(14,36,56,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(116, 8); g.quadraticCurveTo(94, 14, 84, 7); g.stroke(); g.restore(); g.globalAlpha = 1; }
+    function rod(){
+      const bent = state === 'reel' ? 18 + tens * 46 : fan && fan.st === 'bite' ? 18 : anim && state === 'up' ? 22 : 0, hx = 240, hy = 98, tx = Math.max(330, Math.min(hook.x - 30, Math.max(520, WW * 0.62))), ty = 34 + bent, mx = (hx + tx) / 2, my = (hy + 34) / 2 - 22;
+      g.lineCap = 'round'; g.strokeStyle = '#4a2c14'; g.lineWidth = 7; g.beginPath(); g.moveTo(hx - 16, hy + 10); g.quadraticCurveTo(mx, my, tx, ty); g.stroke(); g.strokeStyle = '#c08a4e'; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = '#d6301f'; g.lineWidth = 7.4; g.beginPath(); g.moveTo(hx - 16, hy + 10); g.lineTo(hx + 8, hy + 1); g.stroke(); oval(g, hx + 2, hy + 14, 9); g.fillStyle = lin(g, hx - 6, hy + 6, hx + 10, hy + 22, ['#f7fafc', '#7d8792']); g.fill(); g.strokeStyle = '#39414b'; g.lineWidth = 1.6; g.stroke(); const a = state === 'reel' && held ? clock * 12 : 0; g.beginPath(); g.moveTo(hx + 2, hy + 14); g.lineTo(hx + 2 + Math.cos(a) * 12, hy + 14 + Math.sin(a) * 12); g.lineWidth = 3; g.stroke(); oval(g, hx + 2 + Math.cos(a) * 12, hy + 14 + Math.sin(a) * 12, 3.4); g.fillStyle = '#d6301f'; g.fill();
+      // Linan: vit, och röd när den är nära att gå av.
+      const inW = hook.y > WATER + 24, fy = WATER + Math.sin(clock * 2 + hook.x / 40) * 3 + bob * 20 + (state === 'reel' ? 24 : 0), col = state === 'reel' ? (tens > 0.72 ? '#ff3a28' : tens > 0.42 ? '#ffb02e' : '#ffffff') : 'rgba(255,255,255,.92)'; g.strokeStyle = 'rgba(20,50,80,.4)'; g.lineWidth = 3; const ln = () => { g.beginPath(); g.moveTo(tx, ty); if(inW) g.quadraticCurveTo((tx + hook.x) / 2, (ty + fy) / 2 + (state === 'reel' ? 0 : 26), hook.x, fy); g.lineTo(hook.x, hook.y - 10); g.stroke(); }; ln(); g.strokeStyle = col; g.lineWidth = state === 'reel' ? 2.6 : 1.7; ln();
+      const by = inW ? fy : hook.y - 40; g.save(); g.translate(hook.x, by); g.rotate(Math.sin(clock * 2) * 0.1 + (onSk > 0.5 ? 0.6 : 0)); g.fillStyle = '#39414b'; g.fillRect(-1.2, -22, 2.4, 14); oval(g, 0, 0, 9, 11); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.ellipse(0, 0, 9, 11, 0, Math.PI, 0); g.fillStyle = lin(g, -9, 0, 9, 0, ['#ff7a66', '#e02a1c', '#a01c12']); g.fill(); g.strokeStyle = 'rgba(40,10,10,.6)'; g.lineWidth = 1.2; oval(g, 0, 0, 9, 11); g.stroke(); g.restore();
+      if(state !== 'show'){ const q = fish.find(f => f.st === 'hk'); g.strokeStyle = '#39414b'; g.lineWidth = 4.4; g.lineCap = 'round'; const hk = () => { g.beginPath(); g.moveTo(hook.x, hook.y - 12); g.lineTo(hook.x, hook.y + 5); g.arc(hook.x - 7, hook.y + 5, 7, 0, Math.PI * 0.95); g.stroke(); }; hk(); g.strokeStyle = '#dfe5ea'; g.lineWidth = 2.2; hk(); if(!q && !lifting){ const w = Math.sin(clock * 5) * 3; g.strokeStyle = '#8a3a3a'; g.lineWidth = 6; g.beginPath(); g.moveTo(hook.x - 13, hook.y + 4); g.quadraticCurveTo(hook.x - 8, hook.y + 17, hook.x - 2, hook.y + 11); g.quadraticCurveTo(hook.x + 5, hook.y + 8, hook.x + 7 + w, hook.y + 18); g.stroke(); g.strokeStyle = '#f08a8a'; g.lineWidth = 4; g.stroke(); } }
+    }
+    function pier(){
+      const y = 128; g.fillStyle = 'rgba(10,50,90,.3)'; g.fillRect(0, WATER, 262, 26); [18, 122, 236].forEach(x => { const h = Math.min(WH, FLOOR() + 8); g.fillStyle = lin(g, x, 0, x + 17, 0, ['#a8743f', '#7a4a22', '#4a2c14']); g.fillRect(x, y + 6, 17, h - y - 6); g.fillStyle = 'rgba(20,90,140,.45)'; g.fillRect(x, WATER + 2, 17, h - WATER); g.fillStyle = 'rgba(80,150,80,.55)'; g.fillRect(x, WATER + 6, 17, 16 + (x % 3) * 5); });
+      for(let i = 0; i < 9; i++){ const x = i * 29.5 - 2; rbox(g, x, y, 28, 15, 2.4, lin(g, 0, y, 0, y + 15, i % 2 ? ['#cf9a60', '#9a6432'] : ['#c08a4e', '#8a5828']), 'rgba(60,32,10,.6)', 1.1); oval(g, x + 14, y + 4, 1.2); g.fillStyle = 'rgba(50,30,10,.7)'; g.fill(); } g.fillStyle = 'rgba(50,28,8,.5)'; g.fillRect(0, y + 15, 262, 4);
+      // Hinken med det som har fångats.
+      const tip = pour ? Math.min(1, pour.t * 2.2) : 0, [bx, by] = BUCK; g.save(); g.translate(bx + 22, y + 2); g.rotate(tip * 1.75); g.translate(-22, 0); const bk = bucket.slice(-5); bk.forEach((b, i) => drawFish(g, b.k, -15 + i * 7.6, -44 - (i % 2) * 7 + Math.sin(clock * 3 + i) * 1.4, 38, i % 2 ? 1 : -1, i % 2 ? -1.1 : -1.25, clock + i, 0.6, 0)); g.beginPath(); g.moveTo(-29, -44); g.lineTo(29, -44); g.lineTo(23, 0); g.lineTo(-23, 0); g.closePath(); g.fillStyle = lin(g, -28, 0, 28, 0, ['#ffffff', '#b9c4cf', '#7d8b99', '#c9d2db']); g.fill(); g.strokeStyle = '#4a5663'; g.lineWidth = 1.6; g.stroke(); rbox(g, -31, -47, 62, 6, 3, lin(g, 0, -47, 0, -41, ['#ffffff', '#8b97a4']), '#4a5663', 1.2); g.strokeStyle = '#59646f'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, -44, 30, Math.PI * 1.04, Math.PI * 1.96); g.stroke(); rbox(g, -19, -31, 38, 21, 7, '#1f5fae'); g.fillStyle = '#fff'; g.font = '900 15px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${bucket.length}/${GOAL}`, 0, -20); g.restore();
+      // Fiskaren på sin pall, med stråhatt.
+      const R = 25, ax = 194, ay = y - R * 1.14 - 14; rbox(g, ax - 18, y - 16, 36, 5, 2, '#b5793a', '#5a3414', 1); [-13, 10].forEach(q => { g.fillStyle = '#8a5828'; g.fillRect(ax + q, y - 12, 4, 13); }); const ju = happy > 0 && happy < 50 || state === 'full' ? Math.abs(Math.sin(clock * 7)) * 7 : 0; g.save(); g.translate(ax, ay - ju); drawAnimal(g, animal(), R, true, state === 'wait' ? 0.4 + (clock % 5 < 0.12 ? 0 : 0.5) * 0 : clock); const hy = animal() === 'kanin' ? -R * 0.78 : -R * 0.74; oval(g, 0, hy, R * 0.86, R * 0.2); g.fillStyle = '#e6bf62'; g.fill(); g.strokeStyle = '#94701c'; g.lineWidth = 1.2; g.stroke(); g.beginPath(); g.ellipse(0, hy - 1, R * 0.48, R * 0.44, 0, Math.PI, 0); g.fillStyle = lin(g, -10, 0, 10, 0, ['#fbe29a', '#d9ab42']); g.fill(); g.stroke(); g.fillStyle = '#d6301f'; g.fillRect(-R * 0.48, hy - 6, R * 0.96, 4.6); g.restore();
+    }
+    function meter(){ const x = WW - 74, h = 190, y = WH - 118 - h; rbox(g, x - 19, y - 10, 38, h + 20, 19, 'rgba(255,255,255,.92)', '#39414b', 2.4); rbox(g, x - 9, y, 18, h, 9, lin(g, 0, y, 0, y + h, ['#e8302a', '#ffb02e', '#43b55a'])); const m = y + h * (1 - tens); poly(g, [[x - 25, m - 9], [x - 7, m], [x - 25, m + 9]], '#1D2842'); g.fillStyle = '#1D2842'; g.fillRect(x - 11, m - 1.6, 22, 3.2); if(tens > 0.72){ g.fillStyle = '#d6301f'; g.font = '900 26px system-ui,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeText('SLÄPP!', x - 34, y + 20); g.fillText('SLÄPP!', x - 34, y + 20); } }
+    function drawCard(){
+      const c = card, k = Math.min(1, c.t * 5), w = 430, h = 270, x = WW / 2, y = Math.min(WH / 2, 330); g.fillStyle = 'rgba(8,40,70,.35)'; g.fillRect(0, 0, WW, WH); g.save(); g.translate(x, y); const z = 0.7 + 0.3 * k + Math.sin(Math.min(1, c.t * 3) * Math.PI) * 0.05; g.scale(z, z); rbox(g, -w / 2, -h / 2 + 5, w, h, 26, 'rgba(0,0,0,.25)'); rbox(g, -w / 2, -h / 2, w, h, 26, '#ffffff', '#f5c02e', 6); blob(g, 0, -12, 170, '150,215,245', 0.55, 0.4);
+      g.fillStyle = '#1D2842'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 31px system-ui,sans-serif'; g.fillText(c.head, 0, -h / 2 + 34); if(c.sub){ g.font = '900 21px system-ui,sans-serif'; g.fillStyle = '#c2570c'; g.fillText(c.sub, 0, -h / 2 + 64); }
+      if(c.f){ const f = c.f, o = !!OTHER[f.kind.k] && f.kind.k !== 'al' && f.kind.k !== 'flundra' && f.kind.k !== 'hummer' && f.kind.k !== 'rak', L = o ? 116 : f.kind.k === 'svard' ? 200 : f.kind.k === 'haj' ? 215 : 240, W = o ? 92 : L * 1.08; drawFish(g, f.kind.k, f.kind.k === 'svard' ? -28 : 0, 16, L, 1, 0, clock, 0.7, 0.2); const ry = 82; rbox(g, -W / 2 - 8, ry, W + 16, 30, 5, '#ffe27a', '#b8860e', 1.6); g.strokeStyle = '#5a4208'; g.lineWidth = 1.4; for(let i = 0; i <= 20; i++){ g.beginPath(); g.moveTo(-W / 2 + W * i / 20, ry); g.lineTo(-W / 2 + W * i / 20, ry + (i % 5 ? 5 : 9)); g.stroke(); } const n = Math.round(f.cm * Math.min(1, c.t / 0.7)); g.fillStyle = '#5a4208'; g.font = '900 19px system-ui,sans-serif'; g.fillText(`${n} cm`, 0, ry + 20); }
+      else { g.save(); g.translate(0, c.sk.k === 'nyckel' || c.sk.k === 'flaska' ? 62 : 92); drawSkatt(g, c.sk.k, 2.5, clock, c.t > 0.6); g.restore(); for(let i = 0; i < 7; i++){ const q = (clock * 0.8 + i / 7) % 1, a = i * 0.9, r = Math.sin(q * Math.PI) * 11; star4(Math.cos(a) * 150, 10 + Math.sin(a) * 70, r); } } g.restore();
+    }
+    const star4 = (x, y, r) => { g.fillStyle = '#ffd23f'; g.beginPath(); for(let i = 0; i < 8; i++){ const q = i % 2 ? r * 0.3 : r; g.lineTo(x + Math.cos(i * 0.785) * q, y + Math.sin(i * 0.785) * q); } g.fill(); };
+    function draw(){
+      if(!bg) paintBg(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0); g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); const F = FLOOR();
+      if(val) whale();
+      // Solstrålar genom vattnet.
+      g.save(); g.globalCompositeOperation = 'lighter'; const ry = lin(g, 0, WATER, 0, WATER + 380, ['rgba(255,255,220,.2)', 'rgba(255,255,220,0)']); for(let i = 0; i < 6; i++){ const x = 120 + i * (WW - 100) / 6 + Math.sin(clock * 0.35 + i * 1.7) * 34, w = 24 + (i % 3) * 15 + Math.sin(clock * 0.6 + i) * 6; g.globalAlpha = 0.7 + Math.sin(clock * 0.8 + i * 2.2) * 0.3; poly(g, [[x, WATER], [x + w, WATER], [x + w * 2.4 - 90, WATER + 380], [x - w * 0.8 - 90, WATER + 380]], ry); } g.restore();
+      // Stimmet.
+      g.fillStyle = 'rgba(190,230,248,.6)'; for(let i = 0; i < 16; i++){ const x = shoal.x + (hash(i) - 0.5) * 180, y = shoal.y + (hash(i + 7) - 0.5) * 70 + Math.sin(clock * 2 + i) * 4, d = shoal.dir; g.beginPath(); g.moveTo(x + d * 9, y); g.quadraticCurveTo(x, y - 5, x - d * 8, y); g.lineTo(x - d * 13, y - 4); g.lineTo(x - d * 13, y + 4); g.lineTo(x - d * 8, y); g.quadraticCurveTo(x, y + 5, x + d * 9, y); g.fill(); }
+      const W = [[34, 150, '#3f9a5a', 7], [92, 110, '#5cb04a', 6], [WW * 0.3, 90, '#3f9a5a', 6], [WW * 0.47, 128, '#5cb04a', 6], [WW * 0.58, 76, '#8a9a3a', 5], [WW - 210, 140, '#3f9a5a', 7], [WW - 30, 178, '#5cb04a', 7]]; W.forEach(([x, h, c, w], i) => { if(i % 2) weed(x, h, c, w, i * 1.7); });
+      if(skatt && !skatt.up){ g.save(); g.translate(skatt.x, skatt.y); g.rotate(skatt.r * 0.6); drawSkatt(g, skatt.k, 0.86, clock, false); g.restore(); g.fillStyle = '#e8d090'; oval(g, skatt.x, skatt.y + 5, 34, 8); g.fill(); const q = (clock * 0.7) % 1; star4(skatt.x + 16, skatt.y - 34, Math.sin(q * Math.PI) * 9); star4(skatt.x - 18, skatt.y - 16, Math.sin(((q + 0.5) % 1) * Math.PI) * 6); }
+      fish.slice().sort((a, b) => (a.st === 'hk') - (b.st === 'hk') || a.L - b.L).forEach(f => drawFish(g, f.kind.k, f.x, f.y, f.L, f.dir, f.ang, clock + f.ph, f.sp, f.p)); if(lifting){ g.save(); g.translate(lifting.x, lifting.y); g.rotate(Math.sin(clock * 5) * 0.12); drawSkatt(g, lifting.k, 0.86, clock, false); g.restore(); }
+      W.forEach(([x, h, c, w], i) => { if(!(i % 2)) weed(x, h, c, w, i * 1.7); });
+      bubbles.forEach(b => { const x = b.x + Math.sin(clock * 2 + b.ph) * 5; g.strokeStyle = 'rgba(235,250,255,.75)'; g.lineWidth = 1.1; oval(g, x, b.y, b.r); g.stroke(); g.fillStyle = 'rgba(235,250,255,.2)'; g.fill(); g.fillStyle = '#fff'; oval(g, x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.22); g.fill(); });
+      // Ytan.
+      const wy = (x, o) => WATER + Math.sin(x / 40 + clock * 2 + o) * 3 + Math.sin(x / 17 - clock * 1.4) * 1.3; g.beginPath(); g.moveTo(0, WATER + 20); for(let x = 0; x <= WW + 12; x += 12) g.lineTo(x, wy(x, 0)); g.lineTo(WW, WATER + 20); g.closePath(); g.fillStyle = lin(g, 0, WATER - 4, 0, WATER + 20, ['rgba(190,240,250,.85)', 'rgba(110,210,235,0)']); g.fill(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2.4; g.beginPath(); for(let x = 0; x <= WW + 12; x += 12) g.lineTo(x, wy(x, 0)); g.stroke(); g.fillStyle = 'rgba(255,255,255,.5)'; for(let i = 0; i < 14; i++) g.fillRect(((hash(i) * WW + clock * 6) % WW), WATER + 7 + hash(i + 4) * 12, 14 + hash(i + 2) * 26, 1.4);
+      rings.forEach(r => { g.globalAlpha = 1 - r.t / 1.1; g.strokeStyle = '#fff'; g.lineWidth = 2.4; oval(g, r.x, r.y + 2, 10 + r.t * 62, 3 + r.t * 10); g.stroke(); g.globalAlpha = 1; });
+      pier(); rod();
+      // Napp: utropstecken vid flötet, och en mjuk ring som visar hur nära fiskarna behöver vara på liten nivå.
+      if(state === 'wait'){ if(fan && fan.st === 'bite' || onSk > 0.5){ const y = WATER - 44 - Math.abs(Math.sin(clock * 8)) * 9; rbox(g, hook.x - 19, y - 20, 38, 42, 13, '#fff', '#e02a1c', 4); g.fillStyle = '#e02a1c'; g.font = '900 32px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', hook.x, y + 2); } }
+      pour && pour.out.forEach(o => { if(o.done) return; const k = o.t / 0.75, x = BUCK[0] + 48 + (o.tx - BUCK[0] - 48) * k, y = 100 + (WATER - 100) * k - Math.sin(k * Math.PI) * 74; drawFish(g, o.b.k, x, y, Math.min(o.b.kind.L[0] * 0.8 + 14, 100), 1, -0.6 + k * 1.6, clock * 2, 2, 0); });
+      parts.forEach(p => { const k = p.t / p.T; g.globalAlpha = 1 - k; if(p.heart){ g.fillStyle = '#ff5a7a'; const r = p.r; g.beginPath(); g.moveTo(p.x, p.y + r); g.bezierCurveTo(p.x - r * 1.7, p.y - r * 0.2, p.x - r * 0.8, p.y - r * 1.4, p.x, p.y - r * 0.4); g.bezierCurveTo(p.x + r * 0.8, p.y - r * 1.4, p.x + r * 1.7, p.y - r * 0.2, p.x, p.y + r); g.fill(); } else { g.fillStyle = p.c; oval(g, p.x, p.y, p.r * (1 - k * 0.4)); g.fill(); } }); g.globalAlpha = 1;
+      if(state === 'reel') meter(); if(flying) drawFish(g, flying.f.kind.k, flying.x, flying.y, flying.L, 1, flying.a, clock * 2, 1.5, 0); if(card) drawCard();
+    }
+    function layout(){ const w = area.clientWidth, h = area.clientHeight; if(!w || !h) return; dpr = Math.min(1.5, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = Math.min(w / 1000, h / 620); const ow = WW, oh = WH; WW = w / scale; WH = h / scale; bg = null; if(ow !== WW || oh !== WH){ fish.forEach(f => { f.x *= WW / ow; if(f.kind.bottom) f.y = f.y0 = FLOOR() - 12; }); if(skatt) skatt.y = FLOOR() + 13; hook.tx = Math.min(hook.tx, WW - 40); hook.ty = Math.min(hook.ty, FLOOR() - 8); } }
+
+    // ---------- Fiskboken ----------
+    function pic(c, k, has){ const q = c.getContext('2d'), w = c.width, h = c.height; q.clearRect(0, 0, w, h); q.save(); if(OTHER[k] || SPEC[k]){ const o = OTHER[k] && k !== 'al' && k !== 'flundra' && k !== 'hummer' && k !== 'rak'; q.translate(w * (k === 'svard' ? 0.42 : 0.5), h * (o ? 0.55 : 0.5)); q.scale(w / 220, w / 220); drawFish(q, k, 0, 0, o ? 150 : k === 'svard' ? 124 : 158, 1, 0, 0.5, 1, 0.2, !has); } else { q.translate(w / 2, h * 0.86); drawSkatt(q, k, w / 220 * 1.9, 0.5, true); } q.restore(); if(!has){ q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#5b7288'; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; } }
+    let tab = 'f'; const paintBtn = () => { $('[data-a="book"] b').textContent = `${KINDS.filter(k => book[k.k]).length}/${KINDS.length}`; };
+    function openBook(){
+      const nf = KINDS.filter(k => book[k.k]).length, ns = SKATT.filter(s => loot[s[0]]).length, gr = $('.fd-grid'); bookEl.querySelectorAll('[data-t]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.t === tab)); b.textContent = b.dataset.t === 'f' ? `🐟 Fiskar ${nf}/${KINDS.length}` : `💎 Skatter ${ns}/${SKATT.length}`; }); gr.innerHTML = '';
+      (tab === 'f' ? KINDS.map(k => [k.k, k.name, book[k.k] && `${book[k.k].max} cm`, book[k.k] && book[k.k].n]) : SKATT.map(s => [s[0], s[1], '', loot[s[0]]])).forEach(([k, name, sub, n]) => { const d = document.createElement('div'); d.className = 'fd-sp' + (n ? '' : ' no'); d.innerHTML = `<canvas width="220" height="140"></canvas><b>${n ? name : '?'}</b><small>${n ? (sub ? `Störst: ${sub}` : `${n} st`) : ''}</small>`; pic(d.querySelector('canvas'), k, !!n); gr.append(d); }); bookEl.classList.add('on');
+    }
+    $('[data-a="book"]').addEventListener('click', openBook); bookEl.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; openBook(); })); $('.fd-close').addEventListener('click', () => bookEl.classList.remove('on')); endEl.querySelector('button').addEventListener('click', letGo);
+
+    // ---------- Styrning ----------
+    // k: om sidan visas förminskad (t.ex. skalad i en ram) skiljer sig visad och verklig storlek; räkna om fingrets läge.
+    const toWorld = e => { const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1); return [(e.clientX - r.left) * k / scale, (e.clientY - r.top) * k / scale]; };
+    let dragging = false; const move = e => { if(state === 'reel') return; const [x, y] = toWorld(e); const nx = Math.max(40, Math.min(WW - 40, x)), ny = Math.max(WATER + 50, Math.min(FLOOR() - 8, y)); if(Math.hypot(nx - hook.tx, ny - hook.ty) > 60) waitT = 0; hook.tx = nx; hook.ty = ny; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); actx(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} if(state === 'reel'){ held = true; return; } dragging = true; move(e); }); cv.addEventListener('pointermove', e => { if(dragging) move(e); }); const up = () => { dragging = false; release(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    pullBtn.addEventListener('pointerdown', e => { e.preventDefault(); try{ pullBtn.setPointerCapture(e.pointerId); }catch(x){} press(); }); pullBtn.addEventListener('pointerup', release); pullBtn.addEventListener('pointercancel', release); pullBtn.addEventListener('contextmenu', e => e.preventDefault());
+    const onKey = e => { if(e.key !== ' ' && e.key !== 'Enter') return; if(bookEl.classList.contains('on') || endEl.classList.contains('on')) return; if(e.type === 'keydown' && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.a === 'book') return; e.preventDefault(); if(e.type === 'keydown'){ if(!e.repeat) press(); } else release(); };
+    window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
+
+    let raf = 0, last = 0; function frame(t){ raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; if(bookEl.classList.contains('on')) return; step(dt); draw(); }
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro) ro.observe(area);
-    layout(); reset(); raf = requestAnimationFrame(frame);
+    layout(); reset(); paintBtn(); later(() => { if(state === 'wait') say('Dra kroken och vänta på napp! 🎣', 3000); }, 500); raf = requestAnimationFrame(frame);
 
     return {
-      stop(){ cancelAnimationFrame(raf); clearTimeout(sayTimer); if(ro) ro.disconnect(); window.removeEventListener('keydown', onKey); try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(ac) ac.close(); }catch(e){} root.innerHTML = ''; },
-      _test: {fish: () => fish.map(f => ({k: f.kind.k, x: f.x, y: f.y})), hook: () => hook, setHook: (x, y) => { hook.tx = hook.x = x; hook.ty = hook.y = y; }, pull, state: () => state, bucket: () => bucket.slice(), book: () => book, step}
+      stop(){ cancelAnimationFrame(raf); clearTimeout(sayTimer); timers.forEach(clearTimeout); if(ro) ro.disconnect(); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(ac) ac.close(); }catch(e){} root.innerHTML = ''; },
+      _test: {fish: () => fish.map(f => ({k: f.kind.k, x: f.x, y: f.y, st: f.st})), hook: () => ({x: hook.x, y: hook.y}), setHook: (x, y) => { hook.tx = x; hook.ty = y; }, press, release, st: () => ({state, bite: !!(fan && fan.st === 'bite'), fan: fan && fan.kind.k + ':' + fan.st, onSk, tens, burst, n: bucket.length, GOAL, skatt: skatt && {k: skatt.k, x: skatt.x, y: skatt.y}, WW, WH, held, book: Object.keys(book).length, loot: Object.keys(loot).length}), add: k => { fish = fish.slice(1); spawn(false, KINDS.find(q => q.k === k)); }, only: ks => { nFix = ks.length; fan = null; fish = []; ks.forEach((k, i) => { spawn(false, KINDS.find(q => q.k === k)); const f = fish[fish.length - 1]; f.x = 330 + (i % 5) * 145; f.y0 = f.y = f.kind.bottom ? f.y : 250 + Math.floor(i / 5) * 90; f.dir = 1; }); }, sk: k => { putSkatt(); skatt.k = k; }, whale: () => { valT = 0; }, step, draw, openBook, letGo}
     };
   }
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'fiskdammen', title: 'Fiskdammen', icon: '🎣',
-    about: 'Dra kroken dit du vill och tryck Dra upp när en fisk är vid kroken. Fyll hinken och samla sorter i fiskboken – ibland nappar en stövel! Liten: lugna, nyfikna fiskar. Stor: snabbare fiskar och en sällsynt guldfisk.',
+    about: 'Dra kroken dit du vill, vänta på napp och tryck Dra upp när flötet sjunker. Stora fiskar kämpar emot: håll inne för att veva och släpp när linan blir röd. Samla 20 sorter och sex skatter i fiskboken, slå rekord i längd och släpp ut fiskarna igen när hinken är full. Liten: lugna fiskar, gott om tid och linan går aldrig av. Stor: snabbare fiskar, kortare napp och linan kan gå av.',
     start
   });
 })();

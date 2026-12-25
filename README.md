@@ -106,7 +106,7 @@ På kartan betyder:
 
 Knappen Vuxen uppe till höger öppnar och stänger panelen. Den är tänkt för den vuxna och ligger ovanpå kartan.
 
-**Vuxenlås.** Under resan skyddas knappen Vuxen av en mattefråga som kräver räkneordning, till exempel 6 + 3 × 4 = eller 2 × 5 + 4 × 6 =. Talen är mellan 2 och 9 och väljs slumpvis varje gång, och de är valda så att man får fel svar om man räknar från vänster till höger: 6 + 3 × 4 är 18, inte 36. Svaret skrivs in med sifferknappar (på dator även med tangentbordet) och bekräftas med OK; inga svarsförslag visas. Fel svar gör att rutan skakar och en ny fråga kommer. Rätt svar öppnar panelen och låser upp den i 5 minuter, så att den går att stänga och öppna igen utan ny fråga. Avbryt stänger rutan. Startsidan, där resan läggs in, har inget lås.
+**Vuxenlås.** Under resan skyddas knappen Vuxen av en mattefråga med gånger plus ett ensiffrigt tal, till exempel 4 × 7 + 5 =. Svaret är högst 40. Talen väljs slumpvis varje gång. Den ena faktorn är minst 6 och den andra minst 3, så att enkla tal som barnen redan kan, till exempel 5 × 5, inte kommer med. Svaret skrivs in med sifferknappar (på dator även med tangentbordet) och bekräftas med OK; inga svarsförslag visas. Fel svar gör att rutan skakar och en ny fråga kommer. Rätt svar öppnar panelen och låser upp den i 5 minuter, så att den går att stänga och öppna igen utan ny fråga. Avbryt stänger rutan. Startsidan, där resan läggs in, har inget lås.
 
 **Position: GPS eller Simulera.** GPS använder enhetens riktiga position och är förvalt för riktiga resor. Saknas platsinfo räknar appen automatiskt med klockan (se Klockan när platsinfo saknas). Simulera kör en låtsasbil och är förvalt för den påhittade resan. Varje byte till Simulera startar simuleringen om från början. Den riktiga resan påverkas inte av simuleringen. Testverktygen beskrivs under Testverktygen i simuleringen.
 
@@ -414,13 +414,15 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v53). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v74). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
 Appen använder fyra öppna tjänster utan konto eller nyckel. Alla kräver uppkoppling. Kartdatan för resan och appen sparas dock i enheten och fungerar utan nät.
 
 Spelet Slangbellan använder dessutom fysikbiblioteket Matter.js 0.20.0 (MIT-licens). Det ligger i projektet, i spel/lib, och kräver ingen uppkoppling.
+
+Spelet Bygg bilen använder 3D-biblioteket three.js (MIT-licens) för alla fem bilarna. Det ligger också i spel/lib och kräver ingen uppkoppling.
 
 | Tjänst | Används till | Adress |
 | --- | --- | --- |
@@ -469,7 +471,7 @@ Det första spelet är alltid Bilbingo, det andra ett lugnt spel, och sedan varv
 
 ### När spelen låses upp
 
-Upplåsningen sker vid fasta punkter räknat bakåt från resmålet, i planerad tid kvar, inte efter klockan. Spelen räknar med hur långt resan som mest har kommit, så en position som hoppar bakåt nollställer inte ringen runt nästa spel. Framåt får resan bara gå ungefär så fort som tiden går, högst 1,6 gånger planerad takt. Annars kunde en felaktig position nära resmålet, till exempel iPadens wifi-plats hemma på hemvägen, låsa upp alla spel på en gång och lämna resten av resan utan nya spel. Står bilen still låses inget upp; för att prova hemma används Simulera eller Lås upp nästa spel nu. Två enheter i samma bil ser bilen på samma ställe och låser därför upp samtidigt, även om den ena startade resan lite senare eller tappade GPS en stund. Vid stopp och matstopp rör sig inte bilen, så då låses heller inget upp, och sover barnen väntar ingen hög med spel när de vaknar.
+Upplåsningen sker vid fasta punkter räknat bakåt från resmålet, i planerad tid kvar, inte efter klockan. Spelen räknar med hur långt resan som mest har kommit, så en position som hoppar bakåt nollställer inte ringen runt nästa spel. Framåt får resan bara gå ungefär så fort som tiden går, högst 1,6 gånger planerad takt. Annars kunde en felaktig position nära resmålet, till exempel iPadens wifi-plats hemma på hemvägen, låsa upp alla spel på en gång och lämna resten av resan utan nya spel. Står bilen still låses inget upp; för att prova hemma används Simulera eller Lås upp nästa spel nu. Allt spelen har sparat nollställs när en resa avslutas (Avsluta resan, även från telefonen) och när en ny resa startas: ritade bilder, klädd docka, banor, samlingar och album, rekord, garaget i Bygg bilen och husdjuret. Varje resa börjar alltså från början. En pågående resa som laddas om nollställs inte, och inställningarna i vuxenpanelen (nivå, ljud) finns kvar. Två enheter i samma bil ser bilen på samma ställe och låser därför upp samtidigt, även om den ena startade resan lite senare eller tappade GPS en stund. Vid stopp och matstopp rör sig inte bilen, så då låses heller inget upp, och sover barnen väntar ingen hög med spel när de vaknar.
 
 | Resans planerade längd | Prick | Nytt spel | Varje spel finns kvar |
 | --- | --- | --- | --- |
@@ -510,7 +512,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v53). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v74). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -562,6 +564,7 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 37 spel är inkopplade 
 | spel/forstabokstaven.js | Första bokstaven |
 | spel/slangbellan.js | Slangbellan |
 | spel/lib/matter.min.js | Fysikbiblioteket Matter.js 0.20.0, som Slangbellan behöver. Laddas före spelet. Licensen ligger i spel/lib/matter-LICENSE.txt. |
+| spel/lib/bil3d.js | Alla fem bilarna i 3D för Bygg bilen, med 3D-biblioteket three.js inbyggt (cirka 0,7 MB). Laddas före spelet. Saknas filen används den tecknade bilen. Licensen ligger i spel/lib/three-LICENSE.txt. |
 | spel/ballonger.js | Ballonger |
 | spel/helikoptern.js | Helikoptern |
 | spel/klapadockan.js | Klä på dockan |
@@ -742,7 +745,7 @@ En lugn variant av whack-a-mole. Djur gömmer sig bakom buskar med bär, trästu
 | Djuret stannar uppe | 2,8 sekunder | 2 sekunder |
 | Djur uppe samtidigt | Högst 1 | Högst 2 |
 
-Tiden mellan djuren varierar slumpmässigt mellan 80 och 120 procent av värdet i tabellen. Djuren väljs bland hamster, mus, kanin, igelkott, ekorre och groda, och dyker upp bakom ett slumpat ledigt gömställe. Ovanliga djur: ungefär varannan omgång kommer ett ovanligt djur någon gång mitt i omgången, räv, uggla eller enhörning. Det glittrar med ett gult sken, piper med en glittrig slinga, stannar uppe knappt 1 sekund längre, och rösten säger Wow! Du hittade räven! Djuralbumet: knappen 📖 Djuren (uppe och på slutskärmen) visar alla nio djuren och hur många gånger vart och ett har hittats. Djur man inte har hittat än syns som en grå skugga med ???, och de ovanliga har guldkant. Albumet sparas på enheten (samma album på båda nivåerna, ett eget på varje iPad) och finns kvar mellan resorna. Slutskärmen visar Nytt i albumet: med de djur som hittades för första gången, och rösten läser upp dem.
+Tiden mellan djuren varierar slumpmässigt mellan 80 och 120 procent av värdet i tabellen. Djuren väljs bland hamster, mus, kanin, igelkott, ekorre och groda, och dyker upp bakom ett slumpat ledigt gömställe. Ovanliga djur: ungefär varannan omgång kommer ett ovanligt djur någon gång mitt i omgången, räv, uggla eller enhörning. Det glittrar med ett gult sken, piper med en glittrig slinga, stannar uppe knappt 1 sekund längre, och rösten säger Wow! Du hittade räven! Djuralbumet: knappen 📖 Djuren (uppe och på slutskärmen) visar alla nio djuren och hur många gånger vart och ett har hittats. Djur man inte har hittat än syns som en grå skugga med ???, och de ovanliga har guldkant. Albumet sparas på enheten (samma album på båda nivåerna, ett eget på varje iPad) och finns kvar under resan. Slutskärmen visar Nytt i albumet: med de djur som hittades för första gången, och rösten läser upp dem.
 
 **Start.** Spelet börjar med en stor startknapp, så att det inte drar igång innan barnet är redo.
 
@@ -781,9 +784,9 @@ Tre bilder visas på saker som börjar på samma bokstav, med ordet under. Förs
 
 ## Spel: Slangbellan
 
-En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella och släpper, och bollen flyger mot ett torn av träklossar. Målet är att få loss alla tre stjärnorna. Det finns obegränsat antal skott, så det går inte att misslyckas. Kameran står still och hela banan syns hela tiden, så att ingen blir åksjuk. Figurerna är egna: en röd boll med glatt ansikte, block och stjärnor, i sex olika miljöer.
+En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella och släpper, och bollen flyger mot ett torn av träklossar. Målet är att få loss alla stjärnor och, på bana 13–24, befria djuren i burarna. Det finns obegränsat antal skott, så det går inte att misslyckas. Kameran står still och hela banan syns hela tiden, så att ingen blir åksjuk. Figurerna är egna: en röd boll med glatt ansikte, block och stjärnor, i sex olika miljöer.
 
-**Banor.** Spelet har 12 banor med stigande svårighet. Varje bana har tre stjärnor.
+**Banor.** Spelet har 24 banor, fyra per miljö. Bana 1–12 har tre stjärnor var och beskrivs i tabellen. Bana 13–24 har nya material, bollar och saker och tre eller fyra mål var. Varje miljö slutar med en stor slutbana (👑): 13 Glashuset och 14 👑 Väderkvarnen på ängen, 15 Studsmattan och 16 👑 Piratskeppet på stranden, 17 Dynamitgruvan och 18 👑 Stora pyramiden i öknen, 19 Ballongerna och 20 👑 Trädkojan i skogen, 21 Halkbanan och 22 👑 Snöborgen i vintern, 23 Vindtunneln och 24 👑 Klossdraken på natten.
 
 | Bana | Namn | Upplägg |
 | --- | --- | --- |
@@ -796,15 +799,15 @@ En egen variant av slangbellespel. Barnet drar en boll bakåt i en slangbella oc
 | 7 | Borgen | Två murar av lådor med ett tak emellan. En stjärna på vänstra muren, en på taket mellan två lådor och en skyddad på marken inne i borgen. |
 | 8 | Stenhyllan | En hög stenhylla på en stenstolpe med ett litet torn och en stjärna på, ett lådtorn till höger med en stjärna överst och en stjärna gömd på marken under hyllan. Kräver minst två skott. |
 | 9 | Gungbrädan | En lång planka balanserar på en liten sten, med en låda och en stjärna i varje ände. En tredje stjärna ligger på marken bakom en stolpe. |
-| 10 | Två hyllor | Två stenhyllor på stenstolpar, en låg och en hög. På den låga hyllan står en stjärna under ett litet tak, på den höga en låda med en stjärna. Den tredje stjärnan ligger på marken längst till höger. Kräver två till tre skott. |
+| 10 | Två hyllor | Två stenhyllor på stenstolpar, en låg och en hög. På den låga hyllan står en stjärna under ett litet tak, på den höga en låda med en stjärna. Den tredje stjärnan ligger på marken framför hyllorna. Kräver två skott. (Rättad i december 2026: förut gick två av stjärnorna inte att nå.) |
 | 11 | Slottet | Ett slott i två våningar mellan två torn av lådor, med en stjärna på varje våning: på marken, på första våningen och högst upp. |
 | 12 | Bakom muren | En hög stenmur står framför ett litet bord med två stjärnor, och en tredje stjärna ligger längre bort. Bollen måste skjutas i en hög båge över muren. |
 
-**Välja bana.** Uppe finns en knapp per bana, numrerade 1–12. Klara banor är gula, och den valda har en blå ring. Ett tryck på en knapp byter bana direkt. När en bana är klar leder Nästa bana till nästa, och efter bana 12 börjar man om från bana 1.
+**Välja bana.** Den blå knappen 🗺️ uppe visar banans nummer och namn och öppnar en karta med de sex miljöerna och fyra banor i varje. Klara banor är gula, slutbanorna har en krona, och på stor nivå syns medaljen. Alla banor går att välja från början. När en bana är klar leder Nästa bana till nästa, och efter bana 24 börjar man om från bana 1.
 
 **Sten.** Sten sitter fast och påverkas inte av bollen. Övriga block rör sig. Hur stenen och de rörliga blocken ser ut beror på temat (se Teman).
 
-**Teman.** Banorna ligger två och två i sex miljöer. Temat ändrar bara utseendet; banorna, fysiken och svårigheten är desamma i alla teman. Temats namn står uppe till vänster i bilden och läses upp i banknapparnas beskrivning.
+**Teman.** Banorna ligger två och två i sex miljöer. Bana 13–24 följer samma ordning. På bana 1–12 ändrar temat bara utseendet; på bana 13–24 har materialen egna egenskaper (se Material och saker). Temats namn står uppe till vänster i bilden och läses upp i banknapparnas beskrivning.
 
 | Banor | Tema | Miljö | Rörliga block | Sten |
 | --- | --- | --- | --- | --- |
@@ -830,15 +833,29 @@ Banorna är desamma på båda nivåerna.
 
 **Stjärnorna.** En stjärna är loss när bollen träffar den eller när den har flyttats en bit, till exempel för att tornet rasar. Den flyger då upp och försvinner med en glad ton, och räknaren uppe fylls i.
 
-**Ny boll.** När bollen har stannat, lämnat banan eller flugit i 9 sekunder läggs en ny boll i slangbellan. Klossarna ligger kvar där de hamnade.
+**Ny boll.** När bollen har stannat, lämnat banan eller flugit i 9 sekunder läggs en ny boll i slangbellan. Klossarna ligger kvar där de hamnade. Efter skottet syns ett spår av prickar i luften, en ring där bollen träffade och en streckad cirkel där man släppte, så att man kan justera siktet till nästa skott.
 
-**Klart.** När alla tre stjärnor på en bana är loss blir banans knapp gul, Alla stjärnor! visas och spelet anropar att det är klart. Knappen leder till nästa bana, eller till bana 1 efter sista banan; är alla banor klara står det Alla banor klara!. Börja om uppe till höger bygger upp samma bana på nytt och kräver två tryck inom 3 sekunder.
+**Bollar.** Uppe till vänster väljer barnet boll. Nya bollar låses upp efter antal klara banor. På bana 13–24 finns bollarna som passar banan alltid med, även om de inte är upplåsta.
 
-**Paus och sparat läge.** Låses iPaden pausas spelet. Vilken bana man är på och vilka banor som är klara sparas, en gång per nivå. Själva banan, med klossarnas läge, sparas inte, eftersom den går snabbt att spela om; precis som Kurragömma är det ett undantag från regeln om sparat läge.
+| Boll | Låses upp efter | Egenskap |
+| --- | --- | --- |
+| Bollen | Finns från början | Vanlig röd boll |
+| Järnkulan | 2 banor | Tung, krossar trä och glas lättare och påverkas mindre av vind |
+| Studsbollen | 4 banor | Studsar högt |
+| Trippelbollen | 6 banor | Ett tryck i luften delar den i tre. På liten nivå delar den sig själv om man inte trycker |
+| Bombbollen | 8 banor | Smäller när man trycker, eller strax efter att den har träffat något |
+
+**Material och saker (bana 13–24).** Glas spricker lätt. Trä med sprickor knäcks av hårda träffar. Is är hal. TNT-lådor smäller och kan starta varandra. Studsmattan kastar upp bollen. Tunnor rullar. Ballonger håller uppe en bur, en stjärna eller en låda, som faller när ballongen spricker. Fläkten blåser bollen åt sidan eller uppåt, och siktlinjen visar hur. Väderkvarnens vingar snurrar och slår undan bollen. Inget går sönder före första skottet.
+
+**Djuren.** I burarna sitter ett djur per miljö: kanin, krabba, ödla, ekorre, pingvin eller uggla. Buren öppnas när bollen träffar den, när den faller eller flyttas en bit eller av en smäll. Djuret hoppar ut, skuttar fram och jublar.
+
+**Klart.** När alla mål på en bana är klara visas slutskärmen och spelet anropar att det är klart. Där finns En gång till, Välj bana och Nästa bana (eller Till bana 1 efter sista banan), och en ny boll visas om en låstes upp. På stor nivå får man medalj efter antal skott: guld för högst 2–4 skott beroende på bana, silver för upp till två skott fler och annars brons. Bästa medaljen sparas; är alla banor klara står det Alla banor klara!. Börja om uppe till höger bygger upp samma bana på nytt och kräver två tryck inom 3 sekunder.
+
+**Paus och sparat läge.** Låses iPaden pausas spelet. Vilken bana man är på, vilka banor som är klara och medaljerna sparas under resan, en gång per nivå. Själva banan, med klossarnas läge, sparas inte, eftersom den går snabbt att spela om; precis som Kurragömma är det ett undantag från regeln om sparat läge.
 
 **Fysiken** sköts av Matter.js: tyngdkraft, friktion, studs och att klossar välter och rasar. Stillastående klossar vilar tills något stöter till dem, så att tornet står stadigt innan det träffas.
 
-**Kontroll av banorna.** Varje bana provas med samma fysik som spelet, på båda nivåerna. Först körs banan i 8 sekunder utan skott, och ingen stjärna får röra sig: tornet ska stå stadigt av sig självt. Sedan provas 70 olika skott, med vinklar från 5 till 70 grader och dragstyrka från 60 till 100 procent, och det bästa skottet väljs i tur och ordning tills alla stjärnor är loss. Alla 8 banor går att klara: bana 1–4 och 7 med ett skott, bana 6 med ett skott på liten nivå och två på stor, och bana 5 och 8 med två. De fyra banorna som lades till i december 2026 kontrollerades på samma sätt (även här står allt still i 5 sekunder utan skott): Gungbrädan och Slottet går att klara med ett skott på båda nivåerna, Bakom muren med ett på liten nivå och två på stor, och Två hyllor med två på liten nivå och tre på stor.
+**Kontroll av banorna.** Varje bana provas med samma fysik som spelet, på båda nivåerna. Först körs banan i 8 sekunder utan skott, och ingen stjärna får röra sig: tornet ska stå stadigt av sig självt. Sedan provas 70 olika skott, med vinklar från 5 till 70 grader och dragstyrka från 60 till 100 procent, och det bästa skottet väljs i tur och ordning tills alla stjärnor är loss. Alla 8 banor går att klara: bana 1–4 och 7 med ett skott, bana 6 med ett skott på liten nivå och två på stor, och bana 5 och 8 med två. De fyra banorna som lades till i december 2026 kontrollerades på samma sätt (även här står allt still i 5 sekunder utan skott): Gungbrädan och Slottet går att klara med ett skott på båda nivåerna, och Bakom muren med ett på liten nivå och två på stor. Bana 13–24 och den rättade bana 10 är provade på samma sätt med alla bollar som finns på banan, på båda nivåerna: alla går att klara med ett till tre skott.
 
 ## Spel: Ballonger
 
@@ -868,7 +885,7 @@ Tiden mellan ballongerna varierar slumpmässigt mellan 80 och 120 procent av vä
 
 ## Spel: Helikoptern
 
-Ett flygspel inspirerat av Tiny Wings, med en helikopter. Barnet håller inne för att stiga och släpper för att sjunka, plockar stjärnor på vägen och landar på en helikopterplatta efter cirka 1 minut.
+Ett flygspel inspirerat av Tiny Wings, med en helikopter. Barnet håller inne för att stiga och släpper för att sjunka, hämtar djur som behöver hjälp, släpper paket med fallskärm, plockar stjärnor och landar på en helikopterplatta efter cirka 1 minut. Spelet byggdes om i december 2026 (version 63).
 
 **Åksjuka.** Det här är det enda spelet där bilden rör sig hela tiden, och sådana spel gör lättare barn åksjuka i bil. Därför:
 
@@ -882,11 +899,29 @@ Prova själv hur det känns i bilen innan barnen spelar länge.
 
 |  | Liten, cirka 4 år | Stor, cirka 6 år |
 | --- | --- | --- |
-| Fart framåt | Lugnare | Cirka 40 procent snabbare |
+| Fart framåt | Lugnare | Cirka 35 % snabbare |
 | Hur snabbt helikoptern stiger och sjunker | Mjukt | Lite kvickare |
 | Stjärnor | Rader och små vågor, glest | Även höga bågar och dalar, tätare |
+| Uppdrag per tur | 3 djur, 2 paket, 2 ringar | 4 djur, 3 paket, 2 ringar |
+| Marginaler | Lång repstege, stor matta och paketet dras lite mot mattan | Kortare repstege, mindre matta och mindre ringar |
 
-**Styrning.** Håll fingret var som helst på spelytan för att stiga, släpp för att sjunka. Mellanslag fungerar också på en dator. Helikoptern lutar lite åt det håll den rör sig, och rotorn snurrar.
+**Hämta djur.** Ett djur vinkar och ropar Hjälp!, till exempel på ett tak eller en ö. Repstegen fälls ut av sig själv i närheten. Flyg lågt över djuret, så klättrar det upp och åker med i fönstret. Varje djur ger 3 stjärnor. Ett missat djur dyker upp igen längre fram på turen.
+
+**Paket.** När en röd och vit matta närmar sig visas knappen 📦 Släpp! nere till höger. En prickad båge med en ring visar var paketet landar. Paketet faller med fallskärm, och en träff ger 3 stjärnor. Missar man får man försöka igen. Man kan hålla inne med ett finger för att stiga och trycka på Släpp! med ett annat.
+
+**Saker i luften.** Flyger man genom en guldring blir det en regnbåge och 5 stjärnor. Under regnmolnet växer det blommor. Luftballonger, gäss, drakar och flygplan med banderoll passerar i bakgrunden och går inte att krocka med.
+
+**Landskap och tider.** Varje tur går genom två av fyra landskap: landet, stan, havet och skogen. Turerna växlar mellan dag, kväll, natt och morgon. På natten lyser helikopterns strålkastare och fönstren i husen.
+
+**Bygg helikoptern.** Stjärnorna sparas mellan turerna och räcker till saker i verkstaden, som öppnas från start- och slutrutan:
+
+- färger, 10 stjärnor styck (gul är gratis),
+- mönster: Ränder och Prickar 15, Flammor, Stjärnor och Blommor 25,
+- delar: Stor strålkastare och Ballonger 20, Pontoner, Hajmun och Propeller på nosen 30, Dubbelrotor 50.
+
+Delarna ändrar bara utseendet, inte hur helikoptern flyger.
+
+**Styrning.** Håll fingret var som helst på spelytan för att stiga, släpp för att sjunka. På en dator fungerar mellanslag för att stiga och Enter för att släppa paket. Helikoptern lutar lite åt det håll den rör sig, och rotorn snurrar.
 
 **Inga krascher.** Nuddar helikoptern backen studsar den mjukt upp med ett lågt ljud. Högst upp tar himlen stopp. Det finns inget sätt att förlora.
 
@@ -894,9 +929,9 @@ Prova själv hur det känns i bilen innan barnen spelar länge.
 
 **Framsteg.** Uppe visas en linje där en liten helikopter rör sig mot en målflagga, som i huvudappen.
 
-**Landning och slut.** Vid målet glider helikoptern av sig själv ned och landar på plattan. Sedan visas Framme! med antal stjärnor, spelet anropar att det är klart och Flyg igen startar en ny tur med nya stjärnor.
+**Landning och slut.** Vid målet glider helikoptern av sig själv ned och landar på plattan vid hangaren, och djuren hoppar av. Man kommer alltid fram, även utan att styra. Sedan visas Framme! med antal stjärnor, djur och paket, spelet anropar att det är klart och Flyg igen startar en ny tur med nya stjärnor.
 
-**Paus och sparat läge.** Låses iPaden pausas turen. En tur tar cirka 1 minut och sparas inte, som Kurragömma.
+**Paus och sparat läge.** Låses iPaden pausas turen. En påbörjad tur sparas inte, men stjärnorna, det man har köpt och helikopterns utseende sparas.
 
 ## Spel: Klä på dockan
 
@@ -931,7 +966,7 @@ De sex sista temana lades till senare, så det finns nu 12 teman med 60 plagg oc
 
 **Nivåer.** Spelet är detsamma på båda nivåerna.
 
-**Sparat läge.** Figuren och kläderna sparas efter varje ändring och finns kvar nästa gång.
+**Sparat läge.** Figuren och kläderna sparas efter varje ändring och finns kvar resten av resan.
 
 **Liggande och stående.** I liggande läge står figuren till vänster och plaggen till höger. I stående läge står figuren överst och plaggen under.
 
@@ -1032,7 +1067,7 @@ En målarbok. Barnet väljer en svartvit bild, väljer en färg och trycker på 
 
 **Sparat med pensel.** Varje bild sparar både fyllningar och penseldrag, och bildlistan visar dem. Högst 600 penseldrag sparas per bild; därefter försvinner de äldsta. Penseldrag som gjorts på stor nivå syns även på liten nivå.
 
-**Sparat läge.** Varje bild sparar sina färger efter varje fyllning och finns kvar nästa gång, även i bildlistan. Ångra-historiken sparas inte.
+**Sparat läge.** Varje bild sparar sina färger efter varje fyllning och finns kvar resten av resan, även i bildlistan. Ångra-historiken sparas inte.
 
 ## Spel: Prick till prick
 
@@ -1103,7 +1138,32 @@ Ett skapande spel i stil med Klä på dockan, fast med bilar. Barnet väljer en 
 
 **Biltyper.** Sportbil, SUV, Pickup, Buss och Formelbil. Alla fem är egna konstruktioner som inte liknar något riktigt märke (ingen grill, inga emblem från riktiga märken). Sportbilen är en kompakt mittmotorcoupé med proportioner mitt emellan två kända mittmotorbilar: kort front med skärmar som reser sig över huven, kupén mitt på med ett långt rutparti och en lutande framruta, ett tak som flyter ut i en sluttande motorkåpa med en liten spoilerkant, korta överhäng, rundade bakskärmar och ett stort skulpterat luftintag framför bakhjulet, där dörren har en fördjupning som leder in i intaget. Sidorutan är droppformad med en liten bakre ruta. SUV:n är upprätt och robust med korta överhäng, lutande vindruta, långt nästan plant tak med takreling, tre sidorutor med svarta stolpar emellan (taket ser ut att sväva), mörka skärmbreddare och tröskelpaneler, en skarp skulderlinje under rutorna och en rak bakdel. Pickupen har hög motorhuv, upprätt hytt och ett flak med svart flakkant och baklucka, mörka skärmbreddare, kromade stötfångare och en skulderlinje som löper från fronten längs hela flaket. Bussen är en modern stadsbuss med rundad takkant, sju sidorutor, en dubbeldörr med höga glaspartier framför framhjulet, ett aggregat på taket, en ljus list under rutorna, mörk kjol nedtill och en backspegel på en arm framtill. Formelbilen är lång och låg med spetsig nos, sidolåda med luftintag och underskärning, motorkåpa som stiger mot ett luftintag ovanför förarens huvud och bakvinge över bakhjulet; föraren sitter i cockpit med blank gul hjälm och mörkt visir under en skyddsbåge (halo), och länkarmar, bottenplatta och frontvinge är i kolfiber med ändplatta i bilens färg. Som standard är formelbilen röd med racingdekor, GT-vinge och V12. Varje typ har sin egen form, sina egna fästpunkter för delarna och sparar sin egen uppsättning. ← Garaget går tillbaka till startsidan med garaget och valet av typ.
 
-**Ritstil.** Bilarna ritas i en detaljerad stil inspirerad av bilspel med trimmade bilar. Lacken är blank: ljus himmel speglas på ovansidan, en skarp ljus linje går längs skulderlinjen och undersidan är mörkare. Nyanserna räknas fram ur den valda färgen, så att varje färg får egna toner, och ljusa färger mörkas mindre så att vit lack inte blir grå. Konturerna är tunna, plåtskarvar och dörrhandtag syns, och det finns glansfläckar på huv och tak, mörka hjulhus, skugga kring hjulhusen och kolfiber på trösklar, diffusor och splitter. Rutorna är tonade med reflexer. Fälgarna har djup: däck med sidovägg, en blank fälgkant, ekrar med skugga och bakom dem en bromsskiva med hål och ett rött bromsok. Bromsoket står still när hjulet snurrar. Framlamporna är mörka lamphus med lins och LED, baklamporna har LED och blinkers och backljus sitter i lamphusen. Vingar, huvar och takljus är ritade i samma stil, med lack i bilens färg och kolfiber. Dekoren läggs under lackens glans, så att ränder och text också blänker. Ritstilen ändrades i december 2026; formerna togs fram tillsammans med föräldern, och sportbilen ritades om flera gånger innan den godkändes.
+**Ritstil.** Bilarna ritas i en detaljerad stil inspirerad av bilspel med trimmade bilar. Lacken är blank: ljus himmel speglas på ovansidan, en skarp ljus linje går längs skulderlinjen och undersidan är mörkare. Nyanserna räknas fram ur den valda färgen, så att varje färg får egna toner, och ljusa färger mörkas mindre så att vit lack inte blir grå. Konturerna är tunna, plåtskarvar och dörrhandtag syns, och det finns glansfläckar på huv och tak, mörka hjulhus, skugga kring hjulhusen och kolfiber på trösklar, diffusor och splitter. Rutorna är tonade med reflexer. Fälgarna har djup: däck med sidovägg, en blank fälgkant, ekrar med skugga och bakom dem en bromsskiva med hål och ett rött bromsok. Bromsoket står still när hjulet snurrar. Framlamporna är mörka lamphus med lins och LED, baklamporna har LED och blinkers och backljus sitter i lamphusen. Vingar, huvar och takljus är ritade i samma stil, med lack i bilens färg och kolfiber. Dekoren läggs under lackens glans, så att ränder och text också blänker. Ritstilen ändrades i december 2026; formerna togs fram tillsammans med föräldern, och sportbilen ritades om flera gånger innan den godkändes. Senare samma månad höjdes grafiken i hela spelet: lacken är klarare nedtill och speglar omgivningen, fälgarna har fler nivåer och nav i bilens färg, och säten och ratt syns genom rutorna. Ute på vägen sitter en förare i sportbilen, SUV:n och pickupen, och två barn i SUV:ns baksäte. Bilen står i en verkstad med verktygstavla, skåp, däckhylla och port mot gården, golvet speglar bilen, och skylten och väggens rand har bilens färg. Biltvätten har en egen hall med stora borstar. Mätarna är mörka med kromkant, pedalerna är av metall och tomma garageplatser är stängda portar.
+
+**Sportbilen i 3D.** Sedan version 65 (december 2026) är sportbilen en riktig 3D-modell, sedan version 66 även SUV:n, sedan version 67 pickupen, sedan version 68 formelbilen och sedan version 69 bussen. Den tecknade stilen i stycket ovan används bara när enheten inte kan visa 3D. Punkterna gäller alla fem bilarna.
+
+- **Snurra.** I verkstaden står bilen på en vridplatta med spegelblank yta. Man drar med fingret för att snurra den och luta kameran. När man byter flik vrids bilen så att den del man väljer syns, till exempel bakifrån för vingar och baklampor.
+- **Lack och ljus.** Lacken speglar verkstadens lampor, och himlen när man kör. Dekoren följer karossens form, och text går att läsa från båda sidorna.
+- **Delar.** Alla val som fanns förut finns kvar och har egen form. Genom rutorna syns säten, ratt och instrumentbräda. Föraren syns när man kör och i cabrioleten. Saxdörrarna fälls upp på båda sidorna i verkstaden.
+- **Höjd och hjul.** När bilen är höjd syns fjädringen, och stora hjul lyfter bilen så att de får plats.
+- **Tvätten** visar bilen rakt från sidan, med samma fläckar, skum och vatten som förut.
+- **Köra.** Bilen kör i samma värld som förut och visas snett från sidan.
+- **Sparade bilar** följer med, men får det nya utseendet.
+- **Enheter som inte hinner med** får automatiskt lägre skärpa, och till sist ingen spegelbild. Kan enheten inte visa 3D alls visas de tecknade bilarna.
+
+**SUV:n i 3D** har upprätt kaross, skarp skuldra, svarta skärmbreddare, fotsteg och takreling. Rutorna sitter ihop i ett svart band så att taket ser ut att sväva. Inuti finns två framstolar och tre platser bak, och när man kör sitter föraren och två barn i bilen. Delarna i fliken Äventyr är egna 3D-delar: takbox, två cyklar på taket, reservhjul med eller utan skydd bak, bullbar, vinsch med vajer och krok samt snorkel längs vindrutestolpen. Framlampan Med extraljus ger fyra runda lampor fram som tänds med strålkastarna.
+
+**Pickupen i 3D** har hög huv, upprätt hytt med två stolar och ett öppet flak med svart kant och baklucka, kromade stötfångare, sidorör och dragkrok. När man kör sitter en förare med keps vid ratten. Allt i fliken Flaket är egna 3D-delar: timmer med spännband, hund, två surfbrädor, motocross och julgran, flakkåpa i bilens färg med rutor och störtbåge med fyra lampor som tänds med strålkastarna. Med kåpa på ligger surfbrädorna, motocrossen och granen i mindre storlek så att de får plats.
+
+Släpvagnarna är en båt på trailer och en hästtransport med två hästar och en rand i bilens färg. Släpet har samma fälgar som bilen, utom terrängfälgar som ersätts av vanliga. När släpet är på zoomar verkstaden ut och skivan blir större. Under körning snurrar släpets hjul och släpet vinklar sig i dragkroken efter backarna. På småbilderna för andra delar döljs släpet så att det inte skymmer. I tvätten blir bilen lerig, men inte släpet.
+
+**Formelbilen i 3D** har spetsig nos, sidolådor med luftintag, motorkåpa med hajfena, halo runt cockpit och undersida, framvinge och diffusor i kolfiber. Hjulen är fria och sitter i synliga länkarmar som följer med när bilen höjs eller hjulen byts. Föraren med hjälm sitter alltid i bilen. Vingarna är egna för formelbilen, och GT-vingen är den stora racingvingen med sidoplåtar.
+
+Fliken Stallet i 3D: stallfärgerna målas på karossen, och den andra färgen syns också på framvingen, hajfenan och bakvingens sidoplåtar. Startnumret sitter på båda sidorna och på nosen. Med dekoren Polis eller Taxi står det bara på sidorna, bredvid texten. Däcken får en färgad ring på sidan (röd, gul, vit eller blå), och regndäcken har mönster. Hjälmen har den valda färgen med ränder i rött, eller i blått om hjälmen är röd. Kameran sitter ovanpå luftintaget. Baklampan sitter mitt bak under vingen.
+
+**Bussen i 3D** är en stadsbuss med rutor i ett svart band, dubbeldörr med höga glas på höger sida, stora backspeglar på böjda armar och ett aggregat på taket. Inuti finns blå säten, gula stolpar och förarplats, och en förare med mössa sitter vid ratten när man kör. På natten lyser det inne i bussen, så att passagerarna syns.
+
+Fliken Linjen i 3D: linjeskylten lyser orange fram och på båda sidorna, och numret står bak. Passagerarna är katter, björnar, kaniner, grodor, grisar och hundar, eller figurer med olika hår, mössor och tröjor, och de sitter på båda sidor. Dubbeldäckaren har en egen övervåning med säten och passagerare, och taklampor, vinge och huv flyttar upp. Ledbussen har en bakdel med eget hjulpar och ett dragspel, och den böjer sig efter backarna. Baklampor, avgasrör och vinge sitter då längst bak. Småbilderna för andra delar visar den korta bussen. Med dekoren Flammor och på ledbussen syns dörren även på vänster sida.
 
 **Tuta.** Knappen Tuta, med symbolen för signalhorn som på ratten (ett smalt rör som vidgar sig i en trumpetformad tratt), i gruppen Tuta och taklampa, bredvid blinkersknapparna, tutar, både i verkstaden och när man kör, och den fungerar även när motorn är avstängd. Varje bil har sin egen tuta:
 
@@ -1141,12 +1201,14 @@ Förhandsbilderna i flikarna zoomar in på just den del som byts, så att skilln
 | Motor | Beskrivning | Tomgång | Max varv | Avgasrör |
 | --- | --- | --- | --- | --- |
 | Elmotor | Tyst och snabb | – | 12 000 | Inga |
-| V6 | Brummar | 850 | 7 000 | 1 |
-| V8 | Mullrar | 700 | 6 500 | 2 |
-| V12 | Skriker | 650 | 8 500 | 4 |
-| Diesel | Knattrar | 600 | 3 800 | 1 grovt |
+| V6 | Vrålar | 850 | 7 000 | 1 |
+| V8 | Mullrar | 680 | 6 200 | 2 |
+| V12 | Sjunger | 950 | 8 800 | 4 |
+| Diesel | Knattrar | 720 | 3 600 | 1 grovt |
 
-**Motorsymboler och emblem.** I fliken Motor har varje motor en egen symbol, så att skillnaden syns: V6, V8 och V12 ritas som riktiga V-motorer framifrån, med oljetråg, motorblock, två cylinderbankar i V-form, ventilkåpor i motorns färg (orange, röd respektive lila), insugsgrenrör med motorns namn, avgasgrenrör samt remskivor och rem. Tändstiften längs varje bank visar antalet cylindrar, 3, 4 eller 6 per sida. V6:an har ett avlångt luftfilter, V8:an ett klassiskt runt luftfilter och V12:an två spjällhus. Dieseln är en rak sexa från sidan med sex insprutare och bränsleledningar, turbo, fläkt och rök. Elmotorn är en cylindrisk turkos motor med kylflänsar, axel, fästen och orange högvoltskablar till en kopplingsbox med blixt. Bilen får dessutom ett litet emblem på bakre delen av sidan med texten V6, V8, V12, D eller EL i motorns färg.
+**Motorsymboler och emblem.** I fliken Motor visas varje motor som en egen 3D-modell (sedan version 70). Elmotorn är turkos med kylflänsar, lysande blå ring och orange kablar. V6:an har sex blanka insugsrör, V8:an orange block, kromade kåpor och kompressor med luftintag, V12:an röda kåpor, tolv insugstrattar och gyllene grenrör, och dieseln är en gul rak sexa med turbo och stor fläkt. Kan enheten inte visa 3D används de tecknade symbolerna. Bilen får dessutom ett litet emblem på bakre delen av sidan med texten V6, V8, V12, D eller EL i motorns färg.
+
+**Dörrar, motorhuv och baklucka.** Sportbilen, SUV:n, pickupen och bussen har knappar längst ned i verkstadsbilden som öppnar och stänger (sedan version 70). Sportbilen har dörrar, motorlucka bak och bagagelucka fram med väskor. SUV:n har fyra dörrar, motorhuv och baklucka med väskor och en fotboll. Pickupen har dörrar, motorhuv och flakets baklucka, som fälls ned. Bussen har skjutdörrar och motorlucka bak. Under huven sitter den motor man har valt, och den skakar och fläkten snurrar när motorn är igång. Bilen vänder sig så att luckan syns. I fliken Motor öppnas motorhuven av sig själv och stängs när man byter flik. Allt stängs när man kör eller tvättar. Valet Saxdörrar på sportbilen bestämmer hur dörrarna öppnas. Formelbilen har inga luckor, och knapparna finns bara i 3D.
 
 **Starta och varva.** START startar motorn, med en kort startmotor för förbränningsmotorerna, och knappen blir STOPP. Lamporna tänds med en egen knapp, se nedan. Gaspedalen fungerar bara när motorn går: håll inne för att varva upp mot maxvarvet, släpp för att gå ned till tomgång. Vid maxvarvet slår varvbegränsaren till. Varvräknaren visar varvtalet i tusental med rött fält i toppen och motorns namn. Bilen skakar lite i takt med motorn, utom elbilen, och vid höga varv kommer rök ur avgasrören, mörkare för diesel. Byts motor medan bilen går stängs den av och förblir avstängd; den nya motorn startas med START.
 
@@ -1176,7 +1238,7 @@ Lamporna är släckta när man öppnar en bil och sparas inte.
 
 **Backljus.** Varje bil har ett vitt backljus baktill, under blinkersen. Det tänds bara i körläget: på stor nivå när växelväljaren står i R, även om bilen står still, och på liten nivå när bilen rullar bakåt. Släckt är det ljusgrått; tänt lyser det klart vitt med ett sken.
 
-**Motorljudet** skapas av enheten utifrån motorns antal cylindrar och varvtal: tändningstakten bestämmer tonhöjden och ett filter gör ljudet ljusare vid högre varv. Elmotorn ger ett stigande surr. Ljudet har två lager: ett mjukt, av sinus- och triangelvågor, som bär tomgången, och ett vasst, med motorns egen vågform, som blandas in i takt med varvtalet. På tomgång är ljudet därför mjukt, dovt och lågt, och pulseringen i tändningstakt svag; först när man gasar kommer motorns karaktär fram, till exempel V8:ans mullrande och V12:ans skrik. Efter 3 sekunder på tomgång utan gas blir tomgången successivt tystare under ytterligare 3 sekunder, och den vaknar direkt när man gasar. Uppmätt är tomgången 5–8 dB tystare än i första versionen, och efter 6 sekunder ytterligare cirka 3 dB, medan ljudet på fullt varv är oförändrat. V12:an har lägst tomgång, 650 varv per minut.
+**Motorljudet** räknas fram i enheten, cylinder för cylinder (sedan version 70). Varje motor har sin egen tändföljd, avgaspulser som studsar i avgasrören, insugsljud och mekaniskt slammer. Ljudet görs som korta slingor för fem varvtal, med och utan gas, som spelas i takt och tonas över i varandra. V8:an, V12:an och dieseln är anpassade efter mätningar på riktiga motorinspelningar; inga inspelningar ingår i appen. V8:an är en gammaldags amerikansk V8 med gungande tomgång och cylindrar som slår olika hårt. V6:an är en italiensk sexa med högt insugsvrål. V12:an sjunger på höga varv. Dieseln är en stor rak sexa som knackar, med turbo som viner upp och pyser när man släpper gasen. Elmotorn har toner från rotor och växel. Startmotorn drar runt motorn i knappt en sekund innan den tänder, och V6, V8 och V12 kan knalla i avgasröret när man släpper gasen på höga varv. Efter 3 sekunder på tomgång utan gas sjunker ljudet under ytterligare 3 sekunder, och det vaknar direkt när man gasar.
 
 **Ljus på taket.** Med Blåljus, Varningsljus, Ljusramp eller Taxiskylt på taket visas en knapp som tänder och släcker taklampan. Den sitter bredvid tutan i gruppen Tuta och taklampa, och dess symbol och namn visar vad som sitter på taket, ritade som på manöverpanelen i en utryckningsbil: för Blåljus ett blått takljus (kupol på sockel) med strålar, för Varningsljus samma takljus i orange, för Ljusramp en ramp med lampor och strålar framåt, och för Taxiskylt en gul TAXI-skylt. Tänd är knappen blå. Blåljus och varningsljus blinkar, och blåljuset har också en sirén med två växlande toner. Ljusrampen sitter på en takbåge med fyra lamphus som är riktade framåt (glaset åt bilens front). Tänd lyser glasen stadigt vitt med sken framför lamporna och, i verkstaden, en svag ljuskägla framåt. På natten när man kör lyser rampen upp vägen långt framför bilen med en lång, bred ljuskägla från taket, som räcker längre än helljuset och lyser tillsammans med strålkastarna. Taxiskylten lyser upp i gult; släckta är rampens glas gråvita och skylten mörkare gul. Ljuset är släckt när man öppnar en bil och sparas inte.
 
@@ -1204,9 +1266,9 @@ Lamporna är släckta när man öppnar en bil och sparas inte.
 
 Knappen 🏁 Kör! i verkstan tar med bilen ut i en enkel 2D-värld sedd från sidan. Panelen med flikarna göms, och uppe finns ← Verkstan för att åka tillbaka och en knapp för dag och natt. Alla kontroller finns kvar: START, gaspedal, lampor, blinkers, ljus på taket, bränslemätare och tankning, och en röd bromspedal tillkommer.
 
-**Världen.** En väg med vita mittlinjer som går i lugna kullar, platt vid starten och sedan med högst cirka 15 graders lutning. Bakom vägen finns gatlyktor, hus i olika färger och träd, kullar och berg längre bort och sol och moln på himlen. Lagren rör sig i olika takt, så att det känns djup. Världen fortsätter åt båda hållen så långt man kör och ser likadan ut nästa gång. Kameran följer bilen i sidled men inte i höjdled, utan skakningar.
+**Världen.** En väg med vita mittlinjer som går i lugna kullar, platt vid starten och sedan med högst cirka 15 graders lutning. Man åker genom fyra landskap efter varandra: landet (lador, kor, höbalar, staket och vindkraftverk), stan (höghus, färgglada hus och kyrka), kusten (hav, segelbåtar, fyr och sjöbodar) och skogen (granar, stenar och älgar). Varje landskap är 7 000 enheter långt, ungefär en kvarts minut i hög fart, och efter skogen kommer landet igen. Längst bort syns fjäll med snö, och på himlen sol, moln och fåglar. Lagren rör sig i olika takt, så att det känns djup. Världen fortsätter åt båda hållen så långt man kör och ser likadan ut nästa gång. Kameran följer bilen i sidled men inte i höjdled, utan skakningar.
 
-**Dag och natt.** Knappen 🌙 Natt eller ☀️ Dag byter. På natten är himlen mörkblå med måne och stjärnor, landskapet mörkare, husens fönster och gatlyktorna lyser med ljuspölar på vägen, och med halvljus eller helljus tända lyser strålkastarna upp vägen framför bilen; helljuset når nästan dubbelt så långt. Ett tänt blåljus ger ett mjukt blått sken runt taket som växlar mellan vänster och höger lampa i takt med blinkningen, och ett tänt varningsljus ett orange sken som blinkar med lampan; båda färgar också vägen runt bilen. Skenet syns bara på natten. Valet sparas.
+**Dag och natt.** Knappen 🌙 Natt eller ☀️ Dag byter. På natten är himlen mörkblå med måne och stjärnor, landskapet mörkare, fyren sveper med sitt ljus, eldflugor lyser på landet och i skogen, husens fönster och gatlyktorna lyser med ljuspölar på vägen, och med halvljus eller helljus tända lyser strålkastarna upp vägen framför bilen; helljuset når nästan dubbelt så långt. Ett tänt blåljus ger ett mjukt blått sken runt taket som växlar mellan vänster och höger lampa i takt med blinkningen, och ett tänt varningsljus ett orange sken som blinkar med lampan; båda färgar också vägen runt bilen. Skenet syns bara på natten. Valet sparas.
 
 **Köra.** Motorn måste vara igång för att gasen ska fungera. Bilen lutar med vägen och hjulen snurrar i takt med farten. Förbränningsmotorerna växlar automatiskt i fem steg, så motorljudet stiger och faller som i en riktig bil. Släpper man gasen rullar bilen ut. Backarna gör bilen långsammare uppför och snabbare nedför. Stannar man i en backe och släpper bromsen rullar bilen nedför backen: framåt i en nedförsbacke och bakåt i en uppförsbacke (i svaga backar bara sakta, eftersom rullmotståndet nästan tar ut lutningen). Tidigare rullade den åt fel håll, uppför; det rättades i november 2026. På dator fungerar även höger piltangent som gas och vänster som broms.
 
@@ -1267,7 +1329,7 @@ Ett rutnät där strecken går från ruta till ruta, upp, ned eller åt sidan, o
 
 ## Spel: Kontrollpanelen
 
-En "busy board" där det inte är självklart vad som styr vad. Reglagen (knappar, vred, brytare, spak, reglage och knappsats) och det de styr (lampor, fläkt, varningsljus, klocka, trafikljus, kugghjul, lysdioder, visare och display) sitter ihop i moduler, varje sak med sitt reglage. Kopplingen är fast, så samma reglage styr alltid samma sak: varje gång ett reglage används blinkar en gul ring kort runt brickan som påverkades. Det finns inget rätt eller fel, men när barnet har provat alla reglage minst en gång visas Du har provat allt! 🎉 med en fanfar, och spelet anropar att det är klart. Allt ritas av spelet, och alla ljud skapas av enheten. Panelen ser ut som en riktig manöverpanel: plattan är borstad metall med en skruv i varje hörn, modulerna är försänkta med fasade kanter och skylt i mörk emalj, och brickorna är borstat aluminium med blanka skruvar. Knapparna är blanka med glansfläck och kromring, nödstoppet och den stora knappen glänser, lamporna har glas med reflexer och lyser starkt med sken när de är tända, brytarna har kromade spakar, lysdioderna är blanka, knappsatsens tangenter är vita med fasad kant och displayen har glödande gröna siffror med linjer som på en gammal skärm. Ritstilen uppgraderades i december 2026.
+En "busy board" där det inte är självklart vad som styr vad. Reglagen (knappar, vred, brytare, spak, reglage och knappsats) och det de styr (lampor, fläkt, varningsljus, klocka, trafikljus, kugghjul, lysdioder, visare och display) sitter ihop i moduler, varje sak med sitt reglage. Kopplingen är fast, så samma reglage styr alltid samma sak: varje gång ett reglage används blinkar en gul ring kort runt brickan som påverkades. Det finns inget rätt eller fel, men när barnet har provat alla reglage minst en gång visas Du har provat allt! 🎉 med en fanfar, och spelet anropar att det är klart. Allt ritas av spelet, och alla ljud skapas av enheten. Panelen ser ut som en riktig manöverpanel: plattan är hammarlackad, varje modul är en skiva av borstat aluminium med skruvar och en skylt som lyser när strömmen är på, och maskinerna sitter i försänkta nischer. Lampor, knappar, vred, spakar, klocka, kugghjul, fläkt, trafikljus och sakerna på bandet är 3D-modeller med glas, krom och skuggor, som har renderats till bilder i förväg. Spelet visar bara de färdiga bilderna och behöver ingen 3D-grafik i enheten. Grafiken gjordes om i december 2026 (version 72).
 
 **Det som styrs och reglagen:**
 
@@ -1287,13 +1349,13 @@ En "busy board" där det inte är självklart vad som styr vad. Reglagen (knappa
 
 **Ljushjulet.** Ett vred i en större bricka med tio färgade lysdioder i en ring runt omkring sig, i regnbågens färger från röd högst upp och medsols. Vredet har sex lägen, som de andra vreden: tryck för nästa läge eller vrid. I läge 0 är alla lysdioder släckta. I läge 1–5 lyser en lysdiod i taget och ljuset går runt, runt: när nästa tänds släcks den förra. Ju längre vredet är vridet, desto fortare går det: cirka 2, 3, 5, 8 och 13 steg per sekund. Vid varje varv hörs ett litet pling. Ljushjulet drar 30 W per läge, högst 150 W, och stannar när nyckeln är av eller säkringen har gått.
 
-**Transportbandet.** Ett band med tre rullar mellan två bruna lådor. I början ligger sex saker i vänster låda: 📦 🍎 ⚽ 🧸 🚗 🎁. Bandet styrs med en spak med tre lägen, märkta ▶ (framåt, överst), ■ (stopp, mitten) och ◀ (bakåt, nederst); tryck högt, i mitten eller lågt på spaken. Framåt tas en sak i taget ur vänster låda när det finns plats på bandet, åker åt höger och ramlar ned i höger låda med ett plopp; bakåt åker sakerna tillbaka på samma sätt. Rullarna snurrar och bandets yta rör sig. När alla sex har hamnat i höger låda spelas en fanfar och rösten säger Allt är flyttat!, och när alla är tillbaka till vänster Allt är tillbaka!. Det finns alltid sex saker; lådorna visar dem staplade. På liten nivå går bandet i en fart (alla sex flyttas på cirka 9 sekunder). På stor nivå finns dessutom ett vred med tre lägen för farten (vid högsta fart cirka 3 sekunder). Bandet drar 40 W per fartläge när det går och stannar vid nödstopp, när nyckeln är av och när säkringen går; sakerna ligger då kvar där de är.
+**Transportbandet.** Ett band på rullar mellan två trälådor; längre band har fler rullar. I början ligger sex saker i vänster låda: en kartong, ett äpple, en fotboll, en nalle, en bil och ett paket. Bandet styrs med en spak med tre lägen, märkta ▶ (framåt, överst), ■ (stopp, mitten) och ◀ (bakåt, nederst); tryck högt, i mitten eller lågt på spaken. Framåt tas en sak i taget ur vänster låda när det finns plats på bandet, åker åt höger och ramlar ned i höger låda med ett plopp; bakåt åker sakerna tillbaka på samma sätt. Rullarna snurrar och bandets yta rör sig. När alla sex har hamnat i höger låda spelas en fanfar och rösten säger Allt är flyttat!, och när alla är tillbaka till vänster Allt är tillbaka!. Det finns alltid sex saker; lådorna visar dem staplade. På liten nivå går bandet i en fart (alla sex flyttas på cirka 7–9 sekunder). På stor nivå finns dessutom ett vred med tre lägen för farten (vid högsta fart cirka 3 sekunder). Bandet drar 40 W per fartläge när det går och stannar vid nödstopp, när nyckeln är av och när säkringen går; sakerna ligger då kvar där de är.
 
-**Nyckeln.** På båda nivåerna sitter en nyckelbrytare först på panelen KNAPPAR OCH REGLAGE: en mässingscylinder med en nyckel, märkt AV och PÅ, och en liten lampa. Panelen startar med nyckeln på AV: panelen med lampor och maskiner är mörk, kraftmätaren visar 0 W och nyckelns bricka lyser svagt gult för att visa var man ska börja. Ett tryck vrider nyckeln till PÅ: det låter som när en maskin startar, lampan vid nyckeln blir grön, rösten säger Panelen är på! och allt tänds som reglagen står. Ett nytt tryck vrider tillbaka till AV med ett nedåtgående ljud och Panelen är av.
+**Nyckeln.** På båda nivåerna sitter en nyckelbrytare först i modulen STRÖM: en mässingscylinder med en nyckel, märkt AV och PÅ, och en liten lampa. Panelen startar med nyckeln på AV: panelen med lampor och maskiner är mörk, kraftmätaren visar 0 W och nyckelns bricka lyser svagt gult för att visa var man ska börja. Ett tryck vrider nyckeln till PÅ: det låter som när en maskin startar, lampan vid nyckeln blir grön, rösten säger Panelen är på! och allt tänds som reglagen står. Ett nytt tryck vrider tillbaka till AV med ett nedåtgående ljud och Panelen är av.
 
 Med nyckeln av fungerar ingenting: knapparna ger bara ett dovt klick och nyckelns bricka blinkar till som ledtråd. Brytare, vred, spak och reglage går att flytta och kommer ihåg sina lägen, så att det som står på tänds när nyckeln vrids på. Tryckknapparna, röda knappen, ringklockan, trafikljuset och knappsatsen gör ingenting och kommer inte ihåg tryck. Nyckeln räknas inte bland reglagen man ska prova, och NÖDSTOPP vrider den till AV. Säkringen på stor nivå kan bara gå när nyckeln är på.
 
-**Kraftmätaren.** På panelen LAMPOR OCH MASKINER finns en kraftmätare med en blixt, en visare och siffror i watt som visar hur mycket el allt drar just nu. Skalan går till 600 W på liten nivå och 1 000 W på stor nivå, där fältet över 750 W är rött och siffrorna blir röda nära gränsen.
+**Kraftmätaren.** I modulen STRÖM finns en kraftmätare med en blixt, en visare och siffror i watt som visar hur mycket el allt drar just nu. Skalan går till 600 W på liten nivå och 1 000 W på stor nivå, där fältet över 750 W är rött och siffrorna blir röda nära gränsen.
 
 | Sak | Watt |
 | --- | --- |
@@ -1328,9 +1390,11 @@ Med nyckeln av fungerar ingenting: knapparna ger bara ett dovt klick och nyckeln
 
 **Vreden** vrids genom att dra runt dem, eller ett läge i taget genom att trycka; efter sista läget börjar de om från noll. Reglaget dras upp och ned eller trycks där man vill ha det.
 
-**NÖDSTOPP** sitter i modulen STRÖM under nyckeln: en stor röd svampknapp på en gul platta med texten NÖDSTOPP. Ett tryck stänger av alla reglage (brytare och spak nere, alla vred och reglaget på noll, trafikljuset och displayen nollställda), släcker och stannar allt och bryter strömmen genom att vrida nyckeln till AV, som ett riktigt nödstopp. Knappen trycks in med ett tungt klonk och ett nedåtgående ljud, och rösten säger Nödstopp! Allt är avstängt. Nödstoppet fungerar alltid, även när strömmen redan är av, och räknas inte bland reglagen man ska prova. Det ersätter knappen Stäng av allt som tidigare satt uppe till höger. STRÖM ligger i två rader: nyckeln, kraftmätaren och (på stor nivå) säkringen överst, nödstoppet under nyckeln.
+**NÖDSTOPP** sitter i modulen STRÖM under nyckeln: en stor röd svampknapp på en gul platta med texten NÖDSTOPP. Ett tryck stänger av alla reglage (brytare och spak nere, alla vred och reglaget på noll, trafikljuset och displayen nollställda), släcker och stannar allt och bryter strömmen genom att vrida nyckeln till AV, som ett riktigt nödstopp. Knappen trycks in med ett tungt klonk och ett nedåtgående ljud, och rösten säger Nödstopp! Allt är avstängt. Nödstoppet fungerar alltid, även när strömmen redan är av, och räknas inte bland reglagen man ska prova. Det ersätter knappen Stäng av allt som tidigare satt uppe till höger. Nyckeln sitter överst till vänster i STRÖM med nödstoppet under, den runda kraftmätaren i mitten och på stor nivå säkringen till höger.
 
-**Utseende och storlek.** Panelen anpassar brickornas storlek efter skärmen den visas på: den börjar stort och krymper i steg om 2 punkter tills hela panelen ryms utan att rulla, och innehållet i brickorna skalas i samma takt. Brickorna blir högst 132 punkter på liten nivå och 110 på stor, och minst 64 respektive 52. Storleken räknas om när fönstret ändras eller iPaden vrids. Exempel: på en iPad i liggande läge blir brickorna 110 punkter på liten nivå och 86 på stor; i stående läge 114 respektive 74. Trafikljuset är dubbelt så högt som en bricka, och kraftmätaren, visarmätaren och displayen dubbelt så breda.
+**Utseende och storlek.** Panelen anpassar brickornas storlek efter skärmen den visas på: det finns tre färdiga indelningar i rader per nivå, och spelet väljer den som ger störst brickor. Modulerna fyller alltid hela bredden, och transportbandet blir så långt som raden tillåter. Därför kan modulerna ligga i olika ordning i liggande och stående läge. Allt på panelen skalas med brickan, som är högst 168 punkter bred. På en liten skärm i liggande läge rullar panelen i höjdled. Storleken räknas om när fönstret ändras eller iPaden vrids. Exempel: på en iPad i liggande läge blir brickorna cirka 104 punkter breda på liten nivå och 76 på stor; i stående läge 112 respektive 82. Trafikljuset är två brickor högt, och kraftmätaren, visarmätaren, displayen och ljushjulet är två brickor breda och höga.
+
+**Skylten och prickarna.** Ovanför trafikljusets knapp sitter en ljusskylt som visar ordet som läses upp: STOPP, VÄNTA eller KÖR. Under siffrorna på displayen lyser lika många prickar som den senast tryckta siffran, så att barnet kan räkna dem. Knappen under en tänd lampa lyser i lampans färg.
 
 ## Spel: Masken
 
@@ -1380,9 +1444,9 @@ Aktiva effekter med tid visas uppe till vänster på spelplanen, till exempel �
 
 ## Spel: Husdjuret
 
-Barnet får ett eget djur att ta hand om (som Tamagotchi). Djuret dör aldrig och blir aldrig sjukt; om det har fått för lite blir det bara lite ledset och visar i en pratbubbla vad det helst vill ha. Djuret sparas mellan resorna och är gemensamt för båda nivåerna på samma enhet, och för spellabbet och appen när de körs från samma adress. Under resan finns Husdjuret på hyllan hela tiden, från start till slut, utanför turordningen; Spel av i vuxenpanelen döljer även det.
+Barnet får ett eget djur att ta hand om (som Tamagotchi). Djuret dör aldrig och blir aldrig sjukt; om det har fått för lite blir det bara lite ledset och visar i en pratbubbla vad det helst vill ha. Grafiken ritades om i december 2026 (version 64): djuret följer bollen, maten och fingret med blicken, blinkar och viftar på svansen, och utanför fönstret är det ungefär lika ljust eller mörkt som i Stockholm just då. Djur som sparats i en äldre version finns kvar med namn och behov men ser ut som djuret för sin färg. Djuret sparas under resan och är gemensamt för båda nivåerna på samma enhet, och för spellabbet och appen när de körs från samma adress. Under resan finns Husdjuret på hyllan hela tiden, från start till slut, utanför turordningen; Spel av i vuxenpanelen döljer även det.
 
-**Kläcka.** Första gången väljer barnet ett av sex ägg i olika färger, som bestämmer djurets färg. Sedan knackar barnet på ägget: det gungar och får sprickor, och efter fjärde knackningen kläcks det. Djuret frågar Vad ska jag heta? och barnet väljer bland Bubbel, Pippi, Knatte, Mysan, Pricken, Fluffe, Totte och Smulan.
+**Kläcka.** Första gången väljer barnet ett av sex ägg med olika färg och mönster. I varje ägg bor ett eget djur: rosa är en kanin, blått en björn, grönt en drake, gult ett lejon, lila en katt och orange en räv. Sedan knackar barnet på ägget: det gungar och får sprickor, och efter fjärde knackningen flyger skalet isär och djuret tittar fram i boet. Djuret frågar Vad ska jag heta? och barnet väljer bland Bubbel, Pippi, Knatte, Mysan, Pricken, Fluffe, Totte och Smulan.
 
 **Behoven** visas som staplar uppe: mat 🍎, lek ⚽, sömn 💤 och (bara på stor nivå) bad 🛁. Grön stapel är bra, gul halvbra, röd låg. Behoven minskar med tiden även när spelet är stängt, men aldrig under 5 %:
 
@@ -1397,10 +1461,10 @@ På liten nivå minskar allt med 60 % av det. Är genomsnittet minst 65 % ler dj
 
 **Ta hand om djuret:**
 
-- **Mata:** välj äpple, morot, banan eller kaka; maten flyger till munnen och djuret tuggar (+30 mat, kakan +20 mat och lite lek). Är djuret mätt skakar det på huvudet och säger Jag är mätt!
-- **Leka:** en boll dyker upp; tryck på den så flyger den upp och djuret hoppar efter (+12 lek, lite trött).
-- **Sova:** rummet blir mörkt, djuret blundar och Z svävar upp; sömnen fylls på tills djuret är utvilat eller man trycker på Sova igen.
-- **Bada** (stor nivå): gnugga på djuret med fingret så kommer bubblor; när det är helt rent säger det Ren och fin!
+- **Mata:** välj äpple, morot, banan eller kaka; maten flyger till munnen och djuret tuggar så att det smular (+30 mat, kakan +20 mat och lite lek). Är djuret mätt skakar det på huvudet och säger Jag är mätt!
+- **Leka:** en boll dyker upp; tryck på den så flyger den till djuret, som hoppar och nickar iväg den (+12 lek, lite trött).
+- **Sova:** rummet blir mörkt, ljusslingan tänds, djuret kryper ned under täcket i sin korg och Z svävar upp; sömnen fylls på tills djuret är utvilat eller man trycker på Sova igen.
+- **Bada** (stor nivå): djuret får smutsfläckar när badstapeln är låg. Det sätter sig i badkaret; gnugga på det med fingret så kommer skum och bubblor och fläckarna försvinner; när det är helt rent säger det Ren och fin!
 - **Klappa:** ett tryck på djuret får det att hoppa och fnissa (+3 lek).
 
 **Växa.** Efter 20 omvårdnader (matning, kastad boll, utvilad, rent) växer djuret: det blir större och får en liten antenn med en guldstjärna, och rösten säger att det har vuxit. Spelet anropar att det är klart när djuret växer och när alla behov är minst 80 %.
@@ -1508,13 +1572,13 @@ Ett minnesspel i stil med Simon. Fyra stora knappar i en rund panel lyser i en o
 | Rösten säger rekordet | Från 4 i rad | Från 6 i rad |
 | Spelet anropar att det är klart | Vid 5 i rad | Vid 8 i rad |
 
-**Rekord** (🏆 uppe) är den längsta ordningen barnet har klarat på nivån, och det sparas mellan resorna. På dator går det att spela med piltangenterna (upp = röd, höger = blå, vänster = gul, ned = grön) eller tangenterna 1–4.
+**Rekord** (🏆 uppe) är den längsta ordningen barnet har klarat på nivån, och det sparas under resan. På dator går det att spela med piltangenterna (upp = röd, höger = blå, vänster = gul, ned = grön) eller tangenterna 1–4.
 
 ## Spel: Tågbanan
 
-En tågbana från en röd station till vänster till en röd flagga till höger, med ängar, träd, hus, kor och får runt omkring. Rälsen däremellan har luckor, markerade med gul streckad ram och ett +. Barnet trycker i en lucka så läggs en rälsbit; varje nytt tryck vrider biten till nästa form: rak vågrät, rak lodrät och fyra kurvor. De bitar som redan ligger kan inte ändras; trycker man på dem vickar de lite.
+En modelljärnväg från en röd station till vänster till slutstationen Framme till höger, med ängar, skog, hus, lador, kvarnar, kor och får runt omkring. Spelet byggdes ut och ritades om i december 2026. Rälsen däremellan har luckor, markerade med gul streckad ram och ett +. Barnet trycker i en lucka så läggs en rälsbit; varje nytt tryck vrider biten till nästa form: rak vågrät, rak lodrät och fyra kurvor. De bitar som redan ligger kan inte ändras; trycker man på dem vickar de lite.
 
-**Rälsen som hänger ihop lyser.** Från stationen och så långt rälsen hänger ihop blir den grön, så att barnet ser hur långt det har kommit och var nästa lucka är. När hela vägen hänger ihop tutar tåget (Tuut tuut!) och kör med lok och två vagnar längs rälsen ända till flaggan, med tuff-ljud och rökpuffar. Slutrutan visar Tuut tuut! Framme! 🚂, spelet anropar att det är klart och Nästa bana startar nästa.
+**Rälsen som hänger ihop lyser.** Från stationen och så långt rälsen hänger ihop blir den grön, så att barnet ser hur långt det har kommit och var nästa lucka är. Tåget kör med redan medan man bygger, så långt rälsen räcker, och väntar vid nästa lucka, som visas med en röd pil. Det kör bara in på en bit som leder vidare på banan, så det kan inte fastna i en återvändsgränd. En bit som tåget har kört in på går inte att ändra. Djur väntar vid hållplatser längs vägen, 2 på liten och oftast 3 på stor nivå. Tåget stannar och de hoppar på av sig själva. Längs banan finns tunnlar som tåget försvinner in i, broar över vatten och vägar där bommarna fälls med blinkande lampor och pling. Vid slutstationen hoppar djuren av och jublar. När hela rälsen är klar tutar tåget. Farten styrs hela tiden med reglaget mellan 🐢 och 🐇, från stillastående till full fart. Tuta får djuren i landskapet att hoppa till, och Ånga släpper ut ett ångmoln; ett tryck på tåget tutar också. Slutrutan visar Tuut tuut! Framme!, spelet anropar att det är klart, Kör igen kör samma bana en gång till och Nästa bana startar nästa. Mitt tåg: varje klarad bana ger en ny vagn, tills man har alla tio: personvagn, timmervagn, glassvagn, djurvagn, tankvagn, cirkusvagn, blomstervagn, sovvagn, grävvagn och guldvagn. Man börjar med de två första. Under knappen 🚃 Mitt tåg väljer man lokets färg bland åtta och trycker på vagnarna i den ordning man vill ha dem, högst 3 på liten och 4 på stor nivå. Vagnarna är gemensamma för båda nivåerna och nollställs när resan är slut.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
@@ -1522,26 +1586,26 @@ En tågbana från en röd station till vänster till en röd flagga till höger,
 | Vägens längd | Minst 7 rutor | Minst 11 rutor |
 | Luckor | 2–3 | 4–6 |
 
-Banorna skapas av en slumpgenerator med fast frö per nummer, så bana 3 ser alltid likadan ut. Vägen går alltid från vänster kant till höger kant och korsar aldrig sig själv; luckan är aldrig den första rutan vid stationen. Numret sparas per nivå, och Ny bana hoppar vidare. Kontroll: 15 banor per nivå gick att lösa, och tåget kör hela vägen till flaggan.
+Banorna skapas av en slumpgenerator med fast frö per nummer, så bana 3 ser alltid likadan ut. Vägen går alltid från vänster kant till höger kant och korsar aldrig sig själv; luckan är aldrig den första rutan vid stationen. Numret sparas per nivå, och Ny bana hoppar vidare. Kontroll: bana 1–15 på båda nivåerna gick att klara, tåget kom fram och alla djur kom med.
 
 ## Spel: Fiskdammen
 
-En damm med brygga, fiskespö, vass och sandbotten. Barnet drar kroken med fingret dit det vill i vattnet; en streckad ring runt kroken visar hur nära en fisk måste vara. Den stora knappen 🎣 Dra upp! nere till höger drar upp kroken. Är en fisk vid kroken följer den med upp och flyger i en båge ned i hinken uppe till höger, och rösten säger vad det blev. Är ingen fisk nära står det Ingen fisk den här gången och kroken åker ned igen, utan straff.
+Ett djur med stråhatt sitter på en brygga och fiskar. Under ytan finns solstrålar, växter, koraller, ett vrak och sandbotten. Spelet byggdes ut och ritades om i december 2026. Barnet drar kroken med fingret dit det vill i vattnet och väntar på napp. En nyfiken fisk simmar fram och nosar, och flötet guppar. När flötet sjunker och ett utropstecken syns blir knappen 🎣 Dra upp! röd, och då ska man trycka. Trycker man för tidigt backar fisken bara en bit (på stor nivå simmar den iväg en stund). Fångsten visas stort på ett kort med måttband, rösten säger vad det blev och fisken hoppar ned i hinken. Stora fiskar kämpar emot: torsk, lax, gädda, bläckfisk, svärdfisk och haj ska vevas in. Man håller inne Veva! och släpper när linan blir röd; en mätare visar hur spänd den är.
 
-**Sorterna:** blå fisk 🐟, randig fisk 🐠, blåsfisk 🐡, bläckfisk 🐙, krabba 🦀 (kryper på botten) och, ibland, en stövel 👢 (En stövel! Hihi!). På stor nivå även räka 🦐 och en sällsynt guldfisk som glöder. Guldfisken färgas guld genom att guld läggs ovanpå fisken; före december 2026 användes ett canvas-filter som äldre Safari saknar, så på de flesta iPads såg guldfisken ut som en vanlig randig fisk.
+**Sorterna:** 20 stycken, samma på båda nivåerna: mört, abborre, clownfisk, makrill, kirurgfisk, blåsfisk, torsk, lax, gädda, ål, flundra, krabba, hummer, räka, sjöhäst, manet, bläckfisk, svärdfisk, liten haj och guldfisk. Svärdfisk, haj och guldfisk är sällsynta. Varje fisk har en längd i centimeter. Flundra, krabba och hummer finns på botten, så dit måste kroken ned. På botten ligger också skatter som glittrar: stövel, flaskpost, nyckel, skattkista, krona och skeppsklocka. Håller man kroken vid en skatt en halv sekund fastnar den och kan dras upp. Skatter räknas inte i hinken. Ibland simmar en val förbi långt bort.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
-| Fiskarnas fart | Lugn | 1,6 gånger snabbare |
-| Kroken räcker | Långt (ringen är stor) | Kortare |
-| Nyfikna fiskar | Ja: fiskar nära kroken simmar sakta dit | Nej |
-| Full hink | 6 | 10 |
+| Fiskarnas fart | Lugn | 1,5 gånger snabbare |
+| Tid att dra upp vid napp | 4 sekunder | Knappt 2 sekunder |
+| Linan kan gå av | Nej, den slirar i stället | Ja, om man håller inne när den är röd |
+| Full hink | 5 | 7 |
 
-**Full hink.** När hinken är full spelas en fanfar, slutrutan visar Hinken är full! 🪣 och allt som fångats, och spelet anropar att det är klart. Töm hinken och fiska mer börjar om.
+**Full hink.** När hinken är full spelas en fanfar, slutrutan visar Hinken är full! 🪣, allt som fångats och den största fisken, och spelet anropar att det är klart. 🌊 Släpp ut fiskarna häller ut hinken: fiskarna hoppar i vattnet en i taget och simmar iväg. Sedan tar ett nytt djur över spöet och man fiskar vidare.
 
-**Fiskboken** (📖 uppe) visar alla sorter: fångade med namn och antal, ännu inte fångade som en mörk siluett med ?. Fiskboken sparas mellan resorna och är gemensam för båda nivåerna på samma enhet.
+**Fiskboken** (📖 uppe) har två flikar, Fiskar och Skatter. Fångade fiskar visas med namn och den största man har fått, till exempel Störst: 84 cm; ännu inte fångade är en siluett med ?. En ny sort och ett nytt rekord visas också på fångstkortet. Fiskboken sparas under resan och är gemensam för båda nivåerna på samma enhet.
 
-På dator går det att dra kroken med musen och dra upp med mellanslag eller Enter.
+På dator går det att dra kroken med musen och dra upp med mellanslag eller Enter; håll inne tangenten för att veva.
 
 ## Spel: Klockan
 
@@ -1564,7 +1628,7 @@ Ett spel för att lära sig klockan. En stor urtavla med siffrorna 1–12, minut
 
 Ett kastspel i stil med Paper Toss. Ett rum med fönster och trägolv i perspektiv, en papperskorg en bit bort och en papperstuss längst fram. Barnet sveper uppåt för att kasta: svepets längd uppåt ger hur långt tussen flyger och svepet i sidled åt vilket håll. Kastvinkeln är fast (cirka 50°), och tussen flyger i en båge med skugga på golvet och ett litet spår. Vid start visar en streckad pil och en hand hur man sveper, med texten Svep uppåt för att kasta!; den försvinner efter första kastet.
 
-**I korgen** räknas tussen när den passerar kanten på väg nedåt inom öppningen: ett swisch, en av texterna Mitt i!, Swisch!, Snyggt! eller I korgen!, en kort fanfar och stjärnor som sprutar upp. Nuddar tussen kanten studsar den och det står Nära!. Hamnar den utanför rullar den en bit och en ny tuss kommer; inget går förlorat. Uppe visas antal i korgen, i rad och rekordet (flest i rad), som sparas mellan resorna per nivå. Vid ny rekordserie från 3 i rad står och sägs till exempel 6 i rad! Rekord!.
+**I korgen** räknas tussen när den passerar kanten på väg nedåt inom öppningen: ett swisch, en av texterna Mitt i!, Swisch!, Snyggt! eller I korgen!, en kort fanfar och stjärnor som sprutar upp. Nuddar tussen kanten studsar den och det står Nära!. Hamnar den utanför rullar den en bit och en ny tuss kommer; inget går förlorat. Uppe visas antal i korgen, i rad och rekordet (flest i rad), som sparas under resan per nivå. Vid ny rekordserie från 3 i rad står och sägs till exempel 6 i rad! Rekord!.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
@@ -1576,7 +1640,7 @@ Ett kastspel i stil med Paper Toss. Ett rum med fönster och trägolv i perspekt
 
 ## Spel: Brandkåren
 
-Varje omgång är ett uppdrag: larmet går, brandkåren åker ut, barnet släcker bränderna och räddar ett djur som ropar på hjälp. Platserna kommer i tur och ordning, en ny varje omgång: 🏠 Huset, 🏫 Skolan, 🌾 Bondgården, 🏢 Höghuset och 🌲 Skogen. Allt ritas i samma stil som Bygg bilen: brandbilen har blank röd lack, rullgardinsluckor i aluminium, reflexrand, tonad hytt, en blåljusramp som lyser upp omgivningen när den blinkar, kromad stötfångare och vattenkanon, fälgar och en stege i aluminium. Brinnande fönster lyser orange inifrån, lågorna är tonade och kastar ett varmt sken, och gnistor stiger. Vattnet är blanka droppar som stänker. Bakom platsen syns en stad i dis, och framför ligger gräs, trottoar och en gata. Bakgrunden ritas en gång per skärmstorlek och platsen en gång per färg. Spelet byggdes ut med uppdrag i december 2026.
+Varje omgång är ett uppdrag: larmet går, brandkåren åker ut, barnet släcker bränderna och räddar ett djur som ropar på hjälp. Platserna kommer i tur och ordning, en ny varje omgång: 🏠 Huset, 🏫 Skolan, 🌾 Bondgården, 🏢 Höghuset och 🌲 Skogen. Grafiken ritades om i december 2026, i samma stil som Bilskroten. Varje plats har sin egen tid på dygnet: huset i skymning, skolan en klar förmiddag, bondgården i solnedgång, höghuset på natten med måne och tända fönster, och skogen i kvällssol. Brandbilen har besättning i hytten, aluminiumluckor, reflexrutor, blåljus som lyser upp gatan och en mätare på sidan som visar hur mycket vatten som är kvar i tanken. En brandman står på gatan och jublar när djuret är räddat (inte i skogen). Djuren är tecknade figurer som ser oroliga ut före räddningen och glada efteråt, och samma figurer finns i 🏅 Samlingen. Elden har lågor i tre lager, rök, gnistor och ett sken på marken, och vattnet är en sammanhängande stråle med dimma där det landar. Bakgrunden ritas en gång per skärmstorlek och platsen en gång per färg. Spelet byggdes ut med uppdrag i december 2026.
 
 **Larm och utryckning.** Omgången börjar med en larmsignal och en röd ruta med texten Det brinner i skolan! (eller den plats det gäller) och en stor pulserande röd knapp 🚨 LARM!, som också läses upp. Ett tryck på knappen startar utryckningen: i drygt 3 sekunder åker brandbilen med blåljus och siren på gatan genom staden, som rullar förbi, och hjulen snurrar i takt med farten, med texten På väg till skolan!. I skogen lyfter helikoptern i stället. Framme säger rösten att elden ska släckas och vilket djur som behöver hjälp.
 
@@ -1594,7 +1658,7 @@ Djuret väljs helst bland dem som ännu inte har räddats. Där djuret sitter i 
 
 **Släcka.** Brandbilen: barnet håller fingret där vattnet ska landa, kanonen vrids dit och sprutar vatten i en båge med vattenljud. Stegbilen har en teleskopstege från en vridkrans med en korg med en brandman och vattenkanonen i toppen; på liten nivå åker stegen själv upp eller ned mot den våning man sprutar på. Helikoptern flyger dit fingret är och släpper vattnet ur en hink i en lina när den är ovanför; vattnet faller rakt ned. Varje eld krymper när vattnet träffar (fräs) och slocknar med ett större fräs, mörk rök och ett plingande ljud. Uppe står hur många bränder som är kvar och hur många omgångar man klarat (🚒). Ett kort tryck sprutar en halv sekund.
 
-**Rök och glöd efteråt.** En släckt brand ryker med tunna grå slingor i ungefär 6 sekunder och glöder med små gnistor i drygt 3 sekunder. Fönstret är sotigt och mörkt, och efter 5 sekunder kommer en svamp 🧽 och torkar det rent; sedan visas ett glatt ansikte. Bränder på höbalar, träd och buskar lämnar ett svart sotmärke som bleknar bort.
+**Rök och glöd efteråt.** En släckt brand ryker med tunna grå slingor i ungefär 6 sekunder och glöder med små gnistor i drygt 3 sekunder. Fönstret är sotigt och mörkt, och efter 5 sekunder kommer en svamp och torkar det rent; sedan tittar någon fram i fönstret och vinkar. Bränder på höbalar, träd och buskar lämnar ett svart sotmärke som bleknar bort.
 
 **Vattentanken.** Uppe finns en mätare 💧 som sjunker när man sprutar (full tank räcker cirka 14 sekunder på liten nivå och 12 på stor) och blir röd när det är lite kvar. När den är tom står det Tanken är tom! Tryck på brandposten, och den röda brandposten bredvid brandbilen får en blå ring. Ett tryck på brandposten kopplar en slang till bilen och fyller tanken på drygt 2 sekunder. Helikoptern fyller hinken i sjön: tryck på sjön, så flyger den dit, doppar hinken och flyger tillbaka.
 
@@ -1611,22 +1675,34 @@ Djuret väljs helst bland dem som ännu inte har räddats. Där djuret sitter i 
 
 **Stor nivå: sikta och styra själv.** På stor nivå landar vattnet inte exakt där fingret är: kanonen sprutar med fast fart åt det håll fingret pekar, vattnet faller i en båge och vinden för det åt sidan, och det landar där bågen når fingrets sida. En prickad båge med en ring i slutet visar var vattnet landar, så man flyttar fingret upp eller ned tills ringen hamnar på elden. Farten räcker till alla fönster, även i motvind; före december 2026 nådde vattnet inte skolans bortersta övre fönster, och vattnet kunde fastna i fönstret bredvid det man siktade på. Full tank räcker cirka 12 sekunder på stor nivå. Stegbilens stege styrs med två stora knappar ⬆ och ⬇ till vänster. Helikoptern fungerar likadant på båda nivåerna.
 
-På dator: mellanslag eller Enter trycker på larmknappen, sprutar på nästa eld, fyller tanken när den är tom och räddar djuret. Spelet ritar varannan bildruta när inget rör sig. Kontroll: alla fem platserna spelades igenom på båda nivåerna, med släckning, påfyllning av tanken, räddning och slutruta, utan fel.
+På dator: mellanslag eller Enter trycker på larmknappen, sprutar på nästa eld, fyller tanken när den är tom och räddar djuret. Spelet ritar varannan bildruta när inget rör sig och var fjärde medan larmknappen visas. Kontroll: alla fem platserna spelades igenom på båda nivåerna, med släckning, påfyllning av tanken, räddning och slutruta, utan fel.
 
 ## Spel: Pizzabagaren
 
-Ett djur kommer in i pizzerian och beställer i en pratbubbla, med text i versaler som läses upp, till exempel EN PIZZA MED 3 OLIVER OCH 2 SVAMPAR, TACK!. Under kunden ligger pizzan (deg, tomatsås och ost) och bredvid den ugnen. Barnet trycker på burkarna med pålägg (svampar, oliver, tomater, ananasbitar, baconbitar, paprikabitar och räkor) så landar en bit på pizzan med ett ploppljud; ett tryck på en bit på pizzan tar bort den. Knappen 🔥 Grädda kontrollerar pizzan.
+Ett djur kommer in i pizzerian och beställer i en pratbubbla, med text i versaler som läses upp, till exempel EN PIZZA MED 3 OLIVER OCH 2 SVAMPAR, TACK!. Barnet bakar sedan pizzan från början, i sju steg, och en skylt överst säger vad man ska göra. Rör barnet inte skärmen visar en hand hur man gör.
 
-**Rätt pizza** åker in i ugnen, ugnen glöder, pizzan kommer ut gyllene och serveras, och kunden säger till exempel Mums! Tack så mycket!. Sedan kommer nästa kund. **Fel pizza** är inget misslyckande: bagaren säger vänligt vad som inte stämmer, till exempel Det ska vara 3 oliver, men det är 2. Lägg på en till! eller Kunden ville inte ha tomater. Tryck på dem på pizzan för att ta bort dem., och man rättar.
+1. **Kavla degen.** Dra kaveln fram och tillbaka tills degbollen har blivit en rund botten.
+2. **Bred ut såsen** med sleven. När nästan hela botten är täckt fylls resten i av sig själv.
+3. **Strö på osten** på samma sätt.
+4. **Lägg på pålägget** (svampar, oliver, tomater, ananasbitar, baconbitar, paprikabitar och räkor). Tryck på en skål så landar en bit på pizzan, eller dra biten dit den ska ligga. Bitar på pizzan går att flytta. Ett tryck på en bit, eller att dra den utanför pizzan, tar bort den. Pizzan rymmer 26 bitar. Knappen 🔥 Grädda kontrollerar beställningen.
+5. **Grädda i stenugnen.** Osten smälter och bubblar, och en mätare går från blek till gyllene till knaprig. När pizzan är gyllene hörs ett pling och knappen Ta ut! pulserar. Gyllene är den efter ungefär 6–9 sekunder på liten nivå och 5–8 på stor. Glöms pizzan kvar tar bagaren ut den själv, extra knaprig.
+6. **Skär pizzan** genom att dra trissan längs de prickade linjerna: två snitt på liten nivå (4 bitar) och tre på stor (6 bitar).
+7. **Ge bort bitarna.** Tryck på en bit så äter djuret upp den i tre tuggor.
+
+**Fri pizza.** Med knapparna överst väljer man mellan Beställningar och Fri pizza. I Fri pizza finns ingen beställning och inget blir fel: alla sju pålägg står framme och barnet bakar vad det vill. Djuret räknar upp vad det fick och säger vad det tycker. Varje djur har ett älsklingspålägg (till exempel tycker pingvinen om räkor och apan om ananas), och vissa blandningar ger egna svar. Spelet anropar att det är klart efter två fria pizzor, men man kan baka hur många man vill.
+
+**Utseende.** Maten, de tolv djuren, ugnen och pizzerian är 3D-modeller som har renderats till bilder i förväg, som i Kontrollpanelen. Djurens ögon och munnar ritas av spelet: de tittar dit fingret är, blinkar, gapar, tuggar och ler. I liggande läge står kunden till vänster och bakbordet till höger, i stående läge står kunden överst. Gjordes om i december 2026 (version 73).
+
+**Rätt pizza** åker in i ugnen. Kunden äter alltid upp och tackar, men svaret beror på gräddningen: en blek pizza är lite degig, en gyllene är perfekt och en mörk säger krasch. **Fel pizza** är inget misslyckande: bagaren säger vänligt vad som inte stämmer, till exempel Det ska vara 3 oliver, men det är 2. Lägg på en till! eller Kunden ville inte ha tomater. Tryck på dem på pizzan för att ta bort dem., och man rättar.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
-| Kunder per omgång | 4 | 5 |
-| Pålägg i en beställning | 1 eller 2 sorter, högst 5 av varje | 2 eller 3 sorter, upp till 7 av varje |
-| Beställningen visas | Med text och bilder (3 × 🫒) | Med text; ibland som tal: 3 plus 2 svampar eller 2 gånger 3 tomater (högst 8). Knappen 💡 visar bilderna |
+| Kunder per omgång | 3 | 4 |
+| Pålägg i en beställning | 1 eller 2 sorter, högst 5 av varje | 2 sorter, högst 5 av varje |
+| Beställningen visas | Med text och bilder (3 × 🫒) | Med text. Första kunden beställer utan räkning, sedan är ett av talen ett litet plustal: 3 plus 2 svampar (högst 5). Knappen 💡 visar bilderna, och plustalet som saker att räkna |
 | Burkar | De beställda och två till | Alla sju |
 
-När alla kunder har fått sin pizza visas Pizzerian stänger för idag! Du bakade 4 pizzor 🍕 (5 på stor nivå), spelet anropar att det är klart, och Öppna pizzerian igen börjar om. Antalet bakade pizzor sparas per nivå. Spelet ritar bara när något händer. Kontroll: hela omgångar spelades på båda nivåerna med fel antal, extra pålägg och rätt pizzor, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+När alla kunder har fått sin pizza visas Pizzerian stänger för idag! Du bakade 3 pizzor 🍕 (4 på stor nivå), spelet anropar att det är klart, och Öppna pizzerian igen börjar om. Antalet bakade pizzor sparas per nivå. Kontroll: hela pizzor bakades på båda nivåerna, i Fri pizza och i liggande, stående och telefonformat, och ett stresstest med 840 slumpvisa åtgärder gav inga fel.
 
 ## Spel: Dinosauriegrävningen
 
@@ -1659,15 +1735,23 @@ På dator väljer siffertangenterna 1–4. Spelet ritar bara när något händer
 
 ## Spel: Bilskroten
 
-En bilskrot med en kran som går på en skena överst, en magnet i kranens lina, en hög med bilvrak och en kross till höger. På väggen hänger en ritning av en ny bil, där delarna som ska byggas är streckade. Uppdraget står uppe med bild och text i versaler och läses upp, till exempel FÖR ATT BYGGA MOTORN BEHÖVER DU EN RÖD BIL!. Den del som byggs just nu har en pulserande gul ring på ritningen.
+En bilskrot med en kran som går på en skena överst, en magnet i kranens lina, en hög med bilvrak och en kross till höger. Först väljer barnet mellan två ritningar. Det finns sex: bil, brandbil, glassbil, monstertruck, båt och raket, och de som inte är byggda än föreslås först. Ritningen hänger på väggen, där delarna som ska byggas är streckade. Uppdraget står uppe med bild och text i versaler och läses upp, till exempel FÖR ATT BYGGA MOTORN BEHÖVER DU EN RÖD BIL!. Den del som byggs just nu har en pulserande gul ring på ritningen.
 
 **Styrning.** Tryck eller dra i bilden så kör kranen dit. Knappen ⬇ Lyft sänker magneten; finns ett vrak under den fastnar det och lyfts upp, annars står det Ingen bil där. Med ett vrak i magneten heter knappen ⬆ Släpp. Släpper man över krossen faller vraket ned i den; släpper man någon annanstans läggs det tillbaka i högen på närmaste lediga plats. Magneten gungar lite när kranen kör. På dator: piltangenterna kör kranen, mellanslag eller Enter lyfter och släpper.
 
-**Rätt vrak** krossas med ett rejält ljud till en kub som flyger upp till ritningen, och delen får vrakets färg (en röd bil ger en röd motor). Sedan kommer nästa uppdrag. **Fel vrak** är inget misslyckande: krossen säger till exempel Det där var en röd traktor. Motorn behöver ett blått vrak!, och vraket flyger tillbaka till högen. Efter varje krossat vrak faller ett nytt ned i högen. Uppdragen utgår alltid från vrak som finns i högen, så de går alltid att lösa.
+**Rätt vrak** hamnar i krossen, och knappen blir röd med texten HÅLL IN!. Pressen går ned så länge barnet håller in den och stannar om man släpper. Vraket blir en kub som flyger upp till ritningen, och delen får vrakets färg (en röd bil ger en röd motor). Sedan kommer nästa uppdrag. **Fel vrak** är inget misslyckande: krossen säger till exempel Det där var en röd traktor. Motorn behöver ett blått vrak!, och vraket flyger tillbaka till högen. Efter varje krossat vrak faller ett nytt ned i högen. Uppdragen utgår alltid från vrak som finns i högen, så de går alltid att lösa.
 
-**Vraken** är personbilar, bussar, lastbilar och traktorer i rött, blått, grönt, gult, svart och vitt, med blekt lack, rost, bucklor, repor, smuts nedtill, ibland en sprucken ruta, en trasig lampa, en rostig fälg eller ett platt däck.
+**Vraken** är personbilar, bussar, lastbilar, traktorer, husvagnar, cyklar, badkar och kylskåp i rött, blått, grönt, gult, svart och vitt, samt gula taxibilar och vita ambulanser. En taxi räknas också som en bil. Alla är ritade med blekt lack, rost, bucklor, repor, smuts nedtill, ibland en sprucken ruta, en trasig lampa, en rostig fälg eller ett platt däck.
 
-**Grafik.** Bilskroten ritas i samma stil som Bygg bilen. Fordonen har blank lack där nyanserna räknas fram ur färgen, tunna konturer, tonade rutor med reflexer, mörka hjulhus, lampor och fälgar med ekrar och fälgkant; lastbilen har ett räfflat skåp och traktorn ett grovmönstrat bakhjul. Bakgrunden har himmel med moln, skrothögar i dis med konturer av gamla bilar, ett nätstängsel med stolpar och en grusplan med stenar och oljefläckar, och vraken har skugga på marken. Kranen är en gul fackverksbalk med varningsränder på benen, en vagn med hjul, dubbel vajer och en blank magnet med röd kant. Krossen har stålram med nitar, en hydraulkolv i krom, en tung pressplatta och en gul skylt. Kuberna är hoppressad plåt i vrakets färg med veck, och den nya bilen på ritningen har blank lack i delarnas färger, tonade rutor och fälgar i hjulens färg. Bakgrunden ritas en gång per skärmstorlek och varje vrak en gång per sort, färg och skada, så att varje bild bara behöver lägga ut färdiga bilder för bakgrund och vrak. Ritstilen ändrades i december 2026. Kontroll: en hel ny bil byggdes på stor nivå i webbläsaren, med vrak som först fick flyttas, utan fel.
+**Guldvrak.** Ungefär vart tolfte nytt vrak är av guld och glittrar. Det passar till vilket uppdrag som helst och ger en gulddel.
+
+**Skrotkatten** sitter ibland på ett vrak. Försöker man lyfta det jamar den, och ingenting händer. Knappen 🐟 Ge fisk lockar ned den. Den äter upp fisken, sover en stund på däckstapeln och går sedan sin väg.
+
+**Sortera först (bara stor nivå).** I en del vrak sitter något kvar: ett däck, en nalle, en boll, ett batteri eller en lampa. Innan pressen går ska det i rätt låda: Däck, Leksaker eller El och batterier. Barnet drar saken dit eller trycker på lådan. Vid fel låda studsar den tillbaka och rätt låda blinkar.
+
+**Mina byggen.** Knappen 🏆 uppe öppnar ett album med allt som har byggts, i de färger det fick. Albumet är gemensamt för båda nivåerna och nollställs efter resan.
+
+**Grafik.** Bilskroten ritas i samma stil som Bygg bilen. Fordonen har rundade karosser med blank lack, kromade stötfångare, rutor där stolarna skymtar och däck med mönster. Vraken har rost som rinner, bucklor, repor, spräckta rutor, trasiga lampor, punkteringar, hängande stötfångare och lera. Scenen är en skrot i kvällssol: fabriker i dis, högar av staplade vrak, ett staket av rostig plåt, däckstapel och grus med hjulspår och vattenpölar. Bakgrunden fyller hela ytan, även på breda och stående skärmar. Kranen är ett gult fackverk med röd vagn, två vajrar och en magnet som lyser när den håller något; benen står bakom ritningen och krossen. Krossen är orange med hydraulik, tandad pressplatta, tryckmätare och en varningslampa som snurrar när den arbetar. Vraket skrynklas ihop medan gnistor, skärvor och rök flyger, och det dammar när vrak landar. Ritningen är blått ritpapper där delar som saknas är vita streckade linjer, och den färdiga bilen kör iväg med snurrande hjul och tända lyktor. Bakgrunden ritas en gång per skärmstorlek och varje vrak en gång per sort, färg och skada, så att varje bild bara behöver lägga ut färdiga bilder för bakgrund och vrak. Ritstilen ändrades i december 2026. Kontroll: en hel ny bil byggdes på stor nivå i webbläsaren, med vrak som först fick flyttas, utan fel.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
@@ -1676,7 +1760,7 @@ En bilskrot med en kran som går på en skena överst, en magnet i kranens lina,
 | Vrak i högen | 4, ett lager | 7, staplade två och två: ligger rätt vrak underst flyttar man först det översta |
 | Ledtråd efter | 10 sekunder: en gul ring runt ett vrak som passar | 18 sekunder |
 
-**Klart.** När alla delar är byggda tutar den nya bilen och kör iväg över skärmen i sina färger, slutrutan visar Den nya bilen är klar! 🎉 och spelet anropar att det är klart. Bygg en till börjar en ny ritning. Antal byggda bilar visas uppe och sparas per nivå. Kontroll: hela bilar byggdes på båda nivåerna i webbläsaren, med fel vrak och med vrak som låg under andra, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
+**Klart.** När alla delar är byggda kör bygget iväg över skärmen i sina färger. Brandbilen har blåljus och siren, glassbilen spelar en melodi, båten dras på en släpvagn och raketen lyfter med eld och rök. Slutrutan visar till exempel Brandbilen är klar! 🎉 med Mina byggen och Bygg något nytt, och spelet anropar att det är klart. Antal byggen visas uppe och sparas per nivå. Alla sex byggena är genomspelade på båda nivåerna. Kontroll: hela bilar byggdes på båda nivåerna i webbläsaren, med fel vrak och med vrak som låg under andra, och ett stresstest med 750 slumpvisa åtgärder gav inga fel.
 
 ## Spel: Bygg din saga
 
