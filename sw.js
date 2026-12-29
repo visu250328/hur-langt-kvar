@@ -1,11 +1,14 @@
 // Hur långt är det kvar – sparar appen i enheten så att den går att öppna utan uppkoppling.
 // Ligger i samma mapp som hur-langt-kvar.html. Byt versionsnummer när appens filer ändras.
-const SHELL = 'hlk-app-v78';
+const SHELL = 'hlk-app-v81';
 // Appen, spelvärden och alla spel, så att spelen fungerar utan nät under resan.
 const GAME_FILES = ['bilbingo', 'memory', 'monster', 'pussel', 'kurragomma', 'forstabokstaven', 'slangbellan', 'ballonger',
   'helikoptern', 'klapadockan', 'rakna', 'parkera', 'godis', 'farglagg', 'prickar', 'musik', 'byggbilen', 'koppla', 'panelen',
-  'masken', 'murbrytaren', 'husdjuret', 'hanoi', 'pip', 'labyrint', 'hittafelen', 'fargminnet', 'tagbanan', 'fiskdammen', 'klockan', 'papperskorgen', 'bilskroten', 'saga', 'brandkaren', 'pizzabagaren', 'dinosaurie', 'skuggspelet'];
+  'masken', 'murbrytaren', 'husdjuret', 'hanoi', 'pip', 'labyrint', 'hittafelen', 'fargminnet', 'tagbanan', 'fiskdammen', 'klockan', 'papperskorgen', 'bilskroten', 'saga', 'brandkaren', 'pizzabagaren', 'dinosaurie', 'skuggspelet', 'kulbanan'];
 const APP = ['./', './index.html', './hur-langt-kvar.html', './sw.js', './spel.html', './spel/lib/matter.min.js', './spel/lib/bil3d.js', './spel/lib/rost.js'].concat(GAME_FILES.map(n => `./spel/${n}.js`));
+// Grafiken: spelbilderna, fordonen, flaggan och målbågen.
+APP.push(...['spel', 'fordon', 'flagga', 'malbage', 'lykta', 'startbil', 'kartfigurer', 'moln-remsa', 'start-dag', 'start-kvall', 'start-natt', 'remsa-dag', 'remsa-kvall', 'remsa-natt'].concat(['rodbil', 'blabil', 'racerbil', 'taxi', 'polisbil', 'ambulans', 'brandbil', 'minibuss', 'buss', 'pickup', 'lastbil', 'traktor', 'flygplan'].map(n => 'kor-' + n)).map(n => `./bilder/${n}.webp`));
+APP.push('./spel/lib/framme3d.js');
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',
   'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'

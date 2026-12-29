@@ -9,7 +9,7 @@ Hur långt är det kvar visar barn i baksätet hur länge en bilresa har kvar, p
 
 Appen har två delar:
 
-- **Barnvyn**, som syns hela resan: en förenklad karta, tid kvar i ord, en rad prickar och, om ett matstopp är planerat, hur länge det är till maten.
+- **Barnvyn**, som syns hela resan: en förenklad karta, tid kvar i ord, en väg med lyktstolpar som släcks efter hand och, om ett matstopp är planerat, hur länge det är till maten.
 - **Vuxenpanelen**, bakom knappen Vuxen: val mellan riktig GPS och simulering, testverktyg, statistik och knappar för att hoppa över matstoppet eller avsluta resan.
 
 Appen visar bara körtid kvar. Stopp, köer och omvägar hanteras så att siffran förblir ärlig utan att hoppa fram och tillbaka. Den här manualen finns bara här och länkas inte från appen.
@@ -20,7 +20,7 @@ Vad appen inte gör i nuvarande version: den navigerar inte, den känner inte ti
 
 Appen består av två filer: hur-langt-kvar.html, med allt innehåll, all stil och all logik, och sw.js, som sparar appen i enheten så att den går att öppna utan uppkoppling. Den behöver ingen egen server och inget konto.
 
-**Publicerad version.** Appen ligger på GitHub Pages i det publika repot hur-langt-kvar och öppnas på https://visu250328.github.io/hur-langt-kvar/. Filen index.html i roten skickar vidare till hur-langt-kvar.html, så den korta adressen går direkt till appen. En ny version läggs upp genom att ladda upp filerna ur zip-filen i repot (Add file → Upload files, med mappen spel) och vänta tills publiceringen under Actions har en grön bock.
+**Publicerad version.** Appen ligger på GitHub Pages i det publika repot hur-langt-kvar och öppnas på https://visu250328.github.io/hur-langt-kvar/. Filen index.html i roten skickar vidare till hur-langt-kvar.html, så den korta adressen går direkt till appen. En ny version läggs upp genom att ladda upp filerna ur zip-filen i repot (Add file → Upload files, med mapparna spel och bilder) och vänta tills publiceringen under Actions har en grön bock.
 
 Alla filer levereras också samlade i hur-langt-kvar.zip, med rätt mappstruktur: hur-langt-kvar.html, sw.js, spellabb.html och mappen spel med spelfilerna. Packa upp den och lägg innehållet som det är på GitHub Pages.
 
@@ -71,7 +71,7 @@ Felmeddelanden som kan visas:
 
 ## Barnvyn
 
-Barnvyn visar uppifrån och ned: resmålets namn, kartan, en eventuell pausskylt, tid kvar, prickraden, sträcka kvar och raden om maten.
+Barnvyn visar uppifrån och ned: resmålets namn, kartan, en eventuell pausskylt, tid kvar, sträcka kvar, raden om maten, vägen med lyktstolpar och spelhyllan. Bakom allt ligger en himmel som följer solen.
 
 **Kartan** är en riktig karta i en egen, förenklad stil. Den visar vatten, skog, åkrar, tätorter, de största vägarna och landsgränser. Bara städer, tätorter och byar har namn. Kartan går inte att dra eller zooma och visar alltid hela resan: start, vägen ni har kört, vägen kvar, matstoppet och målet. Den zoomar om när rutten ändras.
 
@@ -79,28 +79,28 @@ På kartan betyder:
 
 | Symbol | Betydelse |
 | --- | --- |
-| Liten rund markering med mörk kant | Starten |
-| Bil i gul ring | Där ni är nu; bilen vänds åt det håll ni kör, öster eller väster |
+| Rött hus | Starten |
+| Bil i gul ring | Där ni är nu; bilen är ritad i 3D och vrids åt det håll ni kör, i 24 riktningar |
 | Tallrik | Matstoppet; bleknar när det är avklarat eller överhoppat |
 | Målflagga | Resmålet |
 | Gul linje | Vägen ni faktiskt har kört |
 | Streckad gul linje | En sträcka ni körde medan appen låg i bakgrunden och där vägen är okänd |
-| Vit linje med mörk kant | Den senast beräknade vägen från bilen till målet |
+| Grå landsväg med streckad mittlinje | Den senast beräknade vägen från bilen till målet |
 | Halvgenomskinlig bil | GPS saknas en stund, och bilen flyttas uppskattat längs vägen |
 
-**Välj bil.** Ett tryck på bilen på kartan öppnar rutan Vilken bil vill du åka i? med 12 fordon: röd bil 🚗, blå bil 🚙, racerbil 🏎️, taxi 🚕, polisbil 🚓, ambulans 🚑, brandbil 🚒, minibuss 🚐, buss 🚌, pickup 🛻, lastbil 🚚 och traktor 🚜. Det valda fordonet har gul bakgrund. Ett tryck på ett fordon byter bilen på kartan med en liten studs, ett pling och fordonets namn uppläst; ett tryck utanför rutan stänger den utan att byta. Valet sparas i enheten, så varje iPad kan ha sitt eget fordon, och det gäller även nästa resa. Bilen vänds efter färdriktningen som förut, vilket förutsätter att emojin är ritad åt vänster; det stämmer för alla tolv på iPad men inte för alla på andra system, där vissa då kan åka baklänges. Ingen vuxenkod behövs.
+**Välj bil.** Ett tryck på bilen på kartan öppnar rutan Vilken bil vill du åka i? med 12 fordon: röd bil 🚗, blå bil 🚙, racerbil 🏎️, taxi 🚕, polisbil 🚓, ambulans 🚑, brandbil 🚒, minibuss 🚐, buss 🚌, pickup 🛻, lastbil 🚚 och traktor 🚜. Det valda fordonet har gul bakgrund. Ett tryck på ett fordon byter bilen på kartan med en liten studs, ett pling och fordonets namn uppläst; ett tryck utanför rutan stänger den utan att byta. Valet sparas i enheten, så varje iPad kan ha sitt eget fordon, och det gäller även nästa resa. Fordonen är ritade i 3D och ser likadana ut på alla enheter. Samma fordon syns på kartan, på vägen med lyktstolpar, på Framme och på startsidan. Ingen vuxenkod behövs.
 
-**Dag och natt på kartan.** Under resan följer kartan solen där bilen är. Appen räknar ut solens höjd över horisonten utifrån bilens position och klockan, i simuleringen den simulerade klockan, med en förenklad astronomisk formel som ger solnedgången på några minuter när. När solens övre kant har gått under horisonten (höjd under −0,833°, som vid solnedgången) byter kartan till sina mörka färger, och när solen går upp byter den tillbaka till de ljusa. Samtidigt tänder bilen på kartan lamporna: en gul ljuskägla framåt i färdriktningen och en röd baklykta bakåt, och båda vänds när bilen vänder. Kartan följer solen oavsett om iPaden står i ljust eller mörkt läge; innan resans första position är känd följer den enhetens inställning. Resten av appen behåller enhetens ljusa eller mörka läge. Vuxenpanelens statusrad visar solens höjd och om kartan är i dag- eller nattläge.
+**Dag och natt på kartan.** Under resan följer kartan solen där bilen är. Appen räknar ut solens höjd över horisonten utifrån bilens position och klockan, i simuleringen den simulerade klockan, med en förenklad astronomisk formel som ger solnedgången på några minuter när. När solens övre kant har gått under horisonten (höjd under −0,833°, som vid solnedgången) byter kartan till sina mörka färger, och när solen går upp byter den tillbaka till de ljusa. Samtidigt tänder bilen på kartan lamporna: en gul ljuskägla framåt som följer med när bilen svänger. Kartan följer solen oavsett om iPaden står i ljust eller mörkt läge; innan resans första position är känd följer den enhetens inställning. Himlen, vägen med lyktstolpar och spelhyllan följer också solen. Vuxenpanelen och spelen behåller enhetens ljusa eller mörka läge. Vuxenpanelens statusrad visar solens höjd och om kartan är i dag- eller nattläge.
 
 **Tid kvar** visas i stor text, till exempel Ungefär 1 timme och 10 minuter kvar. Upp till 20 minuter anges exakt i minuter. Över 20 minuter avrundas till närmaste 5 minuter och föregås av Ungefär. All tid skrivs med siffror. Under 300 meter kvar står det Nu är vi nästan framme!
 
-**Prickraden** visar samma sak för den som inte kan läsa: tända prickar är tid kvar, släckta prickar är körtid hittills. Den pågående pricken töms som en tårta, så att något händer även när en prick är 30 minuter eller 1 timme. Pricken där maten kommer har en tallrik. Hur prickarna räknas beskrivs under Logik: prickarna.
+**Vägen med lyktstolpar** visar samma sak för den som inte kan läsa: tända lyktor är tid kvar, släckta lyktor är körtid hittills. Fordonet kör längs vägen mot målflaggan och når varje lykta precis när den släcks, så att något händer även när en lykta är 30 minuter eller 1 timme. Lyktan där maten kommer har en tallrik. Hur lyktorna räknas beskrivs under Logik: prickarna.
 
 **Raden om maten** syns tills matstoppet är avklarat, till exempel Maten om ungefär 40 minuter. Under 300 meter kvar står det Nu är vi nästan vid maten!
 
 **Pausskylten** syns när appen har avgjort att ni står still. Vid matstoppet står det Nu äter vi!, annars Vi har stannat en stund. Tiden kvar fortsätter visa resans körtid kvar under stoppet.
 
-**Framme** visas över hela skärmen när det är mindre än 100 meter kvar. Tryck var som helst för att stänga den.
+**Framme** visas över hela skärmen när det är mindre än 100 meter kvar. En kort film i 3D visar hur det valda fordonet kör genom landskapet, spränger målbandet och bromsar in med sladd och rök. Djur på båda sidor hejar, ballonger släpps, och det blir konfetti och fyrverkeri. En vägskylt visar resmålets namn, och det står hur många kilometer ni har åkt. Filmen visar dag, kväll eller natt efter solen där ni är. På flyg landar planet och rullar in under bågen. Tryck var som helst för att stänga den.
 
 ## Vuxenpanelen
 
@@ -157,7 +157,7 @@ Kontroll (med låtsasserver, en telefon och två iPads, Stora utan GPS och Lilla
 
 **Tidszoner.** Tiderna räknas om till samma klocka med enhetens tidszonsdata, även över sommartid och vintertid. Kontroll: 10:00 i Stockholm och 14:20 i Aten den 1 juli 2027 blir en flygtid på 3 timmar och 20 minuter. Landningen måste vara minst 10 minuter efter avgången, flygningen högst 24 timmar och landningen får inte redan ha passerat; annars visas ett meddelande.
 
-**Under flygningen.** Planet flyger längs storcirkeln (kortaste vägen över jordklotet) och framsteget räknas bara från klockslagen: andelen av tiden mellan avgång och landning som har gått. Ingen GPS och ingen omräkning av vägen används, så det fungerar i flygplansläge. På kartan visas ett ✈️ som vrids i färdriktningen (bilvalet används inte under flyg). Rubriken visar ✈️ Till och ankomstflygplatsen. Tid kvar räknas till landningen. Före avgången står det under tiden till exempel ✈️ Planet lyfter om ungefär 35 minuter, och planet står vid avgångsflygplatsen. Prickarna, spelen och dag och natt på kartan (efter solen där planet är) fungerar som vanligt; spelen låses upp under själva flygningen. Pausskylten visas inte. När landningstiden har passerat visas ✈️ Vi har landat!.
+**Under flygningen.** Planet flyger längs storcirkeln (kortaste vägen över jordklotet) och framsteget räknas bara från klockslagen: andelen av tiden mellan avgång och landning som har gått. Ingen GPS och ingen omräkning av vägen används, så det fungerar i flygplansläge. På kartan visas ett flygplan i 3D som vrids i färdriktningen, och vägen kvar är en streckad blå linje (bilvalet används inte under flyg). Rubriken visar ✈️ Till och ankomstflygplatsen. Tid kvar räknas till landningen. Före avgången står det under tiden till exempel ✈️ Planet lyfter om ungefär 35 minuter, och planet står vid avgångsflygplatsen. Prickarna, spelen och dag och natt på kartan (efter solen där planet är) fungerar som vanligt; spelen låses upp under själva flygningen. Pausskylten visas inte. När landningstiden har passerat visas ✈️ Vi har landat!.
 
 **Vuxenpanelen under flyg** visar avgång och landning i enhetens tid och om planet har lyft, är i luften eller har landat. Knappen Försenat (+15 min) flyttar avgången och landningen om planet inte har lyft, annars bara landningen; Landar tidigare (−10 min) och Landar senare (+10 min) flyttar landningen. Valet av position (GPS eller Simulera) visas inte under flyg. Flygresan sparas och fortsätter om sidan laddas om. Kontroll i testmiljön: sökningen, tidszonerna, tid kvar i luften och före avgång, knapparna, omladdning och Vi har landat! fungerade, och inga anrop gjordes till vägtjänsten under flygningen.
 
@@ -346,9 +346,32 @@ När matstoppet är avklarat försvinner raden om maten och tallriken i prickrad
 
 Matstoppets planerade längd används bara för beräknad ankomst i vuxenpanelen. Den syns inte för barnen och påverkar inte tid kvar.
 
+## Grafiken i appen
+
+I version 80 och 81 fick själva appen ny grafik i 3D, i samma stil som de nyare spelen.
+
+- **Fordon och spelbilder** är ritade i 3D i förväg och ligger som färdiga bilder i mappen bilder. Under resan behöver appen bara visa dem, så det drar nästan inget batteri. Det finns 12 fordon, ett flygplan och en egen bild för vart och ett av de 38 spelen.
+- **Kartan** är lutad 40 grader, så att man ser den snett uppifrån. Träd står upp i skogen, hus vid orterna och fjäll vid toppar över 850 meter. Vattnet har vågor och vägen har mittlinje och skugga. Appen mäter var vägen hamnar på skärmen, så att hela resan alltid syns.
+- **Himlen** följer solens höjd där ni är: ljus dag, varm solnedgång, lila skymning och natt med måne och stjärnor. På startsidan används solen i mitten av Sverige.
+- **Startsidan** har ett 3D-landskap med hus, skog och fjäll i tre ljus (dag, kväll och natt), där det valda fordonet kommer körande på vägen. Vägen med lyktstolpar har ett landskap i samma stil; på flyg är det moln.
+- **Batteri:** när bilen står still ritas ingenting om. Bara filmen på Framme ritas i 3D medan den visas, och den stannar av sig själv efter ungefär 45 sekunder. Är enheten långsam sänks skärpan i filmen automatiskt, och kan 3D inte visas kommer en enklare bild. Flaggorna vajar några sekunder var tjugonde sekund. Har enheten Minska rörelse påslaget är rörelserna av.
+- **Telefon på tvären:** kartan ligger till vänster och resten till höger.
+
+| Fil i mappen bilder | Innehåll |
+| --- | --- |
+| spel.webp | Spelbilderna, paketet, tallriken, huset och träden |
+| fordon.webp | Fordonen från sidan |
+| kor-(fordon).webp | Varje fordon snett uppifrån i 24 riktningar, till kartan |
+| flagga.webp | Målflaggan i 12 bilder |
+| malbage.webp | Målbågen till den enkla Framme-bilden |
+| start-dag, start-kvall, start-natt, startbil | Startsidans landskap och fordonen på vägen |
+| remsa-dag, remsa-kvall, remsa-natt, moln-remsa, lykta | Landskapet bakom lyktorna, molnen på flyg och lyktstolpen |
+| kartfigurer.webp | Träd, hus och fjäll till kartan |
+| spel/lib/framme3d.js | Filmen på Framme (ligger i mappen spel/lib) |
+
 ## Logik: prickarna
 
-Varje prick är en fast tidsenhet som väljs en gång per resa utifrån den ursprungligt planerade körtiden, så att raden får högst 24 prickar:
+Prickarna visas sedan version 80 som lyktstolpar längs en väg; räknesättet är oförändrat. Varje prick är en fast tidsenhet som väljs en gång per resa utifrån den ursprungligt planerade körtiden, så att raden får högst 24 prickar:
 
 | Planerad körtid | En prick är |
 | --- | --- |
@@ -358,7 +381,7 @@ Varje prick är en fast tidsenhet som väljs en gång per resa utifrån den ursp
 
 **Tända prickar** = tid kvar delat med enheten, avrundat uppåt. **Släckta prickar** = hela enheter körtid hittills, avrundat nedåt. Raden är summan av båda och kan därför bli längre eller kortare under resan. Släckta prickar står till vänster, tända till höger, i samma riktning som resan.
 
-**Den pågående pricken töms.** Den första tända pricken, närmast de släckta, är den som pågår. Den töms som en tårta: en allt större bit försvinner medsols från klockan 12, i takt med tid kvar inom den pricken. När den är tom slocknar den och nästa prick börjar tömmas. Andelen som är kvar är (tid kvar − (tända prickar − 1) × enheten) / enheten, begränsad till 0–1. Övriga prickar är alltid hela, så att de går att räkna.
+**Den pågående pricken töms.** Den första tända pricken, närmast de släckta, är den som pågår. Fordonet på vägen kör fram mot den, i takt med tid kvar inom den pricken. När den är tom slocknar den och nästa prick börjar tömmas. Andelen som är kvar är (tid kvar − (tända prickar − 1) × enheten) / enheten, begränsad till 0–1. Övriga prickar är alltid hela, så att de går att räkna.
 
 Eftersom planerad körtid sällan är ett jämnt antal enheter är den pågående pricken oftast delvis tömd redan vid start. En resa på 4 timmar och 42 minuter med 30-minutersprickar börjar till exempel med 10 prickar där den första är 40 procent full.
 
@@ -368,7 +391,7 @@ Eftersom stopp varken räknas i körtiden eller ändrar tid kvar står prickrade
 
 **Matpricken:** pricken som motsvarar när ni är framme vid maten visas större och med en tallrik. Den räknas som pricken nummer tid till maten delat med enheten, avrundat uppåt, bland de tända prickarna.
 
-Under raden står vad en prick betyder, till exempel Varje prick är 10 minuter.
+Under tiden kvar står vad en lykta betyder, till exempel Varje lykta är 10 minuter.
 
 När simuleringen börjar om, eller vid byte mellan GPS och simulering, nollställs prickarnas minne, så att raden visar läget direkt utan tröghet.
 
@@ -414,7 +437,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v78). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v81). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -462,10 +485,10 @@ Spelen låses upp längs vägen. Vid start finns inga spel; efter en stund komme
 | Kategori | Spel |
 | --- | --- |
 | Titta ut | Bilbingo |
-| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet |
+| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet, Kulbanan |
 | Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen, Bilskroten, Brandkåren |
 
-Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 17 sedan Brandkåren (aktiv), Pizzabagaren, Dinosauriegrävningen och Skuggspelet (lugna) lades till (version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
+Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 18 sedan Kulbanan (lugn) lades till (version 17: Brandkåren bland de aktiva, Pizzabagaren, Dinosauriegrävningen och Skuggspelet bland de lugna; version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
 
 Det första spelet är alltid Bilbingo, det andra ett lugnt spel, och sedan varvas aktiva och lugna spel, så att hyllan oftast har ett av varje. De sista 30 minuterna före resmålet och när spelet låses upp klockan 19 eller senare kommer bara lugna spel, för att varva ner.
 
@@ -490,11 +513,11 @@ Ordningen inom varje kategori bestäms av en fyrsiffrig kod och en slumpgenerato
 
 ### Hur det visas för barnen
 
-**Spelhyllan** under prickraden visar först Husdjuret, med gul kant, som finns hela resan, sedan de två spel som finns just nu som stora knappar med ikon och namn, och efter dem nästa spel som en grå ikon i en ring som fylls i takt med att bilen närmar sig punkten där det låses upp.
+**Spelhyllan** under prickraden visar först Husdjuret, med gul kant, som finns hela resan, sedan de två spel som finns just nu som stora knappar med bild och namn, och efter dem nästa spel som ett grått paket i en ring som fylls i takt med att bilen närmar sig punkten där det låses upp.
 
-**Prickraden** visar ikonerna för de tre kommande spelen ovanför de prickar där de låses upp. Nästa spel har färg, de andra är grå. Barnen kan alltså räkna prickar fram till nästa spel. Prickarnas plats följer tiden kvar med takten, så ikonen kan ligga en prick fel om bilen kör mycket fortare eller långsammare än beräknat.
+**Vägen med lyktstolpar** visar ett paket ovanför de lyktor där de tre kommande spelen låses upp. Nästa paket är lite större. Barnen kan alltså räkna lyktor fram till nästa spel. Platsen följer tiden kvar med takten, så paketet kan ligga en lykta fel om bilen kör mycket fortare eller långsammare än beräknat.
 
-**Nytt spel.** När ett spel låses upp spelas ett pling, knappen hoppar fram på hyllan och rösten säger Nu finns ett nytt spel: till exempel Memory!. Låses flera upp samtidigt, till exempel efter en lång paus i simuleringen, sägs bara det sista.
+**Nytt spel.** När ett spel låses upp spelas ett pling, och ett paket med texten Nytt spel! hoppar fram på hyllan. Rösten säger att barnet har fått ett paket. Ett tryck öppnar paketet med konfetti, och rösten säger vilket spel det var. Nästa tryck startar spelet. Låses flera upp samtidigt, till exempel efter en lång paus i simuleringen, sägs bara det sista.
 
 **Spel som somnar.** De sista 5 minuterna innan ett nytt spel kommer bleknar det äldsta spelet på hyllan och får en måne 🌙. Sedan försvinner det utan röst. Spelar barnet det spelet just då får det spela klart; spelet försvinner först när man går ur det.
 
@@ -512,7 +535,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mappen spel bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 37 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v78). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mapparna spel och bilder bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 38 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v81). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 ## Genomgång och tester (november 2026)
 
@@ -540,11 +563,11 @@ En ny genomgång gjordes efter att Bilskroten, Bygg din saga, röstväljaren och
 
 Service workern har version hlk-app-v16, så att iPadarna hämtar de nya spelfilerna till användning utan nät.
 
-**Appen.** En påhittad resa kördes från start till mål med vuxenlås (fel svar ger ny fråga, rätt svar öppnar), upplåsning av spel, öppna och stänga spel och framme, utan fel. Kartan kan inte provas i testmiljön, eftersom kartservern inte nås därifrån.
+**Appen.** En påhittad resa kördes från start till mål med vuxenlås (fel svar ger ny fråga, rätt svar öppnar), upplåsning av spel, öppna och stänga spel och framme, utan fel. Den riktiga kartan kan inte provas i testmiljön, eftersom kartservern inte nås därifrån. Kartans utseende i version 80 provades därför med påhittade kartdata i samma format.
 
 ## Spelbiblioteket och spellabbet
 
-Spelen byggs som ett bibliotek av fristående spel. Alla 37 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
+Spelen byggs som ett bibliotek av fristående spel. Alla 38 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
 
 **Röst i hela appen.** Appen och alla spel som läser upp något använder en gemensam röstväljare, spel/lib/rost.js. Den väljer den bästa svenska rösten på enheten: först en röst märkt Premium, sedan Förbättrad, sist den vanliga (den enkla, komprimerade rösten bara om inget annat finns). En röst som väljs i Bygg din saga (🗣️ Röst) sparas i webbläsarens lagring (nyckeln hlk-rost) och gäller sedan överallt på den enheten: i alla spel, i spellabbet och när appen säger Nu finns ett nytt spel. Saknas filen använder spelen den första svenska rösten som förut. För den mest mänskliga rösten: ladda ned en röst märkt Förbättrad eller Premium på iPaden (se Bygg din saga) och starta om appen. Kontroll (med låtsasröster i testmiljön): utan val användes Premium-rösten i alla spel; efter att en annan röst valts i sagan användes den i Bilskroten, Klockan och appen; alla 33 spel startade utan fel på båda nivåerna med ljud på.
 
@@ -595,6 +618,7 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 37 spel är inkopplade 
 | spel/pizzabagaren.js | Pizzabagaren |
 | spel/dinosaurie.js | Dinosauriegrävningen |
 | spel/skuggspelet.js | Skuggspelet |
+| spel/kulbanan.js | Kulbanan |
 
 spellabb.html ligger bredvid hur-langt-kvar.html, och spelen i undermappen spel. Spellabbet går att öppna direkt som fil i webbläsaren, utan server. Den fristående versionen kräver ingen mapp alls och är enklast att testa med. Den finns också publicerad som sida på claude.ai, [Spellabb – Hur långt är det kvar](https://claude.ai/artifact/1mTQ6xhbM57vBdVUmPa22y), som går att öppna direkt på datorn eller iPaden och uppdateras när spelen ändras.
 
@@ -1772,6 +1796,26 @@ Sakerna finns i fyra grupper: djur, fordon, mat och saker (till exempel giraff, 
 | Ledtråd efter | 8 sekunder: rätt sak studsar | 15 sekunder |
 
 På dator väljer siffertangenterna 1–4. Spelet ritar bara när något händer. Kontroll: hela omgångar spelades på båda nivåerna, med fel och rätt svar, och ett stresstest med 600 slumpvisa åtgärder gav inga fel.
+
+## Spel: Kulbanan
+
+En stor trävägg i 3D där barnet bygger en kulbana. Kulan släpps ur den röda lådan, rullar genom delarna och ska ned i korgen. Barnet drar en del från listan till väggen (eller trycker på den, så hamnar den på en ledig plats), trycker på delen för att vrida den, flyttar den genom att dra och tar bort den genom att dra den utanför väggen. Delarna fäster i ett rutnät och kan inte ligga på varandra. ↶ ångrar. Knappen 🎥 låter kameran följa kulan.
+
+**Delarna** är ränna, lång ränna, rutschkana, kurva, tratt, studsmatta, loop, vattenhjul, kanon, hiss, vippa, dominobrickor, klocka och färg. Klockorna har olika toner beroende på hur högt de sitter, så att en bana kan bli en melodi.
+
+**Kulorna** vid fri byggning är glaskula, stålkula (studsar minst), gummiboll (studsar mest) och jättekula. Upp till sex kulor kan rulla samtidigt.
+
+**Målet** går att vrida mellan tre korgar: en stjärna med konfetti, en raket som lyfter och en katt som sover i korgen och vaknar.
+
+|  | Liten nivå | Stor nivå |
+| --- | --- | --- |
+| Vad man gör | Bygger fritt. En färdig bana finns från början, och 🎲 Färdig bana ger nya (8 stycken) | 20 banor där delar saknas, och Bygg fritt |
+| Hjälp till kulan | Kulan styrs lite mot nästa del, så att den oftast hittar fram | Ingen, kulan rullar som den ska |
+| Ledtrådar | Behövs inte | På bana 1–3 visas platsen för delen som saknas. Därefter ger 💡 Tips en del i taget |
+
+På stor nivå öppnas de tre följande banorna när en bana är klar. Finns det klockor på banan ska kulan ringa i dem på vägen. Missar kulan visar vita prickar vart den åkte. Fastnar kulan får den en liten knuff.
+
+**Teknik.** Spelet har en egen fysik med fasta tidssteg, så att samma bana alltid ger samma resultat på alla enheter. Alla 20 banor är kontrollerade att de går att lösa. Rörelserna räknas i två dimensioner och ritas i 3D med WebGL; skärpan sänks av sig själv om enheten är för långsam. Kontroll: alla 20 banor spelades igenom i spelet, 800 provkörningar på slumpvis byggda väggar slutade utan att spelet hängde sig, och 500 slumpvisa åtgärder på var och en av fyra skärmstorlekar gav inga fel. Spelet är inte provat på en riktig iPad.
 
 ## Spel: Bilskroten
 

@@ -120,7 +120,7 @@ input[type=search]{
 .gbtn.sleepy::after{content:"🌙";position:absolute;top:-10px;right:-6px;font-size:1.3rem}
 .gnext{display:flex;align-items:center}
 .gnext .ring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--done) calc(var(--p) * 1turn),var(--line) 0)}
-.gnext .ring span{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:1.7rem;filter:grayscale(1);opacity:.65}
+.gnext .ring span.in{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:1.7rem;filter:grayscale(1);opacity:.65}
 .dot[data-g]{position:relative}
 .dot[data-g]::before{content:attr(data-g);position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:17px;line-height:1;filter:grayscale(1);opacity:.7}
 .dot[data-g].gnextdot::before{filter:none;opacity:1}
@@ -136,7 +136,7 @@ input[type=search]{
 .pin.car.right::after{left:auto;right:calc(100% - 9px)}
 .pin.car.night::before,.pin.car.night::after{opacity:1}
 .night .mapwrap{background:#1E2A24}
-.pin.car.pop span{animation:carpop .6s ease}
+.pin.car.pop .bild{animation:carpop .6s ease}
 @keyframes carpop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .carpick{position:fixed;inset:0;z-index:8;background:rgba(10,18,40,.45);display:grid;place-items:center;padding:20px}
 .carpick[hidden]{display:none}
@@ -222,9 +222,181 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   .gbtn.new{animation:none}
   .arrive.on .e{animation:none}
 }
+
+/* ================= Grafiken (version 80) =================
+   Himlen följer solen. Färgerna sätts av setSky() och ligger som variabler på body. */
+.sp{display:block;flex:none;background-image:url(bilder/spel.webp);background-size:700% 700%;background-repeat:no-repeat}
+.fo{display:block;flex:none;background-image:url(bilder/fordon.webp);background-size:400% 400%;background-repeat:no-repeat;aspect-ratio:3/2}
+.himmel{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(var(--h1,#6fb9f2),var(--h2,#a9d8f8) 55%,var(--h3,#dff1fb))}
+.himmel .stj{position:absolute;inset:0;opacity:var(--stj,0);transition:opacity 2s}
+.himmel .sol{position:absolute;width:84px;height:84px;margin:-42px;border-radius:50%;left:var(--sx,80%);top:var(--sy,20%);background:radial-gradient(circle at 40% 36%,#fffbe0,#ffd84d 68%,#ffc42e);box-shadow:0 0 0 14px rgba(255,226,120,.25),0 0 70px 30px rgba(255,226,120,.45)}
+.natt .himmel .sol{background:radial-gradient(circle at 66% 30%,transparent 0 34%,#fdf6d6 35% 100%);-webkit-mask:radial-gradient(circle at 72% 32%,transparent 0 33px,#000 34px);mask:radial-gradient(circle at 72% 32%,transparent 0 33px,#000 34px);box-shadow:none}
+.himmel .moln{position:absolute;fill:#fff;opacity:var(--moln,.85)}
+.himmel .land{position:absolute;left:0;right:0;bottom:0;width:100%;height:46vh}
+.resa .himmel .land,.resa .himmel .prop{display:none}
+.resa .himmel{background:linear-gradient(var(--h1,#6fb9f2),var(--h2,#a9d8f8) 64%,var(--h3,#dff1fb) 97%,var(--m2,#7cc25f) 97.1%)}
+.himmel .prop{position:absolute;transform:translate(-50%,-100%)}
+.himmel .kor{width:min(210px,24vw);left:13%;top:93.5vh;animation:inkor 2.6s cubic-bezier(.2,.7,.3,1) both}
+@keyframes inkor{from{transform:translate(calc(-50% - 45vw),-100%)}}
+.screen{position:relative;z-index:1}
+#setup .card,#share .card{box-shadow:0 0 0 5px rgba(255,255,255,.35),0 22px 60px rgba(16,34,66,.28);margin:auto}
+#setup{align-items:flex-start}
+.go{box-shadow:0 4px 0 #c98716;transition:transform .1s,box-shadow .1s}.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c98716}
+
+/* Under resan bestämmer solen om texten är mörk eller ljus, inte enhetens inställning. */
+.dag #trip{--ink:#1D2842;--muted:#36435e;--card:#FFFFFF;--line:#C6D1DF;color:var(--ink);color-scheme:light}
+.natt #trip{--ink:#F6F8FF;--muted:#E9EEFA;--card:#22304f;--line:#46567c;color:var(--ink);color-scheme:dark}
+#trip .mapwrap{box-shadow:0 0 0 4px rgba(255,255,255,.6),0 10px 28px rgba(16,34,66,.28);border-radius:30px;-webkit-transform:translateZ(0)}
+.natt #trip .mapwrap{box-shadow:0 0 0 4px rgba(150,170,220,.35),0 10px 28px rgba(0,0,0,.4)}
+#trip .adult{box-shadow:0 2px 0 var(--line)}
+#trip .readout{padding:12px 0 0;position:relative}
+#trip .big,#trip .rad,#trip .foodline{padding:0 18px}
+.rad{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin-top:2px}
+.rad .small{margin:0;font-weight:700}
+
+/* Vägen med lyktstolpar: varje lykta är lika lång tid. Bilen släcker dem när den passerar. */
+.mark{position:relative;margin-top:-6px;padding-bottom:12px}
+.mark::before{content:"";position:absolute;left:0;right:0;top:58px;bottom:-80px;background:linear-gradient(var(--m1,#93d474),var(--m2,#7cc25f))}
+.mark .kulle{position:absolute;left:0;width:100%;height:46px;top:13px}
+.vag{position:relative;height:104px}
+.vag::before{content:"";position:absolute;left:0;right:0;top:66px;height:30px;background:linear-gradient(#6d7686,#545c6b);border-top:3px solid var(--kant,#f4f1e4);border-bottom:3px solid var(--kant,#f4f1e4)}
+.vag::after{content:"";position:absolute;left:0;right:0;top:82.5px;height:3px;background:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 44px);opacity:.9}
+.natt .vag::before{background:linear-gradient(#3d4658,#2c3444);--kant:#8d96aa}
+.vagin{position:absolute;z-index:1;top:0;bottom:0;left:max(46px,calc(50% - 500px));right:max(58px,calc(50% - 500px))}
+#trip .dots{display:flex;flex-wrap:nowrap;gap:0;margin:0;max-width:none;position:absolute;left:0;right:0;top:0;height:70px}
+#trip .dot{flex:1 1 0;min-width:0;width:auto;height:100%;border-radius:0;background:none;box-shadow:none;transform:none;position:relative;transition:none}
+.dot i{position:absolute;right:-1.5px;bottom:0;width:3px;height:36px;border-radius:2px;background:linear-gradient(90deg,#5a6478,#2d3444)}
+.natt .dot i{background:linear-gradient(90deg,#8792aa,#59647c)}
+.dot i::before{content:"";position:absolute;left:50%;top:-9px;width:var(--lw,16px);height:var(--lw,16px);transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe2,#ffd447 55%,#f0a21c);box-shadow:0 0 0 2px rgba(70,50,10,.55),0 0 14px 4px rgba(255,205,70,.75);transition:background-color .6s}
+.natt .dot i::before{box-shadow:0 0 0 2px rgba(20,20,30,.5),0 0 22px 9px rgba(255,205,70,.7)}
+.dot.gone i::before{background:radial-gradient(circle at 38% 34%,#f3f5f9,#a9b2c2 70%);box-shadow:0 0 0 2px rgba(50,60,80,.45)}
+.natt .dot.gone i::before{background:radial-gradient(circle at 38% 34%,#8b96ae,#5b6680 70%);box-shadow:0 0 0 2px rgba(10,14,24,.5)}
+.dot.back i::before{animation:tand .9s ease-out}
+@keyframes tand{0%{transform:translateX(-50%) scale(.2)}60%{transform:translateX(-50%) scale(1.6)}100%{transform:translateX(-50%) scale(1)}}
+.dot .sp{position:absolute;right:0;bottom:44px;width:28px;height:28px;transform:translateX(50%);opacity:.85}
+#trip .dot.gnextdot .sp{opacity:1;width:32px;height:32px}
+#trip .dot.food{display:block}
+#trip .dot.food .sp{width:44px;height:44px;bottom:26px;opacity:1;z-index:1}
+#trip .dot.food.gone .sp{opacity:.45}
+.dot[data-g]::before{display:none}
+.minibil{position:absolute;top:47px;width:76px;transform:translateX(-50%);z-index:2;left:0;transition:left .9s linear}
+.natt .minibil::after{content:"";position:absolute;left:94%;top:46%;width:64px;height:26px;background:linear-gradient(90deg,rgba(255,240,170,.75),rgba(255,240,170,0));clip-path:polygon(0 34%,100% 0,100% 100%,0 62%)}
+.minimal{position:absolute;left:calc(100% + 2px);top:10px;width:58px;height:58px;background:url(bilder/flagga.webp) 0 0/1200% 100%}
+.flyg .vag::before{background:rgba(255,255,255,.35);border-color:rgba(255,255,255,.55)}
+.flyg .mark::before{background:linear-gradient(#ffffff,#dcebf8)}.flyg.natt .mark::before{background:linear-gradient(#56658f,#3a4870)}
+.flyg .dot i{background:none}.flyg .minibil{top:40px}.flyg .natt .minibil::after,.flyg.natt .minibil::after{display:none}
+
+/* Hyllan */
+#trip .shelf{position:relative;margin-top:8px;padding:0 14px;gap:12px}
+#trip .gbtn{padding:4px 20px 4px 6px;min-height:68px;border-radius:24px;box-shadow:0 0 0 3px var(--line),0 5px 0 2px rgba(20,34,60,.22);transition:transform .1s}
+#trip .gbtn:active{transform:translateY(3px)}
+#trip .gbtn.always{box-shadow:0 0 0 3px var(--done),0 5px 0 2px rgba(20,34,60,.22)}
+.gbtn .sp{width:62px;height:62px}
+.gbtn.paket{background:linear-gradient(#fff3c9,#ffe08a);color:#3a2a00;box-shadow:0 0 0 3px #f2b33d,0 5px 0 2px rgba(20,34,60,.22)}
+.gbtn.paket .sp{animation:paket 1.1s ease-in-out 4}
+@keyframes paket{0%,60%,100%{transform:none}10%,30%,50%{transform:rotate(-8deg) scale(1.08)}20%,40%{transform:rotate(8deg) scale(1.08)}}
+.gbtn.oppnas .sp{animation:oppna .55s ease-in forwards}
+@keyframes oppna{40%{transform:scale(1.25,.8)}100%{transform:scale(1.5);opacity:0}}
+.smul{position:absolute;left:36px;top:34px;width:10px;height:10px;border-radius:3px;pointer-events:none;animation:smul .8s ease-out forwards}
+@keyframes smul{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.gnext .ring{width:64px;height:64px;box-shadow:0 5px 0 0 rgba(20,34,60,.22)}
+.gnext .ring span.in{width:52px;height:52px;filter:none;opacity:1}
+.gnext .ring .sp{width:42px;height:42px;filter:grayscale(.75);opacity:.7}
+.gname{display:flex;align-items:center;gap:8px}.gname .sp{width:40px;height:40px}
+.cargrid button{padding:4px;overflow:hidden}.cargrid button .fo{width:100%}
+
+/* Kartans figurer */
+.pin.car{width:88px;height:88px;background:none;box-shadow:none;border-radius:0}
+.pin.car .ring{position:absolute;left:10px;right:10px;top:22px;bottom:16px;border-radius:50%;border:3px solid var(--done);background:rgba(255,205,80,.30);box-shadow:0 0 0 2px rgba(60,40,0,.35),0 0 12px 3px rgba(255,205,80,.55)}
+.pin.car .bild{position:absolute;inset:0;background-repeat:no-repeat;background-size:600% 400%;transform:none!important}
+.pin.car.night .bild{filter:brightness(.82)}
+.pin.car::after{display:none}
+.pin.car::before,.pin.car.right::before{left:50%;right:auto;top:50%;width:74px;height:84px;margin:-84px 0 0 -37px;transform-origin:50% 100%;transform:scaleY(.82) rotate(var(--brg,0deg));background:linear-gradient(to top,rgba(255,244,170,0) 24%,rgba(255,244,170,.95) 34%,rgba(255,244,170,0));clip-path:polygon(38% 100%,62% 100%,100% 0,0 0)}
+.pin.start{width:54px;height:54px;border:0;background:none}.pin.start .sp{width:54px;height:54px}
+.pin.food{width:60px;height:60px;background:none;box-shadow:none}.pin.food .sp{width:60px;height:60px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.pin.end{width:76px;height:76px;border-radius:0;box-shadow:none;background:url(bilder/flagga.webp) 0 0/1200% 100%}
+.vaj{animation:vaj 1.1s steps(12) 3}
+@keyframes vaj{from{background-position:0 0}to{background-position:109.0909% 0}}
+
+/* Framme */
+.arrive{background:linear-gradient(var(--h1,#6fb9f2),var(--h2,#a9d8f8) 50%,var(--h3,#dff1fb) 72%,var(--m1,#93d474) 72.1%,var(--m2,#7cc25f));overflow:hidden;color:#fff}
+.arrive canvas{position:absolute;inset:0;width:100%;height:100%}
+.arrive .fvag{position:absolute;left:0;right:0;top:76%;height:11vmin;background:linear-gradient(#6d7686,#545c6b);border-top:5px solid #f4f1e4;border-bottom:5px solid #f4f1e4}
+.arrive .fvag::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 2px);height:5px;background:repeating-linear-gradient(90deg,#fff 0 46px,transparent 46px 92px)}
+.arrive .scen{position:absolute;left:50%;top:calc(76% + 7vmin);width:min(94vw,104vh);aspect-ratio:1200/750;transform:translate(-50%,-92%);background:url(bilder/malbage.webp) center/100% 100%}
+.arrive .t{position:absolute;left:12%;right:12%;top:16.2%;height:15%;display:grid;place-items:center;color:#1D2842;font-size:min(9vw,9.6vh);white-space:nowrap}
+.arrive .t.lang{font-size:min(7vw,7.6vh)}
+.arrive .fo{position:absolute;left:50%;width:44%;bottom:1%;transform:translateX(-50%)}
+.arrive.on .fo{animation:rulla 2.6s cubic-bezier(.16,.72,.3,1) both}
+@keyframes rulla{from{transform:translateX(calc(-50% - 85vw))}}
+.arrive .under{position:absolute;left:0;right:0;bottom:3%;font-weight:800;font-size:clamp(1.2rem,3.4vw,2rem);color:#fff;text-shadow:0 2px 0 rgba(20,50,20,.5),0 0 12px rgba(20,50,20,.45)}
+.arrive .under small{display:block;font-size:1rem;font-weight:700;opacity:.9}
+.flyg .arrive.on .fo{animation:landa 3s cubic-bezier(.2,.6,.3,1) both}
+@keyframes landa{from{transform:translate(calc(-50% - 85vw),-60vh) rotate(12deg)}70%{transform:translate(calc(-50% - 14vw),0) rotate(0)}}
+@media (max-height:620px){#trip .rad{font-size:.9rem}.vag{height:98px}.mark{padding-bottom:6px;margin-top:-14px}#trip .gbtn{min-height:52px;font-size:1rem}.gbtn .sp{width:46px;height:46px}.gnext .ring{width:52px;height:52px}.gnext .ring span.in{width:42px;height:42px}.gnext .ring .sp{width:34px;height:34px}#trip .top{padding:6px 14px 8px}#trip .readout{padding-top:8px}#trip .big{font-size:1.5rem}}
+@media (max-width:560px){#trip .gbtn{padding:2px 12px 2px 3px;min-height:54px;font-size:1rem;border-radius:18px;gap:5px}.gbtn .sp{width:46px;height:46px}#trip .shelf{gap:10px;padding:0 8px}.gnext .ring{width:52px;height:52px}.gnext .ring span.in{width:42px;height:42px}.gnext .ring .sp{width:34px;height:34px}.vagin{left:36px;right:46px}.minimal{width:46px;height:46px;top:22px}.minibil{width:62px;top:55px}.himmel .kor{display:none}.pin.car{width:76px;height:76px}.pin.car .ring{left:8px;right:8px;top:19px;bottom:14px}}
+@media (prefers-reduced-motion: reduce){.himmel .kor,.gbtn.paket .sp,.vaj,.arrive.on .fo,.flyg .arrive.on .fo{animation:none}.minibil{transition:none}}
+.pin.end{border:0;margin:0;padding:0}
+.pin.car{z-index:4}.pin.end{z-index:3}.pin.food{z-index:2}
+#trip{overflow:hidden}
+#trip .mark{margin-top:9px}
+@media (max-height:620px){#trip .mark{margin-top:0}}
+/* Telefon på tvären: kartan till vänster och resten till höger. */
+@media (max-height:480px) and (orientation:landscape){
+  #trip.on{display:grid;grid-template-columns:1fr 1.05fr;grid-template-rows:auto 1fr;height:100%}
+  #trip .top{grid-column:1/3;grid-row:1}#trip .mapwrap{grid-column:1;grid-row:2;margin:0 0 12px 12px}
+  #trip .readout{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:flex-end;min-height:0;padding-top:0}
+  #trip .foodline{font-size:1.1rem;margin-top:2px}#trip .mark{margin-top:4px;padding-bottom:10px}#trip .mark::before{bottom:0}
+}
+.flyg .kulle{display:none}.flyg .mark::before{top:66px}.flyg .vag::after{display:none}
+
+/* ================= Version 81: 3D-landskap ================= */
+.himmel .land,.himmel .prop{display:none}
+.startbild{position:absolute;width:max(100vw,150vh);height:max(100vh,66.67vw);left:calc((100vw - max(100vw,150vh))*.16);top:calc((100vh - max(100vh,66.67vw))*.7);background:url(bilder/start-dag.webp) 0 0/100% 100%}
+.l-kvall .startbild{background-image:url(bilder/start-kvall.webp)}.l-natt .startbild{background-image:url(bilder/start-natt.webp)}
+.resa .startbild{display:none}.himmel .moln,.himmel .sol,.himmel .stj{display:none}.resa .himmel .moln,.resa .himmel .sol,.resa .himmel .stj{display:block}
+.startbil{position:absolute;left:6.6667%;top:60%;width:27.7778%;height:33.3333%;background:url(bilder/startbil.webp) 0 0/400% 300%;transform-origin:44% 78%;animation:framkor 3.4s cubic-bezier(.22,.6,.3,1) both}
+.l-natt .startbil{filter:brightness(.62) saturate(.9)}.l-kvall .startbil{filter:sepia(.18) brightness(.95)}
+@keyframes framkor{0%{transform:translate(92%,-54%) scale(.36);opacity:0}8%{opacity:1}100%{transform:none}}
+#setup .card,#share .card{background:color-mix(in srgb,var(--card) 94%,transparent)}
+@media (min-width:900px) and (min-height:560px){#setup .card{margin:auto 5vw auto auto;max-width:480px}}
+/* Vägen: en renderad remsa som upprepas i sidled */
+.mark .kulle{display:none}.vag::before,.vag::after{display:none}
+.mark::before{top:-30px;height:230px;bottom:auto;background:url(bilder/remsa-dag.webp) 50% 0/1200px 230px repeat-x}
+.mark::after{content:"";position:absolute;left:0;right:0;top:199px;bottom:-80px;background:#8ae25c}
+.l-kvall .mark::before{background-image:url(bilder/remsa-kvall.webp)}.l-kvall .mark::after{background:#a5af3f}
+.l-natt .mark::before{background-image:url(bilder/remsa-natt.webp)}.l-natt .mark::after{background:#0b4032}
+#trip .mark{margin-top:30px}
+.mark .vag,.mark .shelf{z-index:1}
+.dot i,.natt .dot i{right:calc(var(--lb,32px) / -2);bottom:-3px;width:var(--lb,32px);height:calc(var(--lb,32px) * 2);background:url(bilder/lykta.webp) 100% 0/200% 100%}
+.dot.gone i,.natt .dot.gone i{background-position:0 0}
+.dot i::before,.natt .dot i::before{left:50%;top:calc(var(--lb,32px) * .22);width:calc(var(--lb,32px) * 1.5);height:calc(var(--lb,32px) * 1.5);transform:translate(-50%,-38%);background:radial-gradient(circle,rgba(255,226,120,.75),rgba(255,214,90,.25) 45%,rgba(255,214,90,0) 70%);box-shadow:none}
+.dot.gone i::before,.natt .dot.gone i::before{display:none}
+.dot .sp{bottom:58px}#trip .dot.food .sp{bottom:16px}
+.dot.food i{display:none}
+#trip .dots{top:-2px}
+.minibil{top:46px}
+.flyg .mark::before{background:url(bilder/moln-remsa.webp) 50% 0/1200px 230px repeat-x;top:-30px}.flyg .mark::after,.flyg.natt .mark::after{background:none}.flyg .dot i{background:none}.flyg.natt .mark::before{background-image:url(bilder/moln-remsa.webp);filter:brightness(.5) saturate(1.4) hue-rotate(10deg)}
+/* Framme i 3D */
+.arrive.tre{background:#a6d8fb}.arrive.tre .fvag,.arrive.tre .scen,.arrive.tre #arriveC{display:none}
+.arrive #arrive3{display:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}.arrive.tre #arrive3{display:block}.arrive.tre.klar #arrive3{opacity:1}
+.arrive.tre .under{opacity:0;transition:opacity .8s;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}.arrive.tre.fram .under{opacity:1}
+.arrive.tre .under span{display:inline-block;background:rgba(16,28,58,.72);border-radius:999px;padding:6px 24px;font-size:clamp(1.3rem,3.6vw,2.2rem);text-shadow:none}.arrive.tre .under span:empty{display:none}.arrive.tre .under small{margin-top:6px}
+@media (max-height:620px){#trip .mark{margin-top:20px}}
+@media (max-width:560px){.minibil{top:52px}.mark::before{background-size:1000px 230px}.dot .sp{bottom:52px}}
+@media (max-height:480px) and (orientation:landscape){#trip .mark::before{top:-30px;bottom:auto}#trip .mark{margin-top:22px}}
+@media (prefers-reduced-motion: reduce){.startbil{animation:none}}
+
+/* Lyktorna ska gå att räkna: stora, tydligt tända eller släckta. */
+.dot i::before,.natt .dot i::before,.dot.gone i::before,.natt .dot.gone i::before{display:block;top:calc(var(--lb,40px) * .425);width:calc(var(--lb,40px) * .5);height:calc(var(--lb,40px) * .5);transform:translate(-50%,-50%);background:radial-gradient(circle at 38% 34%,#fffce8,#ffd83f 50%,#f6a51a);box-shadow:0 0 0 2px rgba(120,72,0,.75),0 0 calc(var(--lb,40px) * .5) calc(var(--lb,40px) * .24) rgba(255,205,60,.8)}
+.dot.gone i::before,.natt .dot.gone i::before{background:radial-gradient(circle at 38% 34%,#aeb8c8,#78849a 70%);box-shadow:0 0 0 2px rgba(40,50,70,.7)}
+.dot .sp{bottom:74px}#trip .mark{margin-top:36px}
+@media (max-width:560px){.dot .sp{bottom:56px}}@media (max-height:620px){#trip .mark{margin-top:26px}}
+@media (orientation:landscape){.arrive.tre .under{left:22px;right:auto;text-align:left}.arrive.tre .under small{padding-left:24px}}
 </style>
 </head>
 <body>
+<div class="himmel" id="himmel" aria-hidden="true"></div>
 
 <!-- Inställning (vuxen) -->
 <section id="setup" class="screen on">
@@ -342,11 +514,13 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   <div class="readout">
     <div class="pill" id="pausePill" hidden>Vi har stannat en stund</div>
     <div class="big" id="big" aria-live="polite"></div>
-    <div class="dots" id="dots" aria-hidden="true"></div>
-    <div class="note" id="dotNote"></div>
-    <div class="small" id="small"></div>
+    <div class="rad"><div class="small" id="small"></div><div class="note" id="dotNote"></div></div>
     <div class="foodline" id="foodLine" hidden></div>
-    <div class="shelf" id="shelf" role="group" aria-label="Spel"></div>
+    <div class="mark">
+      <svg class="kulle" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24Q160 2 340 22T700 18T1200 12V46H0z" style="fill:var(--m2,#7cc25f);opacity:.55"/><path d="M0 34Q260 14 560 33T1200 26V46H0z" style="fill:var(--m1,#93d474)"/></svg>
+      <div class="vag" aria-hidden="true"><div class="vagin"><div class="dots" id="dots"></div><div class="fo minibil" id="miniBil"></div><div class="minimal"></div></div></div>
+      <div class="shelf" id="shelf" role="group" aria-label="Spel"></div>
+    </div>
   </div>
 </section>
 
@@ -482,8 +656,11 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
 
 <div class="rcmsg" id="rcMsg" role="dialog" aria-live="assertive" hidden><div id="rcMsgT"></div><small>Tryck för att stänga</small></div>
 <div class="arrive" id="arrive" role="dialog" aria-label="Framme">
-  <div class="e" id="arriveE">🎉</div>
-  <div class="t" id="arriveT">Framme!</div>
+  <div class="fvag"></div>
+  <div class="scen"><div class="fo" id="arriveBil"></div><div class="t" id="arriveT">FRAMME!</div></div>
+  <canvas id="arriveC" aria-hidden="true"></canvas>
+  <canvas id="arrive3" aria-hidden="true"></canvas>
+  <div class="under"><span id="arriveU"></span><small>Tryck för att stänga</small></div>
 </div>
 
 <script src="spel/lib/rost.js"></script>
@@ -1644,10 +1821,12 @@ const line = coords => ({type: 'Feature', properties: {}, geometry: {type: 'Line
 /* ================= Kartan ================= */
 const ATTR = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data från <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 const PAL = {
-  light: {land:'#EEF0DC', field:'#E2EBC3', wood:'#BCDB9C', town:'#F1D9C6', water:'#8CC4EC', road:'#FFFFFF',
-          border:'#9A8FB0', label:'#25304A', halo:'#FFFFFF', casing:'#2B3240', left:'#FFFFFF', done:'#F2B33D'},
+  light: {land:'#F0F0D8', field:'#DDEBB8', wood:'#B2D98F', town:'#F3DCC8', water:'#7CC0EE', road:'#FFFFFF',
+          border:'#9A8FB0', label:'#25304A', halo:'#FFFFFF', casing:'#F7F3E6', left:'#59626F', done:'#F2B33D',
+          strand:'#D9F0FC', kant:'#8FBF74', vagkant:'#C9BFA8', mitt:'#FFFFFF', donek:'#A8690C', hus:'#DDBFA8', m:'d'},
   dark:  {land:'#1E2A24', field:'#22322A', wood:'#25412D', town:'#3A3136', water:'#21486D', road:'#4C5768',
-          border:'#7E7596', label:'#E8EEF6', halo:'#1E2A24', casing:'#0A0E16', left:'#CBD3DF', done:'#F5C048'}
+          border:'#7E7596', label:'#E8EEF6', halo:'#1E2A24', casing:'#AEB8CB', left:'#3C4658', done:'#F5C048',
+          strand:'#3A6A9A', kant:'#1C3524', vagkant:'#27303A', mitt:'#E8EDF6', donek:'#7A4E0A', hus:'#4C4240', m:'n'}
 };
 function isDark(){
   const t = document.documentElement.dataset.theme;
@@ -1671,6 +1850,7 @@ function sunAltitude(lat, lon, t){
 function updateNight(S){
   const alt = sunAltitude(S.pos[1], S.pos[0], S.now), night = alt < -0.833;
   sunInfo = {alt, night};
+  setSky(alt, S.pos[1], S.pos[0], S.now);
   if(night === mapNight) return;
   mapNight = night;
   applyPalette();
@@ -1679,6 +1859,12 @@ function updateNight(S){
 }
 let sunInfo = null;
 
+// Stående figurer på den lutade kartan: granar i och runt skogen, fjäll vid höga toppar, hus vid orterna.
+const TRAD = c => ['match', ['%', ['to-number', ['id'], 0], 5], 0, 'granar-' + c.m, 1, 'lov-' + c.m, 2, 'gran-' + c.m, 3, 'granar-' + c.m, 'gran-' + c.m];
+const ORT = c => ['match', ['get','class'], 'city', 'stad-' + c.m, 'by-' + c.m];
+const FIG = (c, src) => { const lay = {'icon-image': TRAD(c), 'icon-size': ['interpolate', ['linear'], ['zoom'], 5, .22, 8, .36, 12, .6], 'icon-anchor': 'bottom', 'icon-padding': 0, 'icon-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport', 'symbol-z-order': 'viewport-y'}, skog = {...src, 'source-layer': 'landcover', filter: ['==', ['get','class'], 'wood']};
+  return [{id: 'trad', type: 'symbol', ...skog, layout: {...lay, 'symbol-placement': 'line', 'symbol-spacing': 34}}, {id: 'trad2', type: 'symbol', ...skog, layout: lay},
+    {id: 'fjall', type: 'symbol', ...src, 'source-layer': 'mountain_peak', filter: ['>', ['to-number', ['get','ele'], 0], 850], layout: {...lay, 'icon-image': 'berg-' + c.m, 'icon-size': ['interpolate', ['linear'], ['zoom'], 6, .45, 10, .9]}}]; };
 function mapStyle(c){
   const src = {source: 'omt'};
   return {
@@ -1690,27 +1876,36 @@ function mapStyle(c){
       {id:'field', type:'fill', ...src, 'source-layer':'landcover',
         filter:['in', ['get','class'], ['literal', ['farmland','grass']]], paint:{'fill-color': c.field}},
       {id:'wood', type:'fill', ...src, 'source-layer':'landcover',
-        filter:['==', ['get','class'], 'wood'], paint:{'fill-color': c.wood}},
+        filter:['==', ['get','class'], 'wood'], paint:{'fill-color': c.wood, 'fill-outline-color': c.kant}},
+      {id:'skogm', type:'fill', ...src, 'source-layer':'landcover', filter:['==', ['get','class'], 'wood'],
+        paint:{'fill-pattern': 'skog-' + c.m, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, .35, 9, .85]}},
       {id:'town', type:'fill', ...src, 'source-layer':'landuse',
         filter:['in', ['get','class'], ['literal', ['residential','suburb','neighbourhood','commercial','industrial','retail']]],
         paint:{'fill-color': c.town}},
       {id:'water', type:'fill', ...src, 'source-layer':'water', paint:{'fill-color': c.water}},
+      {id:'vagor', type:'fill', ...src, 'source-layer':'water', paint:{'fill-pattern': 'vag-' + c.m, 'fill-opacity': .7}},
+      {id:'strand', type:'line', ...src, 'source-layer':'water', paint:{'line-color': c.strand, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .8, 10, 2.2, 14, 4]}},
       {id:'river', type:'line', ...src, 'source-layer':'waterway',
         filter:['in', ['get','class'], ['literal', ['river','canal']]],
         paint:{'line-color': c.water, 'line-width':['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 3]}},
       {id:'border', type:'line', ...src, 'source-layer':'boundary', filter:['==', ['get','admin_level'], 2],
         paint:{'line-color': c.border, 'line-width': 1.5, 'line-dasharray': [3, 2]}},
+      {id:'vagkant', type:'line', ...src, 'source-layer':'transportation', filter:['in', ['get','class'], ['literal', ['motorway','trunk','primary']]],
+        layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color': c.vagkant, 'line-width':['interpolate', ['linear'], ['zoom'], 5, 1.1, 10, 4.2, 14, 9]}},
       {id:'roads', type:'line', ...src, 'source-layer':'transportation',
         filter:['in', ['get','class'], ['literal', ['motorway','trunk','primary']]],
         layout:{'line-cap':'round', 'line-join':'round'},
         paint:{'line-color': c.road, 'line-width':['interpolate', ['linear'], ['zoom'], 5, 0.5, 10, 2.5, 14, 6]}},
+      {id:'husen3d', type:'fill-extrusion', ...src, 'source-layer':'building', minzoom: 13, paint:{'fill-extrusion-color': c.hus, 'fill-extrusion-height': ['coalesce', ['get','render_height'], 6], 'fill-extrusion-opacity': .9}},
+      ...FIG(c, src),
       {id:'places', type:'symbol', ...src, 'source-layer':'place',
         filter:['in', ['get','class'], ['literal', ['city','town','village']]],
         layout:{
           'text-field':['coalesce', ['get','name:sv'], ['get','name']],
           'text-font':['Noto Sans Bold'],
           'text-size':['match', ['get','class'], 'city', 18, 'town', 15, 12],
-          'text-max-width': 8, 'text-padding': 8
+          'text-max-width': 8, 'text-padding': 8, 'text-anchor': 'top', 'text-offset': [0, .1], 'text-optional': false,
+          'icon-image': ORT(c), 'icon-anchor': 'bottom', 'icon-size': ['match', ['get','class'], 'city', .85, 'town', .62, .5], 'icon-optional': true, 'icon-padding': 0
         },
         paint:{'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 2}}
     ]
@@ -1721,7 +1916,8 @@ let map = null, mapReady = null, startMarker, endMarker, carMarker, carEl, foodM
 function badge(cls, emoji){
   const el = document.createElement('div');
   el.className = 'pin ' + cls;
-  if(emoji){ const s = document.createElement('span'); s.textContent = emoji; el.append(s); }
+  if(cls === 'car') el.innerHTML = '<div class="ring"></div><div class="bild"></div>';
+  else if(emoji) el.append(spelBild(emoji));
   return el;
 }
 function mapMsg(t){ const m = $('#mapMsg'); m.textContent = t || ''; m.hidden = !t; }
@@ -1814,18 +2010,20 @@ function ensureMap(){
     addProtocol();
     map = new maplibregl.Map({
       container: 'map', style: mapStyle(pal()), interactive: false,
-      attributionControl: false, fadeDuration: 0
+      attributionControl: false, fadeDuration: 0, pitch: 40, maxPitch: 60
     });
+    map.on('styleimagemissing', e => { if(/^(skog|vag)-[dn]$/.test(e.id) && !map.hasImage(e.id)) map.addImage(e.id, kartMonster(e.id), {pixelRatio: 2.4}); });
     map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
-    startMarker = new maplibregl.Marker({element: badge('start')});
-    endMarker = new maplibregl.Marker({element: badge('end', '🏁')});
-    carEl = badge('car', carEmoji());
+    startMarker = new maplibregl.Marker({element: badge('start', 'hus')});
+    endMarker = new maplibregl.Marker({element: badge('end'), anchor: 'bottom-left', offset: [-17, 5]});
+    carEl = badge('car');
     carEl.classList.toggle('night', !!mapNight);
     carEl.setAttribute('role', 'button'); carEl.setAttribute('aria-label', 'Byt bil');
     carEl.addEventListener('click', e => { e.stopPropagation(); openCarPick(); });
     carMarker = new maplibregl.Marker({element: carEl});
-    foodEl = badge('food', '🍽️');
+    foodEl = badge('food', 'mat');
     foodMarker = new maplibregl.Marker({element: foodEl});
+    laggFigurer();
     map.on('resize', fitRoute);
     map.on('error', e => console.warn('Kartfel:', e && e.error));
   }catch(e){
@@ -1850,9 +2048,10 @@ function applyPalette(){
   const set = (id, prop, v) => { if(map.getLayer(id)) map.setPaintProperty(id, prop, v); };
   set('land','background-color',c.land); set('field','fill-color',c.field); set('wood','fill-color',c.wood);
   set('town','fill-color',c.town); set('water','fill-color',c.water); set('river','line-color',c.water);
-  set('border','line-color',c.border); set('roads','line-color',c.road);
+  set('border','line-color',c.border); set('wood','fill-outline-color',c.kant); set('skogm','fill-pattern','skog-' + c.m); set('vagor','fill-pattern','vag-' + c.m); set('strand','line-color',c.strand); set('husen3d','fill-extrusion-color',c.hus); FIG(c, {}).concat({id: 'places', layout: {'icon-image': ORT(c)}}).forEach(l => { if(map.getLayer(l.id)) map.setLayoutProperty(l.id, 'icon-image', l.layout['icon-image']); }); set('vagkant','line-color',c.vagkant);  set('roads','line-color',c.road);
   set('places','text-color',c.label); set('places','text-halo-color',c.halo);
-  set('route-casing','line-color',c.casing); set('done-casing','line-color',c.casing); set('route-left','line-color',c.left); set('route-done','line-color',c.done); set('guess-line','line-color',c.done);
+  set('route-casing','line-color',c.casing); set('done-casing','line-color',c.donek); set('route-left','line-color',c.left); set('route-done','line-color',c.done); set('guess-line','line-color',c.done);
+  stilRutt();
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if(mapNight == null) applyPalette(); });
 
@@ -1860,6 +2059,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if
 const multi = runs => ({type: 'Feature', properties: {}, geometry: {type: 'MultiLineString', coordinates: runs.map(atLeast2)}});
 const EMPTY = {type: 'FeatureCollection', features: []};
 
+// På flyg är vägen som är kvar en streckad blå linje i stället för en landsväg.
+function stilRutt(){
+  if(!trip || !map.getLayer('route-mitt')) return;
+  const f = !!trip.flight;
+  ['route-casing', 'route-left', 'route-skugga'].forEach(id => map.setLayoutProperty(id, 'visibility', f ? 'none' : 'visible'));
+  map.setPaintProperty('route-mitt', 'line-color', f ? (mapNight ? '#9cc4ff' : '#2f6fd6') : pal().mitt); map.setPaintProperty('route-mitt', 'line-width', f ? 4 : 1.8); map.setPaintProperty('route-mitt', 'line-dasharray', f ? [2.4, 1.8] : [5, 4]);
+}
 function placeRoute(){
   const c = pal();
   if(!map.getSource('route')){
@@ -1867,13 +2073,18 @@ function placeRoute(){
     map.addSource('done', {type: 'geojson', data: EMPTY});
     map.addSource('guess', {type: 'geojson', data: EMPTY});
     const lay = {'line-cap': 'round', 'line-join': 'round'};
+    const skugga = {'line-color': '#101a2c', 'line-width': 15, 'line-blur': 6, 'line-opacity': .32, 'line-translate': [2, 5]};
+    map.addLayer({id:'route-skugga', type:'line', source:'route', layout: lay, paint: skugga}, 'places');
+    map.addLayer({id:'done-skugga', type:'line', source:'done', layout: lay, paint: skugga}, 'places');
     map.addLayer({id:'route-casing', type:'line', source:'route', layout: lay, paint:{'line-color': c.casing, 'line-width': 15}}, 'places');
-    map.addLayer({id:'route-left', type:'line', source:'route', layout: lay, paint:{'line-color': c.left, 'line-width': 9}}, 'places');
+    map.addLayer({id:'route-left', type:'line', source:'route', layout: lay, paint:{'line-color': c.left, 'line-width': 11}}, 'places');
+    map.addLayer({id:'route-mitt', type:'line', source:'route', layout: {'line-join': 'round'}, paint:{'line-color': c.mitt, 'line-width': 1.8, 'line-dasharray': [5, 4]}}, 'places');
     map.addLayer({id:'guess-line', type:'line', source:'guess', layout: {'line-cap': 'butt'},
                   paint:{'line-color': c.done, 'line-width': 6, 'line-dasharray': [1.4, 1.2]}}, 'places');
-    map.addLayer({id:'done-casing', type:'line', source:'done', layout: lay, paint:{'line-color': c.casing, 'line-width': 15}}, 'places');
-    map.addLayer({id:'route-done', type:'line', source:'done', layout: lay, paint:{'line-color': c.done, 'line-width': 9}}, 'places');
+    map.addLayer({id:'done-casing', type:'line', source:'done', layout: lay, paint:{'line-color': c.donek, 'line-width': 15}}, 'places');
+    map.addLayer({id:'route-done', type:'line', source:'done', layout: lay, paint:{'line-color': c.done, 'line-width': 10}}, 'places');
   }
+  stilRutt();
   startMarker.setLngLat(trip.startPos).addTo(map);
   endMarker.setLngLat(trip.dest).addTo(map);
   carMarker.setLngLat(trip.startPos).addTo(map);
@@ -1892,10 +2103,13 @@ function fitRoute(){
   if(lastS.food) b.extend(lastS.food.pos);
   const w = map.getContainer().clientWidth;
   const pad = Math.max(48, Math.min(90, w * 0.09));
-  map.fitBounds(b, {padding: pad, duration: 0, maxZoom: 14});
+  map.fitBounds(b, {padding: pad, duration: 0, maxZoom: 14, pitch: 40});
+  const alla = []; lastS.runs.forEach(q => alla.push(...q)); alla.push(...lastS.ahead, trip.dest, trip.startPos); if(lastS.food) alla.push(lastS.food.pos);
+  passaIn(alla, pad);
 }
 
 const mapSent = {};
+let carBrg = 90;
 const lineKey = arr => { const a = arr.length ? arr[arr.length - 1] : null, b = arr[0]; const last = a && Array.isArray(a[0]) ? a[a.length - 1] : a; const first = b && Array.isArray(b[0]) ? b[0] : b;
   return arr.length + ':' + (Array.isArray(a && a[0]) ? a.length : '') + ':' + (first || '') + ':' + (last || ''); };
 function setLine(id, key, data){ if(mapSent[id] === key) return; mapSent[id] = key; map.getSource(id).setData(data()); }
@@ -1912,15 +2126,11 @@ function renderMap(S){
     foodEl.classList.toggle('past', !S.foodActive);
   }else if(foodShown){ foodMarker.remove(); foodShown = false; }
   const look = S.ahead[Math.min(6, S.ahead.length - 1)];
-  carEl.classList.toggle('right', look[0] >= S.pos[0]);
-  // Flyg: ett plan som vrids i färdriktningen (emojin pekar snett uppåt höger, 45°).
-  const plane = !!(trip && trip.flight);
-  carEl.classList.toggle('plane', plane);
-  if(plane){
-    const sp = carEl.querySelector('span'); if(sp.textContent !== '✈️') sp.textContent = '✈️';
-    const la = S.pos[1] * Math.PI / 180, brg = Math.atan2((look[0] - S.pos[0]) * Math.cos(la), look[1] - S.pos[1]) * 180 / Math.PI;
-    if(look[0] !== S.pos[0] || look[1] !== S.pos[1]) carEl.style.setProperty('--rot', (brg - 45).toFixed(1) + 'deg');
-  }else{ const sp = carEl.querySelector('span'); if(sp.textContent === '✈️') sp.textContent = carEmoji(); }
+  // Fordonet vrids i färdriktningen: 24 färdiga bilder. Står bilen still behålls den senaste riktningen.
+  const la = S.pos[1] * Math.PI / 180, dx = (look[0] - S.pos[0]) * Math.cos(la), dy = look[1] - S.pos[1];
+  if(Math.hypot(dx, dy) > 1e-6) carBrg = Math.atan2(dx, dy) * 180 / Math.PI;
+  sattRikt(carEl.querySelector('.bild'), trip && trip.flight ? 'flygplan' : carId(), carBrg);
+  carEl.style.setProperty('--brg', carBrg.toFixed(0) + 'deg');
   carEl.classList.toggle('est', S.estimated);
   if(fittedVersion !== S.version){ fittedVersion = S.version; fitRoute(); schedulePrefetch(); }
 }
@@ -1928,6 +2138,8 @@ function renderMap(S){
 /* ================= Prickarna =================
    Tända prickar = tid kvar. Släckta = körtid hittills. Stopp ändrar ingenting.
    En prick tänds bara igen om tiden kvar har ökat med mer än tre minuter. */
+// Bilden ovanför en lykta: maten eller ett kommande spelpaket.
+function lyktBild(el, id){ if((el.dataset.b || '') === id) return; el.dataset.b = id; const g = el.querySelector('.sp'); if(g) g.remove(); if(id) el.append(spelBild(id)); }
 function dotUnit(){
   const D = trip.plan.duration;
   return D / 600 <= 24 ? 600 : D / 1800 <= 24 ? 1800 : 3600;
@@ -1941,7 +2153,7 @@ function renderDots(S, remSec, foodSec){
   const passed = Math.max(0, Math.floor(S.movingSec / unit + 1e-6));
   const n = Math.max(1, passed + shownLeft);
   const box = $('#dots');
-  while(box.children.length < n){ const s = document.createElement('span'); s.className = 'dot'; box.append(s); }
+  while(box.children.length < n){ const s = document.createElement('span'); s.className = 'dot'; s.append(document.createElement('i')); box.append(s); }
   while(box.children.length > n) box.lastChild.remove();
   // Pricken där maten kommer får en tallrik, så att barnen kan räkna prickar fram till maten.
   const fi = foodSec == null ? -1 : Math.min(n - 1, passed + Math.max(0, Math.ceil(foodSec / unit - 1e-6) - 1));
@@ -1953,10 +2165,14 @@ function renderDots(S, remSec, foodSec){
     el.classList.toggle('part', i === part);
     if(i === part) el.style.setProperty('--f', fill.toFixed(3)); else el.style.removeProperty('--f');
     el.classList.toggle('food', i === fi);
-    el.textContent = i === fi ? '🍽️' : '';
+    lyktBild(el, i === fi ? 'mat' : '');
     if(grew && i >= n - grew){ el.classList.remove('back'); void el.offsetWidth; el.classList.add('back'); }
   });
-  $('#dotNote').textContent = 'Varje prick är ' + (unit === 600 ? '10 minuter' : unit === 1800 ? '30 minuter' : '1 timme');
+  // Bilen på vägen: den når lyktan precis när den släcks.
+  box.style.setProperty('--lw', (n > 26 ? 10 : n > 16 ? 13 : 17) + 'px');
+  box.style.setProperty('--lb', Math.max(16, Math.min(40, (box.clientWidth || 900) / n * .82)).toFixed(0) + 'px');
+  const mb = $('#miniBil'); mb.style.left = (Math.min(1, (passed + (shownLeft > 0 ? 1 - fill : 0)) / n) * 100).toFixed(2) + '%'; sattFordon(mb, trip.flight ? 'flygplan' : carId());
+  $('#dotNote').textContent = 'Varje lykta är ' + (unit === 600 ? '10 minuter' : unit === 1800 ? '30 minuter' : '1 timme');
 }
 
 function fmtDur(sec){
@@ -2016,8 +2232,8 @@ function render(){
   if(mode === 'sim') $('#simLabel').textContent =
     `${Math.round(sim.along / sim.g.len * 100)} % av ${sim.base ? 'den planerade vägen' : 'den omräknade vägen'}`;
 
-  if(S.remM < 100){ if(!arrivedShown){ arrivedShown = true; $('#arrive').classList.add('on'); } }
-  else { arrivedShown = false; $('#arrive').classList.remove('on'); }
+  if(S.remM < 100){ if(!arrivedShown){ arrivedShown = true; visaFramme(); } }
+  else { if(arrivedShown) stangFramme(); arrivedShown = false; if(S.remM < 8000 || remSec < 600) laddaFilm().catch(() => {}); }
 }
 
 function setMode(m){
@@ -2108,6 +2324,7 @@ const GAMES = [
   {id: 'pizzabagaren', t: 'Pizzabagaren', i: '🍕', c: 'lugn'},
   {id: 'dinosaurie', t: 'Dinosauriegrävningen', i: '🦕', c: 'lugn'},
   {id: 'skuggspelet', t: 'Skuggspelet', i: '👤', c: 'lugn'},
+  {id: 'kulbanan', t: 'Kulbanan', i: '🔮', c: 'lugn'},
   // Husdjuret finns hela resan och ingår inte i turordningen.
   {id: 'husdjuret', t: 'Husdjuret', i: '🐣', c: 'alltid'},
   {id: 'slangbellan', t: 'Slangbellan', i: '🎯', c: 'aktiv'}, {id: 'ballonger', t: 'Ballonger', i: '🎈', c: 'aktiv'},
@@ -2120,7 +2337,7 @@ const GAMES = [
 ];
 const gameById = id => GAMES.find(g => g.id === id);
 // Ändras spellistan ändras ordningen; versionen ingår i fröet och i kontrollkoden.
-const GAMES_VERSION = 17;
+const GAMES_VERSION = 18;
 const GSET_KEY = 'hur-langt-kvar-spel';
 let gset = {level: 'small', sound: true, on: true};
 try{ Object.assign(gset, JSON.parse(localStorage.getItem(GSET_KEY) || '{}')); }catch(e){}
@@ -2205,9 +2422,16 @@ function sayGame(text){
     const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
 }
 let shelfKey = '', gInfo = null;
+// Ett nytt spel ligger i ett paket tills barnet trycker på det.
+function oppnaPaket(b, x){
+  if(!x.ny || b.classList.contains('oppnas')) return;
+  b.classList.add('oppnas'); chime();
+  for(let i = 0; i < 16; i++){ const s = document.createElement('span'), v = i / 16 * 6.283, l = 50 + Math.random() * 45; s.className = 'smul'; s.style.cssText = `background:${['#ee4035', '#ffc62e', '#35b04a', '#2f7fe8', '#ff78ad'][i % 5]};--dx:${(Math.cos(v) * l).toFixed(0)}px;--dy:${(Math.sin(v) * l - 20).toFixed(0)}px;--r:${i * 50}deg`; b.append(s); }
+  setTimeout(() => { delete x.ny; if(trip && active() === trip) save(); sayGame(gameById(x.id).t + '!'); shelfKey = ''; if(trip) render(); }, 620);
+}
 function updateGames(T, S){
   const shelf = $('#shelf');
-  if(!gset.on){ shelf.innerHTML = ''; shelfKey = ''; [...$('#dots').children].forEach(d => { delete d.dataset.g; d.classList.remove('gnextdot'); }); gInfo = null; gameStatusText(T); return; }
+  if(!gset.on){ shelf.innerHTML = ''; shelfKey = ''; [...$('#dots').children].forEach(d => { if(!d.classList.contains('food')) lyktBild(d, ''); d.classList.remove('gnextdot'); }); gInfo = null; gameStatusText(T); return; }
   const G = gmOf(T), iv = gInterval(), now = S.now;
   // Spelen räknar med hur långt resan som mest har kommit, så att en position som hoppar bakåt inte nollställer
   // ringen. Framåt får resan bara gå ungefär så fort som tiden går (1,6 gånger planerad takt), så att en felaktig
@@ -2225,9 +2449,9 @@ function updateGames(T, S){
   while(G.list.length < reached){
     const k = G.list.length, j = J0 - k + G.bonus;
     const id = pickGame(T, G.ptr, G.list, k, Math.max(0, j) * iv, now);
-    G.list.push({id, at: now, m: Math.max(0, j) * iv}); added = id;
+    G.list.push({id, at: now, m: Math.max(0, j) * iv, ny: 1}); added = id;
   }
-  if(added){ if(T === trip) save(); chime(); setTimeout(() => sayGame('Nu finns ett nytt spel: ' + gameById(added).t + '!'), 500); }
+  if(added){ if(T === trip) save(); chime(); setTimeout(() => sayGame('Du har fått ett paket! Tryck på det för att se vilket spel som är i.'), 500); }
   // Nästa punkt och förhandsvisning av de kommande spelen (utan att flytta något på riktigt).
   // Nästa punkt; i början av resan är det den första punkten, minst 15 minuter in.
   const jn = Math.min(c - 1, J0), hasNext = jn >= 1;
@@ -2240,7 +2464,7 @@ function updateGames(T, S){
   gInfo = {upcoming, toNext, count: G.list.length, J0};
   // Hyllan: de två senaste spelen, och nästa spel som en grå ikon med en ring som fylls.
   const avail = G.list.slice(-2), sleepy = avail.length === 2 && hasNext && toNext < 300;
-  const key = avail.map(x => x.id).join() + '|' + sleepy + '|' + (upcoming[0] ? upcoming[0].id : '') + '|' + Math.round(p * 50);
+  const key = avail.map(x => x.id + (x.ny ? '*' : '')).join() + '|' + sleepy + '|' + (upcoming[0] ? upcoming[0].id : '') + '|' + Math.round(p * 50);
   if(key !== shelfKey){
     const fresh = added;
     shelfKey = key;
@@ -2248,32 +2472,34 @@ function updateGames(T, S){
     // Husdjuret först, hela resan; sedan de två spel som just nu finns.
     GAMES.filter(g => g.c === 'alltid').forEach(g => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'gbtn always';
-      b.innerHTML = `<span class="gi">${g.i}</span><span></span>`; b.lastChild.textContent = g.t;
+      b.innerHTML = '<span></span>'; b.prepend(spelBild(g.id)); b.lastChild.textContent = g.t;
       b.setAttribute('aria-label', 'Spela ' + g.t); b.addEventListener('click', () => openGame(g.id)); shelf.append(b);
     });
     avail.forEach((x, idx) => {
       const g = gameById(x.id), b = document.createElement('button');
       b.type = 'button'; b.className = 'gbtn' + (sleepy && idx === 0 ? ' sleepy' : '') + (x.id === fresh ? ' new' : '');
-      b.innerHTML = `<span class="gi">${g.i}</span><span></span>`; b.lastChild.textContent = g.t;
+      b.innerHTML = '<span></span>'; b.prepend(spelBild(x.ny ? 'paket' : g.id)); b.lastChild.textContent = x.ny ? 'Nytt spel!' : g.t;
+      if(x.ny){ b.classList.add('paket'); b.setAttribute('aria-label', 'Öppna paketet med ett nytt spel'); b.addEventListener('click', () => oppnaPaket(b, x)); shelf.append(b); return; }
       b.setAttribute('aria-label', 'Spela ' + g.t + (sleepy && idx === 0 ? ', somnar snart' : ''));
       b.addEventListener('click', () => openGame(x.id));
       shelf.append(b);
     });
     if(upcoming[0]){
-      const g = gameById(upcoming[0].id), d = document.createElement('div');
+      const d = document.createElement('div');
       d.className = 'gnext'; d.setAttribute('aria-label', 'Nästa spel kommer snart');
-      d.innerHTML = `<div class="ring" style="--p:${p.toFixed(3)}"><span>${g.i}</span></div>`;
+      d.innerHTML = `<div class="ring" style="--p:${p.toFixed(3)}"><span class="in"></span></div>`; d.querySelector('.in').append(spelBild('paket'));
       shelf.append(d);
     }
   }
   // Ikoner ovanför prickarna där de kommande spelen låses upp.
   const unit = dotUnit(), dots = [...$('#dots').children], n = dots.length;
-  dots.forEach(d => { delete d.dataset.g; d.classList.remove('gnextdot'); });
+  const paket = {};
   upcoming.forEach((u, q) => {
     // Ikonen sitter på den prick som pågår när spelet låses upp.
     const i = n - Math.ceil(u.j * iv / unit - 1e-6);
-    if(i >= 0 && i < n && !dots[i].classList.contains('food')){ dots[i].dataset.g = gameById(u.id).i; dots[i].classList.toggle('gnextdot', q === 0); }
+    if(i >= 0 && i < n && !dots[i].classList.contains('food')){ paket[i] = q === 0 ? 2 : paket[i] || 1; }
   });
+  dots.forEach((d, i) => { if(!d.classList.contains('food')) lyktBild(d, paket[i] ? 'paket' : ''); d.classList.toggle('gnextdot', paket[i] === 2); });
   gameStatusText(T);
 }
 function gameStatusText(T){
@@ -2307,7 +2533,7 @@ $('#codeBtn').addEventListener('click', () => {
 $('#codeReset').addEventListener('click', () => { if(trip) setCode(active(), null); });
 function openGame(id){
   const g = gameById(id);
-  $('#gameName').textContent = g.i + ' ' + g.t;
+  $('#gameName').textContent = g.t; $('#gameName').prepend(spelBild(g.id));
   $('#gameFrame').src = `spel.html?id=${encodeURIComponent(id)}&level=${gset.level}&sound=${gset.sound ? 1 : 0}`;
   $('#gameOv').hidden = false;
   $('#panel').classList.remove('on'); $('#adultBtn').setAttribute('aria-expanded', 'false');
@@ -2335,14 +2561,17 @@ paintGameSegs();
 /* ================= Välj bil =================
    Ett tryck på bilen på kartan visar fordon att välja mellan. Valet sparas i enheten. Alla emojier
    är sedda från sidan och vänds efter färdriktningen som förut. */
-const CARS = [['🚗', 'Röd bil'], ['🚙', 'Blå bil'], ['🏎️', 'Racerbil'], ['🚕', 'Taxi'], ['🚓', 'Polisbil'], ['🚑', 'Ambulans'],
-  ['🚒', 'Brandbil'], ['🚐', 'Minibuss'], ['🚌', 'Buss'], ['🛻', 'Pickup'], ['🚚', 'Lastbil'], ['🚜', 'Traktor']];
+const CARS = [['🚗', 'Röd bil', 'rodbil'], ['🚙', 'Blå bil', 'blabil'], ['🏎️', 'Racerbil', 'racerbil'], ['🚕', 'Taxi', 'taxi'], ['🚓', 'Polisbil', 'polisbil'], ['🚑', 'Ambulans', 'ambulans'],
+  ['🚒', 'Brandbil', 'brandbil'], ['🚐', 'Minibuss', 'minibuss'], ['🚌', 'Buss', 'buss'], ['🛻', 'Pickup', 'pickup'], ['🚚', 'Lastbil', 'lastbil'], ['🚜', 'Traktor', 'traktor']];
+// Valet sparas som emoji, som i äldre versioner, så att barnens val följer med.
 const carEmoji = () => CARS.some(c => c[0] === gset.car) ? gset.car : '🚗';
+const carId = () => CARS.find(c => c[0] === carEmoji())[2];
+function visaHemBil(){ const b = $('#hemBil'), k = FORDON.indexOf(carId()); b.style.backgroundPosition = `${k % 4 * 100 / 3}% ${Math.floor(k / 4) * 50}%`; }
 function openCarPick(){
   if(trip && trip.flight) return;   // under flyg är det alltid ett plan
   const grid = $('#carGrid'); grid.innerHTML = '';
-  CARS.forEach(([e, name]) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = e;
+  CARS.forEach(([e, name, id]) => {
+    const b = document.createElement('button'); b.type = 'button'; const f = document.createElement('div'); f.className = 'fo'; sattFordon(f, id); b.append(f);
     b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(e === carEmoji()));
     b.addEventListener('click', ev => { ev.stopPropagation(); pickCar(e, name); });
     grid.append(b);
@@ -2352,14 +2581,160 @@ function openCarPick(){
 function pickCar(e, name){
   gset.car = e; saveGset();
   $('#carPick').hidden = true;
-  if(carEl){ carEl.querySelector('span').textContent = e; carEl.classList.remove('pop'); void carEl.offsetWidth; carEl.classList.add('pop'); }
+  if(carEl){ carEl.classList.remove('pop'); void carEl.offsetWidth; carEl.classList.add('pop'); }
+  visaHemBil(); if(trip) render();
   chime(); sayGame(name + '!');
 }
 $('#carPick').addEventListener('click', e => { if(e.target === $('#carPick')) $('#carPick').hidden = true; });
 
+/* ================= Grafiken: bilder, himmel och Framme =================
+   Fordonen och spelbilderna är ritade i 3D i förväg och ligger som färdiga bildark i mappen bilder.
+   Kartan och resvyn behöver därför inte räkna någon 3D under resan. */
+const BILDER = 'bilbingo,memory,pussel,vadkommersen,forstabokstaven,rakna,farglagg,prickar,koppla,klapadockan,byggbilen,hanoi,labyrint,hittafelen,tagbanan,fiskdammen,klockan,saga,brandkaren,pizzabagaren,dinosaurie,skuggspelet,kulbanan,husdjuret,slangbellan,ballonger,helikoptern,kurragomma,godis,parkera,musik,panelen,masken,murbrytaren,pip,fargminnet,papperskorgen,bilskroten,paket,mat,gran,lovtrad,hus'.split(',');
+const FORDON = ['rodbil', 'blabil', 'racerbil', 'taxi', 'polisbil', 'ambulans', 'brandbil', 'minibuss', 'buss', 'pickup', 'lastbil', 'traktor', 'flygplan'];
+const bildPos = (k, n) => `${(k % n) / (n - 1) * 100}% ${Math.floor(k / n) / (n - 1) * 100}%`;
+function spelBild(id){ const s = document.createElement('span'); s.className = 'sp'; s.setAttribute('aria-hidden', 'true'); s.style.backgroundPosition = bildPos(Math.max(0, BILDER.indexOf(id)), 7); return s; }
+function sattFordon(el, id){ if(el.dataset.f === id) return; el.dataset.f = id; el.style.backgroundPosition = bildPos(Math.max(0, FORDON.indexOf(id)), 4); }
+// Fordonet på kartan: 24 färdiga bilder, en för var femtonde grad (0 = norrut).
+function sattRikt(el, id, brg){
+  const k = ((Math.round(brg / 15) % 24) + 24) % 24, key = id + k; if(el.dataset.k === key) return; el.dataset.k = key;
+  if(el.dataset.f !== id){ el.dataset.f = id; el.style.backgroundImage = `url(bilder/kor-${id}.webp)`; }
+  el.style.backgroundPosition = `${k % 6 * 20}% ${Math.floor(k / 6) * 100 / 3}%`;
+}
+
+/* Himlen: färgerna följer solens höjd där bilen är. Ritas bara om när solen har flyttat sig märkbart. */
+const HIMMEL = {
+  dag: [[-.833, '#93aee0', '#f0c8c0', '#ffc890', '#a9c06a', '#8aa855'], [4, '#86c0ee', '#c4dff3', '#ffeccb', '#9dd078', '#80bd5e'], [14, '#6fb9f2', '#a9d8f8', '#dff1fb', '#93d474', '#7cc25f']],
+  natt: [[-16, '#0a1230', '#131d44', '#1f2b57', '#1d3b34', '#162d29'], [-8, '#16224f', '#26336a', '#4a4478', '#23443a', '#1a342e'], [-.834, '#2f3f82', '#5c4b90', '#9c5578', '#3c5a45', '#2c4637']]
+};
+function mixF(a, b, t){ const p = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, '0')).join(''); }
+let skyKey = '', solLage = 'dag';
+function setSky(alt, lat, lon, now){
+  const natt = alt < -.833, upp = sunAltitude(lat, lon, now + 600000) > alt, key = Math.round(alt * 3) + '|' + natt + upp;
+  if(key === skyKey) return; skyKey = key;
+  const L = natt ? HIMMEL.natt : HIMMEL.dag; let i = 0; while(i < L.length - 2 && alt > L[i + 1][0]) i++;
+  const t = Math.max(0, Math.min(1, (alt - L[i][0]) / (L[i + 1][0] - L[i][0]))), st = document.body.style;
+  ['--h1', '--h2', '--h3', '--m1', '--m2'].forEach((n, k) => st.setProperty(n, mixF(L[i][k + 1], L[i + 1][k + 1], t)));
+  st.setProperty('--stj', natt ? Math.max(.25, Math.min(1, (-alt - .8) / 10)).toFixed(2) : 0);
+  st.setProperty('--moln', natt ? .16 : .85);
+  const h = Math.max(0, Math.min(1, alt / 45)); st.setProperty('--sx', natt ? '84%' : (upp ? 10 + h * 20 : 90 - h * 20) + '%'); st.setProperty('--sy', natt ? '12%' : (52 - h * 44) + '%');
+  document.body.classList.toggle('natt', natt); document.body.classList.toggle('dag', !natt);
+  // Tre ljus för de färdiga landskapen: dag, kväll (låg sol) och natt.
+  solLage = natt ? 'natt' : alt < 7 ? 'kvall' : 'dag'; ['dag', 'kvall', 'natt'].forEach(l => document.body.classList.toggle('l-' + l, l === solLage));
+}
+// Innan en resa har startat visas himlen för mitten av Sverige just nu.
+function hemHimmel(){ if(!trip) setSky(sunAltitude(59.5, 16.5, Date.now()), 59.5, 16.5, Date.now()); }
+(function(){
+  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647, L = [];
+  for(let i = 0; i < 90; i++) L.push(`<circle cx="${(r() * 1200).toFixed(0)}" cy="${(r() * 800).toFixed(0)}" r="${(.7 + r() * 1.5).toFixed(1)}" opacity="${(.4 + r() * .6).toFixed(2)}"/>`);
+  const moln = (x, y, w) => `<svg class="moln" style="left:${x}%;top:${y}%;width:${w}px" viewBox="0 0 200 80"><path d="M30 72a26 26 0 0 1 2-52 40 40 0 0 1 74-6 30 30 0 0 1 46 16 22 22 0 0 1 14 42z"/></svg>`;
+  const h = $('#himmel');
+  h.innerHTML = `<svg class="stj" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="#fff" width="100%" height="100%">${L.join('')}</svg><div class="sol"></div>${moln(8, 9, 190)}${moln(66, 5, 230)}${moln(38, 22, 130)}${moln(84, 27, 150)}
+    <div class="startbild"><div class="startbil" id="hemBil"></div></div>`;
+  hemHimmel(); setInterval(hemHimmel, 120000);
+  // Flaggorna vajar en liten stund då och då, inte hela tiden, för att spara batteri.
+  setInterval(() => { if(!trip || document.hidden || !$('#gameOv').hidden) return; document.querySelectorAll('.pin.end,.minimal').forEach(e => { e.classList.remove('vaj'); void e.offsetWidth; e.classList.add('vaj'); }); }, 20000);
+})();
+
+/* Kartans mönster: små granar i skogen och vågor på vattnet, ritade en gång. */
+function kartMonster(id){
+  const natt = id.endsWith('-n'), c = document.createElement('canvas'), n = 128; c.width = c.height = n; const x = c.getContext('2d');
+  if(id.startsWith('skog')){
+    [[22, 34, 1], [80, 22, .8], [52, 74, 1.1], [104, 84, .9], [18, 108, .8], [76, 122, 0]].forEach(([a, b, s]) => { if(!s) return;
+      x.fillStyle = natt ? 'rgba(0,0,0,.22)' : 'rgba(40,80,40,.16)'; x.beginPath(); x.ellipse(a + 5, b + 3, 11 * s, 4 * s, 0, 0, 7); x.fill();
+      [[0, 11, 13], [-9, 9, 11], [-17, 6, 10]].forEach(([dy, w, h], k) => { x.fillStyle = natt ? ['#1f4a33', '#25563b', '#2c6244'][k] : ['#6fae5c', '#7dba67', '#8cc674'][k]; x.beginPath(); x.moveTo(a - w * s, b + dy * s); x.lineTo(a + w * s, b + dy * s); x.lineTo(a, b + (dy - h) * s); x.fill(); }); });
+  }else{ x.strokeStyle = natt ? 'rgba(150,190,235,.20)' : 'rgba(255,255,255,.55)'; x.lineWidth = 3; x.lineCap = 'round';
+    [[14, 30], [76, 58], [30, 98]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 9, b - 9, a + 18, b); x.quadraticCurveTo(a + 27, b + 9, a + 36, b); x.stroke(); }); }
+  return x.getImageData(0, 0, n, n);
+}
+
+/* Kartans figurer: träd, hus och fjäll som står upp på den lutade kartan. */
+const FIGURER = ['gran', 'granar', 'lov', 'by', 'stad', 'berg'];
+function laggFigurer(){
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}); c.width = im.width; c.height = im.height; x.drawImage(im, 0, 0);
+    const h = im.height; FIGURER.forEach((id, k) => { const a = x.getImageData(k * h, 0, h, h), b = new ImageData(new Uint8ClampedArray(a.data), h, h);
+      for(let i = 0; i < b.data.length; i += 4){ b.data[i] *= .48; b.data[i + 1] *= .58; b.data[i + 2] *= .72; }
+      try{ if(!map.hasImage(id + '-d')){ map.addImage(id + '-d', a, {pixelRatio: 2}); map.addImage(id + '-n', b, {pixelRatio: 2}); } }catch(e){} });
+  }; im.src = 'bilder/kartfigurer.webp';
+}
+/* Med lutad karta räcker det inte att passa in resan rakt uppifrån: mät var vägen hamnar på skärmen och justera. */
+function passaIn(punkter, pad){
+  const c = map.getContainer(), W = c.clientWidth, H = c.clientHeight; if(W < 40 || H < 40) return;
+  const st = Math.ceil(punkter.length / 160), P = punkter.filter((_, i) => i % st === 0 || i === punkter.length - 1), py = Math.min(pad, H * .2);
+  for(let n = 0; n < 5; n++){
+    let a = 1e9, b = 1e9, d = -1e9, e = -1e9; P.forEach(p => { const q = map.project(p); a = Math.min(a, q.x); b = Math.min(b, q.y); d = Math.max(d, q.x); e = Math.max(e, q.y); });
+    if(!isFinite(a + b + d + e)) return;
+    const mitt = map.unproject([(a + d) / 2, (b + e) / 2 - 6]), z = Math.min(14, map.getZoom() + Math.log2(Math.min((W - 2 * pad) / Math.max(1, d - a), (H - 2 * py) / Math.max(1, e - b))) * .9);
+    map.jumpTo({center: mitt, zoom: Math.max(1, z)});
+  }
+}
+
+/* ================= Framme =================
+   En kort film i 3D (spel/lib/framme3d.js): fordonet kommer körande, spränger målbandet och bromsar in med publik,
+   konfetti och fyrverkeri. Filen laddas i förväg när resan närmar sig slutet. Går 3D inte att visa kommer den enkla bilden. */
+let fest = 0, filmen = null, filmLaddas = null;
+function laddaFilm(){ if(window.HLK_FRAMME) return Promise.resolve(); return filmLaddas = filmLaddas || new Promise((ok, fel) => { const s = document.createElement('script'); s.src = 'spel/lib/framme3d.js'; s.onload = ok; s.onerror = () => { filmLaddas = null; fel(new Error('filmen kunde inte laddas')); }; document.head.append(s); }); }
+function stangFramme(){
+  fest++; const a = $('#arrive'); a.classList.remove('on', 'tre', 'klar', 'fram');
+  if(filmen){ try{ filmen.stopp(); }catch(e){} filmen = null; }
+  const c = $('#arrive3'); c.replaceWith(c.cloneNode(false));   // en ny yta nästa gång
+}
+function visaFramme(){
+  stangFramme();
+  const T = active(), S = lastS, fly = !!T.flight, a = $('#arrive'), nr = fest, lugn = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#arriveT').textContent = fly ? 'VI HAR LANDAT!' : 'FRAMME!'; $('#arriveT').classList.toggle('lang', fly);
+  sattFordon($('#arriveBil'), fly ? 'flygplan' : carId());
+  $('#arriveU').textContent = !fly && S && S.drivenM > 1000 ? `Ni har åkt ${fmtKm(S.drivenM / 1000)}!` : '';
+  if(!lugn) a.classList.add('tre'); a.classList.add('on');
+  const enkel = () => { if(nr !== fest) return; a.classList.remove('tre'); chime(); setTimeout(() => sayGame(fly ? 'Vi har landat!' : 'Hurra! Nu är vi framme!'), 700); if(!lugn) festKonfetti(nr); };
+  if(lugn){ enkel(); return; }
+  laddaFilm().then(() => new Promise(r => setTimeout(r, 60))).then(() => {
+    if(nr !== fest) return;
+    filmen = HLK_FRAMME.starta($('#arrive3'), {lage: solLage, fordon: fly ? 'flygplan' : carId(), text: fly ? 'VI HAR LANDAT!' : 'FRAMME!', mal: String(T.to || '').split(/[,(]/)[0].trim(),
+      ljud: n => { if(nr !== fest) return; festLjud(n); if(n === 'mal') sayGame(fly ? 'Vi har landat!' : 'Hurra! Nu är vi framme!'); if(n === 'hurra') a.classList.add('fram'); }});
+    a.classList.add('klar'); festLjud(fly ? 'plan' : 'motor');
+  }).catch(e => { console.warn('Framme i 3D kunde inte visas.', e); if(filmen){ try{ filmen.stopp(); }catch(x){} filmen = null; } enkel(); });
+}
+// Filmens ljud görs på plats: motor, bromsar, tuta, jubel och smällar.
+function festLjud(typ){
+  if(!gset.sound) return;
+  try{
+    gAudio = gAudio || new (window.AudioContext || window.webkitAudioContext)(); const c = gAudio, t = c.currentTime + .01;
+    if(!festLjud.b){ festLjud.b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = festLjud.b.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const brus = (t0, l, f0, f1, v, ty, q) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = festLjud.b; s.loop = true; f.type = ty || 'bandpass'; f.Q.value = q || .8; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + l); g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + Math.min(.12, l * .2)); g.gain.exponentialRampToValueAtTime(.0001, t0 + l); s.connect(f).connect(g).connect(c.destination); s.start(t0, Math.random()); s.stop(t0 + l + .05); };
+    const ton = (t0, l, f0, f1, v, ty) => { const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = ty === 'sawtooth' ? 520 : 4000; o.type = ty || 'triangle'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + l); g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + .03); g.gain.setValueAtTime(v, t0 + l * .7); g.gain.exponentialRampToValueAtTime(.0001, t0 + l); o.connect(f).connect(g).connect(c.destination); o.start(t0); o.stop(t0 + l + .05); };
+    if(typ === 'motor'){ ton(t, 3.6, 82, 128, .10, 'sawtooth'); ton(t, 3.6, 41, 64, .12, 'sawtooth'); }
+    if(typ === 'plan') brus(t, 4.6, 500, 1500, .10, 'bandpass', .5);
+    if(typ === 'broms'){ brus(t, .75, 2600, 1500, .10, 'bandpass', 7); ton(t, .5, 90, 45, .08, 'sawtooth'); }
+    if(typ === 'tut') [0, .28].forEach(d => [392, 494].forEach(f => ton(t + d, .2, f, f, .07, 'square')));
+    if(typ === 'pang'){ brus(t, .6, 1400, 160, .09, 'lowpass'); brus(t + .25, .5, 5200, 3600, .025, 'bandpass', 2); }
+    if(typ === 'mal'){ brus(t, .5, 900, 300, .20, 'lowpass'); [523, 659, 784, 1047].forEach((f, i) => ton(t + .12 + i * .11, i === 3 ? .7 : .16, f, f, .09)); }
+    if(typ === 'mal' || typ === 'hurra') for(let i = 0; i < 5; i++) brus(t + i * .16, 1.9, 700 + i * 160, 1050 + i * 130, .045, 'bandpass', 2.4);
+  }catch(e){}
+}
+function festKonfetti(nr){
+  const a = $('#arrive'), cv = $('#arriveC');
+  const q = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, x = cv.getContext('2d'); cv.width = W * q; cv.height = H * q; x.setTransform(q, 0, 0, q, 0, 0);
+  const F = ['#ee4035', '#ffc62e', '#35b04a', '#2f7fe8', '#ff78ad', '#955be0', '#ffffff'], P = [], R = (a, b) => a + Math.random() * (b - a); let t0 = performance.now(), sist = t0, nasta = 1.9;
+  const tick = now => {
+    if(nr !== fest || !a.classList.contains('on')){ x.clearRect(0, 0, W, H); return; }
+    const t = (now - t0) / 1000, dt = Math.min(.05, (now - sist) / 1000); sist = now; x.clearRect(0, 0, W, H);
+    if(t > 1.8 && t < 9 && P.length < 260) for(let i = 0; i < 2; i++) P.push({k: 1, x: R(0, W), y: -12, vx: R(-30, 30), vy: R(90, 190), r: R(0, 6), vr: R(-6, 6), s: R(6, 12), c: F[Math.random() * 7 | 0], l: 9});
+    if(t > nasta && t < 9.5){ nasta = t + R(.55, 1.1); const cx = R(W * .1, W * .9), cy = R(H * .08, H * .36), c = F[Math.random() * 7 | 0], v = R(120, 230); for(let i = 0; i < 46; i++){ const g = i / 46 * 6.283, w = v * R(.75, 1.05); P.push({k: 0, x: cx, y: cy, vx: Math.cos(g) * w, vy: Math.sin(g) * w, c: i % 5 ? c : '#ffffff', l: R(.9, 1.4), m: 1.4}); } }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; p.l -= dt; if(p.l <= 0 || p.y > H + 20){ P.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt;
+      x.fillStyle = p.c; if(p.k){ p.r += p.vr * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.r * 1.7)); x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66); x.restore(); }
+      else{ p.vx *= 1 - 1.6 * dt; p.vy = p.vy * (1 - 1.6 * dt) + 70 * dt; x.globalAlpha = Math.min(1, p.l / p.m * 1.6); x.beginPath(); x.arc(p.x, p.y, 3.2, 0, 7); x.fill(); x.globalAlpha = 1; } }
+    if(P.length || t < 9.5) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 /* ================= Starta och avsluta ================= */
 function show(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.body.classList.toggle('resa', id === 'trip');
+  if(id !== 'trip'){ document.body.classList.remove('flyg'); hemHimmel(); visaHemBil(); }
 }
 function startTrip(t, restored){
   trip = t;
@@ -2372,8 +2747,7 @@ function startTrip(t, restored){
   arrivedShown = false; lastS = null;
   save();
   $('#destName').textContent = (t.flight ? '✈️ ' : '') + 'Till ' + t.to;
-  $('#arriveE').textContent = t.flight ? '✈️' : '🎉';
-  $('#arriveT').textContent = t.flight ? 'Vi har landat!' : 'Framme!';
+  document.body.classList.toggle('flyg', !!t.flight);
   show('trip');
   mapMsg('');
   setMode(t.flight ? 'flyg' : t.demo ? 'sim' : 'gps');
@@ -2395,7 +2769,7 @@ function endTrip(){
   if(wake){ wake.release(); wake = null; }
   $('#panel').classList.remove('on');
   $('#adultBtn').setAttribute('aria-expanded', 'false');
-  $('#arrive').classList.remove('on');
+  stangFramme();
   show('setup');
 }
 $('#endBtn').addEventListener('click', endTrip);
@@ -2486,13 +2860,14 @@ $('#adultBtn').addEventListener('click', () => {
   if($('#panel').classList.contains('on')){ setPanel(false); return; }
   if(Date.now() < adultUntil) setPanel(true); else openLock();
 });
-$('#arrive').addEventListener('click', () => $('#arrive').classList.remove('on'));
+$('#arrive').addEventListener('click', stangFramme);
 
 // Spara appen i enheten så att den går att öppna utan uppkoppling (kräver https eller localhost och filen sw.js bredvid).
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('Kunde inte spara appen för användning utan nät.', e));
 }
 
+visaHemBil();
 // Fortsätt en pågående resa om sidan laddas om.
 try{
   const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
