@@ -2678,6 +2678,7 @@ function laddaFilm(){ if(window.HLK_FRAMME) return Promise.resolve(); return fil
 function stangFramme(){
   fest++; const a = $('#arrive'); a.classList.remove('on', 'tre', 'klar', 'fram');
   if(filmen){ try{ filmen.stopp(); }catch(e){} filmen = null; }
+  $('#gameFrame').style.display = '';
   const c = $('#arrive3'); c.replaceWith(c.cloneNode(false));   // en ny yta nästa gång
 }
 function visaFramme(){
@@ -2686,6 +2687,7 @@ function visaFramme(){
   $('#arriveT').textContent = fly ? 'VI HAR LANDAT!' : 'FRAMME!'; $('#arriveT').classList.toggle('lang', fly);
   sattFordon($('#arriveBil'), fly ? 'flygplan' : carId());
   $('#arriveU').textContent = !fly && S && S.drivenM > 1000 ? `Ni har åkt ${fmtKm(S.drivenM / 1000)}!` : '';
+  $('#gameFrame').style.display = 'none';   // ett öppet spel vilar medan filmen visas
   if(!lugn) a.classList.add('tre'); a.classList.add('on');
   const enkel = () => { if(nr !== fest) return; a.classList.remove('tre'); chime(); setTimeout(() => sayGame(fly ? 'Vi har landat!' : 'Hurra! Nu är vi framme!'), 700); if(!lugn) festKonfetti(nr); };
   if(lugn){ enkel(); return; }
