@@ -1,7 +1,9 @@
-/* Papperskorgen (paper toss) – svep uppåt för att kasta en papperstuss i papperskorgen. Svepets riktning
-   styr åt vilket håll och längden hur långt. I korgen: swisch och en stjärna. Utanför: tussen rullar bort och
-   en ny kommer, inget går förlorat. Liten nivå: korgen nära, ingen vind och en liten hjälp att sikta. Stor nivå:
-   en fläkt blåser åt sidan med olika styrka varje kast, och korgen flyttar sig efter varje träff.
+/* Papperskorgen (paper toss) i 3D – svep uppåt för att kasta en papperstuss i papperskorgen. Svepets riktning
+   styr åt vilket håll och längden hur långt. Tussen studsar på riktigt mot väggar, tak, golv, möbler och korgens
+   kant. Rakt i ger en stjärna, studsskott ger fler. Utanför: tussen blir liggande och en ny kommer, inget går
+   förlorat. Liten nivå: korgen nära, ingen vind och hjälp att sikta. Stor nivå: en fläkt blåser åt sidan med olika
+   styrka varje kast, och korgen flyttar sig efter varje träff. 3D-motorn finns i spel/lib/bil3d.js; saknas den
+   eller kan enheten inte visa 3D ritas rummet i 2D i stället, med samma studsar.
    Följer spelbibliotekets gränssnitt: se bilbingo.js. */
 (function(){
   const CSS = `
@@ -9,126 +11,201 @@
 .pt-top{display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
 .pt-title{font-size:1.7rem;font-weight:800;line-height:1;margin-right:auto}
 .pt-score{font-weight:800;font-size:1.1rem;background:var(--card,#fff);border-radius:999px;padding:4px 14px;box-shadow:inset 0 0 0 2px var(--line,#C6D1DF)}
-.pt-area{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);touch-action:none}
+.pt-score.bump{animation:pt-bump .45s ease-out}
+@keyframes pt-bump{40%{transform:scale(1.16)}}
+.pt-area{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;background:#e9d9bd;box-shadow:inset 0 0 0 3px var(--line,#C6D1DF);touch-action:none}
 .pt-area canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.pt-say{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:rgba(255,255,255,.94);border-radius:16px;padding:8px 18px;font-weight:800;font-size:1.4rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;white-space:nowrap;color:#1D2842}
-.pt-say.on{opacity:1}
+.pt-say{position:absolute;left:50%;top:9%;transform:translateX(-50%) scale(.8);background:rgba(255,255,255,.95);border-radius:18px;padding:8px 20px;font-weight:900;font-size:1.5rem;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.3,1.7,.5,1);z-index:3;white-space:nowrap;color:#1D2842;box-shadow:0 6px 18px rgba(20,34,56,.25);text-align:center}
+.pt-say small{display:block;font-size:1.25rem;letter-spacing:.06em;line-height:1.1}
+.pt-say.on{opacity:1;transform:translateX(-50%)}
+.pt-vind{position:absolute;right:14px;top:12px;background:rgba(255,255,255,.92);border-radius:999px;padding:5px 14px;font-weight:800;font-size:1.05rem;color:#1D2842;pointer-events:none;z-index:2;box-shadow:0 2px 8px rgba(20,34,56,.2)}
+.pt-vind b{color:#2f6fd6;letter-spacing:.02em}
+.pt-tips{position:absolute;left:50%;top:15%;bottom:13%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;transform:translateX(-50%);pointer-events:none;z-index:2;text-align:center;font-weight:800;font-size:1.15rem;color:#1D2842;transition:opacity .3s}
+.pt-tips span{background:rgba(255,255,255,.92);border-radius:999px;padding:6px 16px;white-space:nowrap;box-shadow:0 2px 8px rgba(20,34,56,.2)}
+.pt-tips i{display:block;font-style:normal;font-size:3rem;line-height:1;animation:pt-svep 1.5s ease-in-out infinite}
+@keyframes pt-svep{0%{transform:translate(34px,-10px);opacity:0}20%{opacity:1}75%{transform:translate(34px,-150px);opacity:1}100%{transform:translate(34px,-170px);opacity:0}}
+.pt-tips.av{opacity:0}
 .pt button:focus-visible{outline:3px solid var(--accent,#2F6FD6);outline-offset:3px}`;
 
-  const G = 9.8;
+  const G = 9.8, STEG = 1 / 240, VINKEL = 50 * Math.PI / 180;
 
   function start(root, opts){
     opts = opts || {};
-    const big = opts.level === 'big';
-    const store = opts.storage || {get(){ return null; }, set(){}};
-    let best = parseInt(store.get('rekord-' + (big ? 'big' : 'small')) || '0', 10) || 0;
+    const big = opts.level === 'big', T = window.HLK_THREE, store = opts.storage || {get(){ return null; }, set(){}}, niv = big ? 'big' : 'small';
+    let best = parseInt(store.get('rekord-' + niv) || '0', 10) || 0, stjarnor = parseInt(store.get('stjarnor') || '0', 10) || 0;
 
     if(!document.getElementById('pt-css')){ const s = document.createElement('style'); s.id = 'pt-css'; s.textContent = CSS; document.head.append(s); }
     root.innerHTML = '';
     const el = document.createElement('div'); el.className = 'pt';
     el.innerHTML = `<div class="pt-top"><div class="pt-title">Papperskorgen</div><div class="pt-score" aria-live="polite"></div></div>
-      <div class="pt-area"><canvas aria-label="Svep uppåt för att kasta pappret i papperskorgen"></canvas><div class="pt-say" aria-live="polite"></div></div>`;
+      <div class="pt-area"><div class="pt-say" aria-live="polite"></div>${big ? '<div class="pt-vind"></div>' : ''}<div class="pt-tips"><span>Svep uppåt för att kasta!</span><i>👆</i></div></div>`;
     root.append(el);
-    const cv = el.querySelector('canvas'), g = cv.getContext('2d'), area = el.querySelector('.pt-area'), sayEl = el.querySelector('.pt-say'), scoreEl = el.querySelector('.pt-score');
+    const area = el.querySelector('.pt-area'), sayEl = el.querySelector('.pt-say'), scoreEl = el.querySelector('.pt-score'), vindEl = el.querySelector('.pt-vind'), tipsEl = el.querySelector('.pt-tips');
 
-    let ac = null;
-    function tone(freqs, vol, type, gap, dur){
-      if(!opts.sound) return;
-      try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        freqs.forEach((f, i) => { const o = ac.createOscillator(), gg = ac.createGain(), t = ac.currentTime + i * (gap || 0.08);
-          o.type = type || 'sine'; o.frequency.value = f; gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.02); gg.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.2));
-          o.connect(gg).connect(ac.destination); o.start(t); o.stop(t + (dur || 0.2) + 0.02); }); }catch(e){}
-    }
-    function swish(){
-      if(!opts.sound) return;
-      try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        const n = ac.sampleRate * 0.35, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-        for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) * 0.5;
-        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gg = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2200; gg.gain.value = 0.25;
-        s.buffer = buf; s.connect(f).connect(gg).connect(ac.destination); s.start(); }catch(e){}
-    }
-    function speak(text){
-      if(!opts.sound || !window.speechSynthesis) return;
-      try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE';
-        const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
-    }
+    // ---------- Ljud ----------
+    let ac = null, brusB = null;
+    const ctx = () => { if(!opts.sound) return null; try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume(); return ac; }catch(e){ return null; } };
+    function tone(freqs, vol, type, gap, dur){ const a = ctx(); if(!a) return; try{ freqs.forEach((f, i) => { const o = a.createOscillator(), gg = a.createGain(), t = a.currentTime + i * (gap || 0.08); o.type = type || 'sine'; o.frequency.value = f; gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.012); gg.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.2)); o.connect(gg).connect(a.destination); o.start(t); o.stop(t + (dur || 0.2) + 0.02); }); }catch(e){} }
+    function brus(vol, dur, typ, f, q, f2){ const a = ctx(); if(!a) return; try{ if(!brusB){ brusB = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = brusB.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), l = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime; s.buffer = brusB; l.type = typ; l.Q.value = q || 1; l.frequency.setValueAtTime(f, t); if(f2) l.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.01, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(l).connect(g).connect(a.destination); s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.02); }catch(e){} }
+    // Pappret prasslar mjukt; kanten klingar, trä knackar och soffan dovar
+    function smack(yta, k){ k = Math.min(1, k / 5); if(k < 0.06) return; if(yta === 'kant' || yta === 'sida'){ brus(0.10 * k + 0.02, 0.05, 'bandpass', 2600, 2); tone([1180, 1790, 2630], 0.05 * k + 0.012, 'sine', 0.001, 0.34); } else if(yta === 'soffa') brus(0.30 * k, 0.12, 'lowpass', 260, 0.8); else { brus(0.22 * k + 0.02, 0.055, 'bandpass', 1500, 0.8, 700); brus(0.30 * k, 0.09, 'lowpass', yta === 'golv' ? 320 : yta === 'hylla' ? 620 : 420, 1); } }
+    function speak(text){ if(!opts.sound || !window.speechSynthesis) return; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'sv-SE'; const v = (window.HLK_ROST ? HLK_ROST.voice() : speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_', '-').startsWith('sv'))); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
     let sayTimer = null;
-    const say = (t, ms) => { sayEl.textContent = t; sayEl.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), ms || 1200); };
+    const say = (t, ms, n) => { sayEl.textContent = t; if(n){ const s = document.createElement('small'); s.textContent = '⭐'.repeat(n); sayEl.append(s); } sayEl.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), ms || 1200); };
 
-    // ---------- Världen (meter): x i sidled, y höjd, z avstånd framåt ----------
-    const RIM = 0.55, BINR = big ? 0.42 : 0.5, HAND = 0.35, AIM = big ? 0.45 : 0.65;   // AIM: hur mycket hjälp att sikta
-    let bin = {x: 0, z: big ? 6.5 : 4.5}, wind = 0, ball = null, inCount = 0, streak = 0, stars = [], finishedOnce = false, hintOn = true, clock = 0;
-    function newWind(){ wind = big ? (Math.round((Math.random() * 6 - 3) * 2) / 2) : 0; }
-    function newBall(){ ball = {x: 0, y: HAND, z: 0, vx: 0, vy: 0, vz: 0, state: 'ready', t: 0, trail: []}; dirty = true; }
-    function paintScore(){ scoreEl.textContent = `🗑️ ${inCount} i korgen · I rad: ${streak} · 🏆 ${best}`; }
+    // ---------- Rummet (meter): x i sidled, y höjd, z avstånd framåt ----------
+    const RIM = 0.60, BINR = big ? 0.42 : 0.50, HAND = 0.80, BR = 0.125, XV = 3.0, ZV = big ? 8.9 : 5.9, TAK = 3.5;
+    // Möbler man kan studsa på: [namn, x0, x1, y0, y1, z0, z1, studs]
+    const zs = big ? 1.35 : 1, MOB = [['soffa', -3.0, -2.05, 0, 0.46, 2.9 * zs, 4.9 * zs, 0.28], ['soffa', -3.0, -2.72, 0.46, 0.98, 2.9 * zs, 4.9 * zs, 0.28], ['soffa', -3.0, -2.05, 0.46, 0.68, 2.9 * zs, 2.9 * zs + 0.24, 0.28], ['soffa', -3.0, -2.05, 0.46, 0.68, 4.9 * zs - 0.24, 4.9 * zs, 0.28], ['hylla', 2.55, 3.0, 0, 2.0, 2.7 * zs, 4.5 * zs, 0.5]];
+    let bin = {x: 0, z: big ? 6.5 : 4.4}, wind = 0, ball = null, inCount = 0, streak = 0, finishedOnce = false, hintOn = true, clock = 0, stars = [], ihog = 0, rest = 0;
+    let gung = {x: 0, z: 0, vx: 0, vz: 0}, binVis = {x: 0, z: bin.z};
+    function newWind(){ wind = big ? (Math.round((Math.random() * 6 - 3) * 2) / 2) : 0; if(vindEl){ const n = Math.max(1, Math.round(Math.abs(wind))); vindEl.innerHTML = wind ? `Vind <b>${(wind * SX > 0 ? '➜' : '⬅').repeat(n)}</b>` : 'Ingen vind'; } if(D3) D3.vind(); }
+    function newBall(){ ball = {x: 0, y: HAND, z: 0, vx: 0, vy: 0, vz: 0, state: 'ready', t: 0, traff: new Set(), trail: []}; dirty = true; if(D3) D3.nyBoll(); }
+    function paintScore(b){ scoreEl.textContent = `🗑️ ${inCount} · I rad: ${streak} · 🏆 ${best} · ⭐ ${stjarnor}`; if(b){ scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); } }
+
+    // ---------- Fysik ----------
+    // Ett litet tidssteg. Samma funktion används när spelet räknar ut hjälpen att sikta. slag(yta, fart) anropas vid studs.
+    function rorelse(b, h, slag){
+      if(!b.inne) b.vx += wind * 0.5 * h * (b.y > BR + 0.02 ? 1 : 0); b.vy -= G * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
+      const studs = (nx, ny, nz, e, yta, broms) => { const v = b.vx * nx + b.vy * ny + b.vz * nz; if(v >= 0) return; const k = (1 + e) * v; b.vx -= k * nx; b.vy -= k * ny; b.vz -= k * nz; if(broms){ const w = b.vx * nx + b.vy * ny + b.vz * nz; b.vx = w * nx + (b.vx - w * nx) * broms; b.vy = w * ny + (b.vy - w * ny) * broms; b.vz = w * nz + (b.vz - w * nz) * broms; } if(yta) slag(yta, -v); };
+      if(b.inne){ // Nere i korgen: studsar mot insidan tills den ligger still
+        const dx = b.x - bin.x, dz = b.z - bin.z, d = Math.hypot(dx, dz) || 1e-6, R = BINR * (0.78 + 0.22 * b.y / RIM) - BR; if(d > R){ b.x = bin.x + dx / d * R; b.z = bin.z + dz / d * R; studs(-dx / d, 0, -dz / d, 0.25, 'sida', 0.8); } const bo = 0.03 + BR + Math.min(6, ihog) * 0.045; if(b.y < bo){ b.y = bo; studs(0, 1, 0, 0.22, '', 0.6); if(Math.abs(b.vy) < 0.4) b.vy = 0; } return; }
+      if(b.y < BR){ b.y = BR; const f = -b.vy; if(f > 0.55){ studs(0, 1, 0, 0.46, 'golv', 0.82); } else { b.vy = 0; const q = Math.max(0, 1 - 2.0 * h); b.vx *= q; b.vz *= q; } }
+      if(b.y > TAK - BR){ b.y = TAK - BR; studs(0, -1, 0, 0.4, 'tak', 0.95); }
+      if(b.x > XV - BR){ b.x = XV - BR; studs(-1, 0, 0, 0.68, 'vägg', 0.95); } if(b.x < -XV + BR){ b.x = -XV + BR; studs(1, 0, 0, 0.68, 'vägg', 0.95); } if(b.z > ZV - BR){ b.z = ZV - BR; studs(0, 0, -1, 0.68, 'vägg', 0.95); }
+      for(const [n, x0, x1, y0, y1, z0, z1, e] of MOB){ if(b.x < x0 - BR || b.x > x1 + BR || b.y > y1 + BR || b.z < z0 - BR || b.z > z1 + BR) continue; const cx = Math.max(x0, Math.min(x1, b.x)), cy = Math.max(y0, Math.min(y1, b.y)), cz = Math.max(z0, Math.min(z1, b.z)); let dx = b.x - cx, dy = b.y - cy, dz = b.z - cz, d = Math.hypot(dx, dy, dz); if(d > BR) continue; if(d < 1e-6){ const T1 = [[b.x - x0, -1, 0, 0], [x1 - b.x, 1, 0, 0], [y1 - b.y, 0, 1, 0], [b.z - z0, 0, 0, -1], [z1 - b.z, 0, 0, 1]].sort((p, q) => p[0] - q[0])[0]; b.x += T1[1] * (T1[0] + BR); b.y += T1[2] * (T1[0] + BR); b.z += T1[3] * (T1[0] + BR); studs(T1[1], T1[2], T1[3], e, n, 0.85); continue; } dx /= d; dy /= d; dz /= d; b.x = cx + dx * BR; b.y = cy + dy * BR; b.z = cz + dz * BR; studs(dx, dy, dz, e, n, 0.85); }
+      // Korgen: en rund kant, en sned utsida och en öppning
+      const dx = b.x - bin.x, dz = b.z - bin.z, d = Math.hypot(dx, dz) || 1e-6; if(d > BINR + BR + 0.05 || b.y > RIM + BR + 0.05) return;
+      const ux = dx / d, uz = dz / d, kr = d - BINR, ky = b.y - RIM, kd = Math.hypot(kr, ky), rt = BR + 0.016; if(kd < rt && kd > 1e-6){ const nr = kr / kd, ny = ky / kd; b.x = bin.x + ux * (BINR + nr * rt); b.y = RIM + ny * rt; b.z = bin.z + uz * (BINR + nr * rt); studs(ux * nr, ny, uz * nr, 0.36, 'kant', 0.93); return; }
+      if(b.y < RIM){ const R = BINR * (0.78 + 0.22 * b.y / RIM); if(d < R){ if(b.y < RIM - 0.03) b.inne = true; } else if(d < R + BR){ b.x = bin.x + ux * (R + BR); b.z = bin.z + uz * (R + BR); studs(ux, 0, uz, 0.4, 'sida', 0.9); } } }
+    const idealFart = z => Math.sqrt(G * z * z / (2 * Math.cos(VINKEL) ** 2 * (z * Math.tan(VINKEL) + HAND - RIM)));
+    const kastV = (v, s) => ({x: 0, y: HAND, z: 0, vx: s, vy: v * Math.sin(VINKEL), vz: v * Math.cos(VINKEL)});
+    // Går kastet i? Räknas i förväg med samma studsar
+    // (0 = nej, 1 = rakt i, 2 = med studs i rummet, 3 = via kanten)
+    function gar(v, s){ const b = kastV(v, s); let st = 1; const o = (y, f) => { if(y === 'kant'){ if(st === 1 && f > 0.7) st = 3; } else if(y !== 'sida') st = 2; }; for(let i = 0; i < 900; i++){ rorelse(b, STEG, o); if(b.inne) return st; if(b.y <= BR + 0.001 && Math.hypot(b.vx, b.vz) < 0.4) return 0; } return 0; }
+    // Hjälp att sikta: det närmaste kast som går i, om det ligger tillräckligt nära det barnet svepte
+    const HJALP = big ? [0.30, 0.24] : [1.05, 0.95], PROV = (() => { const P = []; for(let i = -5; i <= 5; i++) for(let j = -5; j <= 5; j++){ const r = Math.hypot(i, j) / 5; if(r <= 1.001) P.push([i / 5, j / 5, r]); } return P.sort((a, b) => a[2] - b[2]); })();
+    function sikta(v, s){ let kant = null, kr = 9; for(const [i, j, r] of PROV){ if(r > kr) break; const p = [v + i * HJALP[0], s + j * HJALP[1]], g = gar(...p); if(g === 1 || g === 2 && r < 0.3) return p; if(g === 3 && !kant){ kant = p; kr = r + 0.4; } } return kant || [v, s]; }   // helst rakt i, annars via kanten; studsskott hjälps bara lite
+    const svep = (dxN, dyN) => [4.8 + Math.max(0.05, Math.min(1.15, dyN)) * 4.8, SX * Math.max(-8, Math.min(8, dxN * 3.0 * (1 + Math.abs(dxN) * 0.45)))];
+    // Den prickade bågen på liten nivå: vägen till korgen eller till den första studsen och en bit till
+    let bage2 = null, bagNy = null;
+    function rakna(dxN, dyN){ const [v, s] = sikta(...svep(dxN, dyN)), b = kastV(v, s), P = []; let slut = 1e9, tr = 0; for(let i = 0; i < 620 && i < slut; i++){ if(i % 12 === 0) P.push([b.x, b.y, b.z]); rorelse(b, STEG, y => { if(!tr++) slut = i + 74; }); if(b.inne) break; } return {P, i: gar(v, s)}; }
     // Kastet: svepets längd uppåt ger fart, sidled ger riktning. Kastvinkeln är fast (cirka 50°).
     function throwBall(dxN, dyN){
-      if(!ball || ball.state !== 'ready') return;
-      hintOn = false;
-      const p = Math.max(0.1, Math.min(1, dyN));
-      let v = 5 + p * 4.5, side = dxN * 2.6;   // fart 5–9,5 m/s: lagom känsligt för barnfingrar
-      const ang = 50 * Math.PI / 180;
-      // Hjälp att sikta: en bit av vägen mot den fart och riktning som träffar (vinden räknas inte med på stor nivå).
-      const ideal = Math.sqrt(G * bin.z / Math.sin(2 * ang)) * 0.97, tOfZ = bin.z / (ideal * Math.cos(ang));
-      v = v + (ideal - v) * AIM; side = side + ((bin.x - 0) / tOfZ - side) * AIM;
-      Object.assign(ball, {vx: side, vy: v * Math.sin(ang), vz: v * Math.cos(ang), state: 'fly', t: 0});
-      tone([500, 700], 0.05, 'triangle', 0.05);
-    }
+      if(!ball || ball.state !== 'ready') return; hintOn = false; tipsEl.classList.add('av'); const [v, s] = sikta(...svep(dxN, dyN)); D3 ? D3.bage(null) : bage2 = null;
+      Object.assign(ball, kastV(v, s), {state: 'fly', t: 0}); ack = 0; brus(0.16, 0.22, 'bandpass', 900, 0.8, 2200); if(D3) D3.kast(); }
+    let ack = 0;
+    function slag(yta, f){ if(f > 0.7 && yta !== 'sida') ball.traff.add(yta); if((yta === 'kant' || yta === 'sida') && !ball.inne || yta === 'kant'){ const dx = ball.x - bin.x, dz = ball.z - bin.z, d = Math.hypot(dx, dz) || 1; gung.vx += dx / d * f * 0.55; gung.vz += dz / d * f * 0.55; } smack(yta, f); if(D3) D3.slag(yta, f); }
     function step(dt){
-      clock += dt;
-      stars.forEach(s => { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy -= 300 * dt; }); stars = stars.filter(s => s.t < 0.9);
-      if(!ball) return;
-      if(ball.state === 'fly'){
-        const n = 4, h = dt / n;
-        for(let k = 0; k < n && ball.state === 'fly'; k++){
-          const py = ball.y;
-          ball.vx += wind * 0.5 * h; ball.vy -= G * h;
-          ball.x += ball.vx * h; ball.y += ball.vy * h; ball.z += ball.vz * h;
-          // Ner i korgen: korsar kanten på väg nedåt inom öppningen.
-          if(py >= RIM && ball.y < RIM && ball.vy < 0){
-            const d = Math.hypot(ball.x - bin.x, (ball.z - bin.z) * 1.1);
-            if(d < BINR * 0.92){ score(); return; }
-            if(d < BINR * 1.35){ ball.vy = Math.abs(ball.vy) * 0.35; ball.vx += (ball.x - bin.x) * 3; ball.vz *= 0.4; say('Nära!', 900); tone([330], 0.06, 'square'); }
-          }
-          if(ball.y <= 0.06){ ball.y = 0.06; miss(); return; }
-        }
-        ball.trail.push([ball.x, ball.y, ball.z]); if(ball.trail.length > 12) ball.trail.shift();
-      }else if(ball.state === 'roll'){
-        ball.t += dt; ball.x += ball.vx * dt * 0.3; ball.z += ball.vz * dt * 0.2;
-        if(ball.t > 0.9) next();
-      }else if(ball.state === 'in'){
-        ball.t += dt; ball.y = RIM - ball.t * 0.8; if(ball.t > 0.7) next();
-      }
-    }
+      clock += dt; stars.forEach(s => { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy -= 300 * dt; }); stars = stars.filter(s => s.t < 0.9);
+      gung.vx += (-gung.x * 190 - gung.vx * 5.5) * dt; gung.vz += (-gung.z * 190 - gung.vz * 5.5) * dt; gung.x += gung.vx * dt; gung.z += gung.vz * dt; const kb = Math.min(1, dt * 7); binVis.x += (bin.x - binVis.x) * kb; binVis.z += (bin.z - binVis.z) * kb;
+      if(!ball || ball.state === 'ready') return; ball.t += dt; ack += dt; while(ack >= STEG && ball.state !== 'klar'){ ack -= STEG; rorelse(ball, STEG, slag); if(ball.inne && ball.state === 'fly') score(); }
+      if(ball.state === 'fly'){ ball.trail.push([ball.x, ball.y, ball.z]); if(ball.trail.length > 14) ball.trail.shift(); const still = ball.y <= BR + 0.004 && Math.hypot(ball.vx, ball.vz) < 0.55, mob = Math.hypot(ball.vx, ball.vy, ball.vz) < 0.12; rest = still || mob ? rest + dt : 0; if(ball.z < -1.4 || ball.t > 5.5 || rest > 0.12) miss(); }
+      else if(ball.state === 'in'){ if(ball.t > ball.tIn + 0.85) next(); }
+      else if(ball.state === 'roll'){ if(ball.t > ball.tIn + 0.45) next(); } }
+    const TITEL = [['tak', 'Takstuds!'], ['soffa', 'Via soffan!'], ['hylla', 'Via hyllan!'], ['vägg', 'Bankskott!'], ['golv', 'Studsade i!'], ['kant', 'Den rullade i!']], VARDE = {tak: 2, soffa: 2, hylla: 2, 'vägg': 2, golv: 1, kant: 1};
     function score(){
-      ball.state = 'in'; ball.t = 0; ball.x = bin.x; ball.z = bin.z;
-      inCount++; streak++;
-      if(streak > best){ best = streak; try{ store.set('rekord-' + (big ? 'big' : 'small'), String(best)); }catch(e){} }
-      paintScore(); swish();
-      const words = streak >= 3 && streak === best ? `${streak} i rad! Rekord!` : ['Mitt i!', 'Swisch!', 'Snyggt!', 'I korgen!'][Math.floor(Math.random() * 4)];
-      say(words, 1300); if(streak >= 3 && streak === best) speak(words);
-      later(() => [659, 880, 1175].forEach((f, i) => setTimeout(() => tone([f], 0.08), i * 80)), 120);
-      const p = proj(bin.x, RIM, bin.z); for(let i = 0; i < 14; i++){ const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 160; stars.push({x: p[0], y: p[1], vx: Math.cos(a) * s, vy: Math.sin(a) * s + 160, t: 0}); }
-      if(!finishedOnce && inCount >= (big ? 10 : 5)){ finishedOnce = true; if(typeof opts.onFinish === 'function') opts.onFinish(); }
-      ball.moveBin = big;
-    }
-    function miss(){ ball.state = 'roll'; ball.t = 0; streak = 0; paintScore(); tone([200], 0.04, 'triangle'); }
-    const timers = new Set();
-    const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
-    function next(){
-      const moveBin = ball && ball.moveBin;
-      if(moveBin){ bin = {x: Math.round((Math.random() * 2.4 - 1.2) * 10) / 10, z: 5.5 + Math.random() * 2.5}; }
-      newWind(); newBall();
-    }
+      ball.state = 'in'; ball.tIn = ball.t; inCount++; streak++; let n = 1; ball.traff.forEach(y => { n += VARDE[y] || 0; }); n = Math.min(5, n); stjarnor += n; const rek = streak > best;
+      if(rek){ best = streak; try{ store.set('rekord-' + niv, String(best)); }catch(e){} } try{ store.set('stjarnor', String(stjarnor)); }catch(e){}
+      paintScore(true); brus(0.26, 0.32, 'bandpass', 2300, 0.9, 1100); const sp = TITEL.find(([y]) => ball.traff.has(y)), rt = streak >= 3 && rek ? `${streak} i rad! Rekord!` : '', ord = sp ? sp[1] : ['Mitt i!', 'Swisch!', 'Snyggt!', 'I korgen!'][Math.floor(Math.random() * 4)];
+      ball.ord = ord; ball.n = n; say(rt && !sp ? rt : ord, 1500, n); if(rt || sp) speak(rt || ord); for(let i = 0; i < Math.min(5, n + 2); i++) later(() => tone([[659, 880, 1175, 1397, 1760][i]], 0.08, 'triangle', 0, 0.24), 120 + i * 80);
+      if(D3) D3.jubel(n); else { const p = proj(bin.x, RIM, bin.z); for(let i = 0; i < 14; i++){ const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 160; stars.push({x: p[0], y: p[1], vx: Math.cos(a) * s, vy: Math.sin(a) * s + 160, t: 0}); } }
+      if(!finishedOnce && inCount >= (big ? 10 : 5)){ finishedOnce = true; if(typeof opts.onFinish === 'function') opts.onFinish(); } }
+    function miss(){ ball.state = 'roll'; ball.tIn = ball.t; streak = 0; paintScore(); if(ball.traff.has('kant')) say('Nära!', 900); }
+    const timers = new Set(), later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
+    function next(){ const i = ball && ball.state === 'in'; if(D3 && ball) D3.lagg(i); if(i){ ihog = Math.min(6, ihog + 1); if(big) bin = {x: Math.round((Math.random() * 2.4 - 1.2) * 10) / 10, z: 5.7 + Math.random() * 2.0}; } newWind(); newBall(); }
 
-    // ---------- Ritning: perspektiv ----------
-    let W = 800, H = 600, dpr = 1;
+    // ---------- 3D: rummet, korgen och tussen ----------
+    let D3 = null, dirty = true, SX = 1;   // SX: -1 när +x ligger till vänster i bilden (3D), 1 i 2D
+    const slump = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    function tredje(){
+      let R = null; try{ if(T) R = new T.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); }catch(e){} if(!R) return null;
+      R.domElement.setAttribute('aria-label', 'Svep uppåt för att kasta pappret i papperskorgen'); area.prepend(R.domElement); R.shadowMap.enabled = true; R.toneMapping = 7; R.toneMappingExposure = 1.02;
+      const S = new T.Scene(), K = new T.PerspectiveCamera(50, 1.5, 0.1, 40), H = slump(7), mat = (c, r, o) => new T.MeshStandardMaterial(Object.assign({color: c, roughness: r == null ? 0.8 : r}, o)), tex = (w, h, f, rx, ry) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = 'srgb'; t.anisotropy = 8; if(rx){ t.wrapS = t.wrapT = 1000; t.repeat.set(rx, ry); } return t; };
+      const lagg = (m, x, y, z, P) => { m.position.set(x, y, z); (P || S).add(m); return m; }, sk = (m, a, b) => { m.castShadow = a !== false; m.receiveShadow = b !== false; return m; }, rb = (w, h, d, r, m) => sk(new T.Mesh(new T.RoundedBoxGeometry(w, h, d, 4, Math.min(r, w * 0.49, h * 0.49, d * 0.49)), m)), cyl = (a, b, h, m, n) => sk(new T.Mesh(new T.CylinderGeometry(a, b, h, n || 32), m));
+      // Omgivningen som speglas i metall och golv
+      { const E = new T.Scene(), l = (w, h, d, x, y, z, c, k) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({color: new T.Color(c).multiplyScalar(k)})); m.position.set(x, y, z); E.add(m); }; l(14, 0.1, 14, 0, -3, 0, '#a8743e', 0.7); l(14, 0.1, 14, 0, 4, 0, '#fff8ea', 1.1); l(14, 7, 0.1, 0, 0, 7, '#e8d6b4', 0.8); l(14, 7, 0.1, 0, 0, -7, '#cdbb98', 0.6); l(0.1, 7, 14, 7, 0, 0, '#dcc8a4', 0.7); l(0.1, 7, 14, -7, 0, 0, '#dcc8a4', 0.8); l(3, 2.6, 0.1, -2, 1.4, 6.9, '#e8f4ff', 7); l(0.1, 2.6, 3, -6.9, 1.4, 0, '#fff2d8', 9); l(2, 0.1, 2, 0, 3.9, 0, '#fff4dc', 6); const P = new T.PMREMGenerator(R); S.environment = P.fromScene(E, 0.03).texture; S.environmentIntensity = 0.62; P.dispose(); }
+      const sol = new T.DirectionalLight('#ffe9c4', 2.3); sol.position.set(-4.6, 6.4, 0.2); sol.target.position.set(0.4, 0, ZV * 0.55); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); const sc = sol.shadow.camera; sc.left = -5.5; sc.right = 5.5; sc.top = 5.5; sc.bottom = -5.5; sc.near = 0.5; sc.far = 18; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.02; sol.shadow.radius = 5; S.add(sol, sol.target); S.add(new T.HemisphereLight('#fff6e6', '#b98a5a', 0.75));
+      // Golvet: ekplank med ådring
+      const golv = tex(1024, 1024, (g, w, h) => { const n = 8; for(let i = 0; i < n; i++){ let y = -H() * 500; const x = i * w / n; while(y < h){ const L = 340 + H() * 330, t = H(), c = [198 + t * 24, 148 + t * 20, 96 + t * 16]; const gr = g.createLinearGradient(x, 0, x + w / n, 0); gr.addColorStop(0, `rgb(${c.map(v => v * 0.95 | 0)})`); gr.addColorStop(0.5, `rgb(${c.map(v => v | 0)})`); gr.addColorStop(1, `rgb(${c.map(v => v * 0.93 | 0)})`); g.fillStyle = gr; g.fillRect(x, y, w / n, L); for(let k = 0; k < 15; k++){ g.strokeStyle = `rgba(110,66,28,${0.05 + H() * 0.13})`; g.lineWidth = 0.6 + H() * 1.6; const u = x + H() * w / n; g.beginPath(); g.moveTo(u, y); g.bezierCurveTo(u + H() * 14 - 7, y + L * 0.3, u + H() * 14 - 7, y + L * 0.7, u + H() * 8 - 4, y + L); g.stroke(); } if(H() > 0.6){ g.strokeStyle = 'rgba(96,54,20,.35)'; g.lineWidth = 1.4; const a = x + 20 + H() * (w / n - 40), b = y + 40 + H() * (L - 80); for(let q = 2; q < 13; q += 3){ g.beginPath(); g.ellipse(a, b, q * 0.7, q * 1.7, 0, 0, 7); g.stroke(); } } g.fillStyle = 'rgba(70,38,12,.55)'; g.fillRect(x, y + L - 2, w / n, 2.4); y += L; } g.fillStyle = 'rgba(70,38,12,.55)'; g.fillRect(x, 0, 2.4, h); } }, 1.5, (ZV + 3) / 4);
+      const gm = new T.Mesh(new T.PlaneGeometry(XV * 2, ZV + 3), new T.MeshStandardMaterial({map: golv, roughness: 0.42, metalness: 0})); gm.rotation.x = -Math.PI / 2; gm.receiveShadow = true; lagg(gm, 0, 0, (ZV - 3) / 2);
+      // Väggar: ljus panel nertill, randig tapet upptill. Kameran tittar längs +z, därför vänds väggarna inåt
+      const tapet = tex(512, 512, (g, w, h) => { g.fillStyle = '#8fc4c9'; g.fillRect(0, 0, w, h); for(let i = 0; i < 8; i += 2){ g.fillStyle = '#9ccdd1'; g.fillRect(i * w / 8, 0, w / 8, h); } g.fillStyle = 'rgba(255,255,255,.55)'; for(let i = 0; i < 8; i++) for(let j = 0; j < 6; j++){ const x = (i + 0.5) * w / 8, y = (j + (i % 2 ? 0.5 : 0)) * h / 6 + 20; g.beginPath(); for(let q = 0; q < 10; q++){ const a = q * Math.PI / 5 - Math.PI / 2, r = q % 2 ? 3.6 : 8.5; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } }, 1, 1);
+      const vagg = (L, x, z, ry) => { const G = new T.Group(), t = tapet.clone(); t.repeat.set(L / 2, TAK / 2); const v = new T.Mesh(new T.PlaneGeometry(L, TAK), new T.MeshStandardMaterial({map: t, roughness: 0.92})); v.receiveShadow = true; v.position.y = TAK / 2; G.add(v); const vit = mat('#f6f3ec', 0.5), p = rb(L, 0.86, 0.04, 0.008, vit); p.castShadow = false; lagg(p, 0, 0.43, 0.02, G); lagg(rb(L, 0.055, 0.085, 0.02, vit), 0, 0.885, 0.04, G); lagg(rb(L, 0.15, 0.06, 0.015, vit), 0, 0.075, 0.045, G); const n = Math.round(L / 0.62); for(let i = 0; i < n; i++){ const r = rb(L / n - 0.16, 0.50, 0.018, 0.006, mat('#ffffff', 0.45)); r.castShadow = false; lagg(r, -L / 2 + (i + 0.5) * L / n, 0.49, 0.045, G); } lagg(rb(L, 0.13, 0.10, 0.03, vit), 0, TAK - 0.06, 0.04, G); G.position.set(x, 0, z); G.rotation.y = ry; S.add(G); return G; };
+      const bakre = vagg(XV * 2, 0, ZV, Math.PI), vanster = vagg(ZV + 3, -XV, (ZV - 3) / 2, Math.PI / 2), hoger = vagg(ZV + 3, XV, (ZV - 3) / 2, -Math.PI / 2); const tk = new T.Mesh(new T.PlaneGeometry(XV * 2, ZV + 3), mat('#fbf8f1', 0.95, {emissive: '#fff4e2', emissiveIntensity: 0.62})); tk.rotation.x = Math.PI / 2; lagg(tk, 0, TAK, (ZV - 3) / 2);
+      // I bilden är +x till vänster när kameran tittar längs +z. Allt läggs i en spegelvänd grupp via sx nedan
+      const vy = tex(512, 512, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h * 0.7); s.addColorStop(0, '#58b0f0'); s.addColorStop(1, '#dff3ff'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; [[120, 120, 1], [360, 80, 1.3], [430, 190, 0.7]].forEach(([x, y, k]) => { [[0, 0, 34], [34, -12, 40], [72, 2, 30], [36, 12, 34]].forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a * k, y + b * k, r * k, 0, 7); g.fill(); }); }); g.fillStyle = '#9ccf86'; g.beginPath(); g.moveTo(0, h * 0.68); g.quadraticCurveTo(w * 0.3, h * 0.54, w * 0.6, h * 0.66); g.quadraticCurveTo(w * 0.8, h * 0.72, w, h * 0.62); g.lineTo(w, h); g.lineTo(0, h); g.fill(); g.fillStyle = '#6fb35a'; g.fillRect(0, h * 0.80, w, h); for(const [x, y, r] of [[90, 330, 62], [180, 350, 46], [420, 335, 66]]){ g.fillStyle = '#7a5230'; g.fillRect(x - 7, y, 14, 100); for(let i = 0; i < 16; i++){ g.fillStyle = ['#3f8f3f', '#57a94c', '#77c463'][i % 3]; g.beginPath(); g.arc(x + Math.cos(i * 2.4) * r * 0.55, y - 20 + Math.sin(i * 2.4) * r * 0.5, r * 0.45, 0, 7); g.fill(); } } });
+      const fonster = (P, x, y, w, h) => { const G = new T.Group(), v = mat('#ffffff', 0.35); lagg(new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: vy, color: '#f4fbff'})), 0, 0, 0.03, G); for(const s of [-1, 1]){ lagg(rb(0.09, h + 0.16, 0.09, 0.015, v), s * w / 2, 0, 0.05, G); lagg(rb(w + 0.16, 0.09, 0.09, 0.015, v), 0, s * h / 2, 0.05, G); } lagg(rb(0.05, h, 0.06, 0.01, v), 0, 0, 0.05, G); lagg(rb(w, 0.05, 0.06, 0.01, v), 0, h * 0.12, 0.05, G); lagg(rb(w + 0.34, 0.05, 0.20, 0.015, v), 0, -h / 2 - 0.05, 0.11, G); const gl = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({color: '#ffffff', roughness: 0.03, transparent: true, opacity: 0.10})); lagg(gl, 0, 0, 0.045, G);
+        const st = mat('#c9ced4', 0.25, {metalness: 1}), s = cyl(0.018, 0.018, w + 0.8, st, 16); s.rotation.z = Math.PI / 2; lagg(s, 0, h / 2 + 0.17, 0.14, G); const tyg = mat('#f2a65a', 0.9, {side: 2}), gard = []; for(const q of [-1, 1]){ const g = new T.PlaneGeometry(0.42, h + 0.42, 28, 8), p = g.attributes.position; for(let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 46) * 0.032 * (1 + (0.5 - p.getY(i) / h) * 0.4)); g.computeVertexNormals(); const m = sk(new T.Mesh(g, tyg)); const piv = new T.Group(); m.position.y = -(h + 0.42) / 2; piv.add(m); lagg(piv, q * (w / 2 + 0.10), h / 2 + 0.17, 0.14, G); gard.push(piv); } G.position.set(x, y, 0); P.add(G); return gard; };
+      const gardiner = [...fonster(bakre, big ? 1.45 : 1.35, 1.98, 1.35, 1.15), ...fonster(vanster, -((ZV - 3) / 2) + 1.4, 2.0, 1.5, 1.2)];
+      // Solfläcken på golvet
+      { const t = tex(256, 256, (g, w, h) => { g.filter = 'none'; for(let i = 0; i < 8; i++){ g.fillStyle = `rgba(255,236,190,${0.05 + i * 0.012})`; for(const [x, y, a, b] of [[14, 14, 104, 72], [138, 14, 104, 72], [14, 104, 104, 136], [138, 104, 104, 136]]) g.fillRect(x + i, y + i, a - 2 * i, b - 2 * i); } }), m = new T.Mesh(new T.PlaneGeometry(1.7, 2.1), new T.MeshBasicMaterial({map: t, transparent: true, depthWrite: false, blending: 2, toneMapped: false})), p = m.geometry.attributes.position; for(let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + p.getY(i) * 0.35); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; lagg(m, 0.95, 0.006, big ? 4.2 : 2.7); }
+      // Matta med rand och fransar
+      { const w = 2.5, d = big ? 3.6 : 2.7, t = tex(512, 512, (g, W, H2) => { g.fillStyle = '#e8574a'; g.fillRect(0, 0, W, H2); [['#f6e7c8', 22, 16], ['#2f7f86', 46, 20], ['#f5c02e', 74, 9]].forEach(([c, i, b]) => { g.strokeStyle = c; g.lineWidth = b; g.strokeRect(i, i, W - 2 * i, H2 - 2 * i); }); g.fillStyle = '#f6e7c8'; for(let y = 0; y < 5; y++) for(let x = 0; x < 5; x++){ const a = 128 + x * 64, b = 128 + y * 64; g.save(); g.translate(a, b); g.rotate(Math.PI / 4); g.fillStyle = (x + y) % 2 ? '#f6e7c8' : '#f5c02e'; g.fillRect(-13, -13, 26, 26); g.fillStyle = '#e8574a'; g.fillRect(-6, -6, 12, 12); g.restore(); } for(let i = 0; i < 9000; i++){ g.fillStyle = `rgba(${H() > 0.5 ? '255,255,255' : '40,10,0'},.05)`; g.fillRect(H() * W, H() * H2, 2, 3); } }), m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({map: t, roughness: 1})); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; lagg(m, 0, 0.008, big ? 3.6 : 2.5); const fr = mat('#f6e7c8', 1); const im = new T.InstancedMesh(new T.BoxGeometry(0.012, 0.006, 0.09), fr, 100), ob = new T.Object3D(); for(let i = 0; i < 100; i++){ ob.position.set(-w / 2 + (i % 50 + 0.5) * w / 50, 0.008, (big ? 3.6 : 2.5) + (i < 50 ? 1 : -1) * (d / 2 + 0.04)); ob.updateMatrix(); im.setMatrixAt(i, ob.matrix); } S.add(im); }
+      [bakre, vanster, hoger].forEach(v => v.traverse(m => { m.castShadow = false; }));
+      mobler();
+      function mobler(){ // Soffan och bokhyllan står där studsarna räknas (x räknas med fysikens tecken)
+        const z0 = 2.9 * zs, z1 = 4.9 * zs, L = z1 - z0, zc = (z0 + z1) / 2, tyg = mat('#3f7fb8', 0.95), tyg2 = mat('#4c8fca', 0.95), ben = mat('#7a4e28', 0.5), G = new T.Group(); G.scale.x = 1; S.add(G);
+        lagg(rb(0.95, 0.24, L, 0.05, tyg), -2.525, 0.22, zc, G); const n = 2, Lk = (L - 0.48) / n; for(let i = 0; i < n; i++){ lagg(rb(0.72, 0.15, Lk - 0.015, 0.055, tyg2), -2.40, 0.40, z0 + 0.24 + (i + 0.5) * Lk, G); const r = rb(0.20, 0.46, Lk - 0.03, 0.08, tyg2); r.rotation.z = 0.10; lagg(r, -2.76, 0.70, z0 + 0.24 + (i + 0.5) * Lk, G); } lagg(rb(0.20, 0.90, L, 0.07, tyg), -2.90, 0.53, zc, G); for(const z of [z0 + 0.12, z1 - 0.12]) lagg(rb(0.95, 0.56, 0.24, 0.09, tyg), -2.525, 0.39, z, G); for(const x of [-2.12, -2.90]) for(const z of [z0 + 0.12, z1 - 0.12]) lagg(cyl(0.03, 0.02, 0.10, ben, 12), x, 0.05, z, G); for(const [z, c, a] of [[z0 + 0.42, '#f5c02e', 0.5], [z1 - 0.44, '#e8574a', -0.45]]){ const k = rb(0.13, 0.36, 0.36, 0.06, mat(c, 0.95)); k.rotation.set(0.1, a, 0.35); lagg(k, -2.55, 0.66, z, G); }
+        // Nalle i soffan
+        { const b = mat('#b9793f', 1), l = mat('#e3b887', 1), N = new T.Group(), k = (r, x, y, z, m, a, bb, c) => { const q = sk(new T.Mesh(new T.SphereGeometry(r, 20, 14), m)); q.scale.set(a || 1, bb || 1, c || 1); lagg(q, x, y, z, N); }; k(0.13, 0, 0.13, 0, b, 1, 1.15, 1); k(0.09, 0.055, 0.13, 0, l, 0.9, 1.1, 1); k(0.105, 0.01, 0.34, 0, b); k(0.05, 0.10, 0.315, 0, l, 0.9, 0.8, 1); k(0.016, 0.145, 0.33, 0, mat('#1a1214', 0.3)); for(const s of [-1, 1]){ k(0.042, -0.01, 0.435, s * 0.075, b, 0.6, 1, 1); k(0.013, 0.095, 0.37, s * 0.045, mat('#1a1214', 0.2)); k(0.05, 0.05, 0.19, s * 0.13, b, 1, 1.5, 1); k(0.055, 0.12, 0.05, s * 0.085, b, 1.6, 0.95, 1); } N.position.set(-2.42, 0.475, zc); N.rotation.y = -0.35; G.add(N); }
+        // Hyllan
+        const h0 = 2.7 * zs, h1 = 4.5 * zs, hl = h1 - h0, hc = (h0 + h1) / 2, tr = mat('#d9a05c', 0.55), tr2 = mat('#c98d49', 0.6); for(const z of [h0 + 0.02, h1 - 0.02, hc]) lagg(rb(0.45, 2.0, 0.04, 0.008, tr), 2.775, 1.0, z, G); lagg(rb(0.02, 2.0, hl, 0.005, tr2), 2.985, 1.0, hc, G); const F = [0.05, 0.52, 1.0, 1.48, 1.98]; for(const y of F) lagg(rb(0.45, 0.04, hl, 0.008, tr), 2.775, y, hc, G); const FARG = ['#e8473c', '#2f6fd6', '#f5c02e', '#43b55a', '#9a5bd6', '#f28a2e', '#2bb3b1', '#f4f1ea', '#c94f7c', '#3b4656'].map(c => new T.Color(c)), bok = [];
+        for(let q = 0; q < 4; q++) for(let s = 0; s < 2; s++){ const a = s ? hc + 0.03 : h0 + 0.05, b = s ? h1 - 0.05 : hc - 0.03, y = F[q] + 0.02; if((q + s * 2) % 4 === 1) continue; let z = a; const stop = b - (H() * 0.25 + 0.05); while(z < stop){ const w = 0.028 + H() * 0.035, hh = 0.27 + H() * 0.13, m = new T.Object3D(); m.scale.set(0.27 + H() * 0.05, hh, w); if(H() > 0.9){ m.rotation.x = 0.16; z += 0.03; } m.position.set(2.74, y + hh / 2, z + w / 2); m.updateMatrix(); bok.push([m.matrix, FARG[Math.floor(H() * 10)]]); z += w + 0.003; } }
+        { const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat('#ffffff', 0.7), bok.length); bok.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.castShadow = im.receiveShadow = true; S.add(im); }
+        const ju = (m, x, y, z) => lagg(m, x, y, z, G); { const kl = sk(new T.Mesh(new T.SphereGeometry(0.135, 30, 20), new T.MeshStandardMaterial({roughness: 0.35, map: tex(256, 128, (g, w, h) => { g.fillStyle = '#3a90d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#6cc04a'; [[40, 50, 26, 18], [66, 86, 14, 24], [128, 44, 22, 14], [136, 78, 18, 22], [190, 46, 34, 18], [214, 92, 16, 9]].forEach(([x, y, a, b]) => { g.beginPath(); g.ellipse(x, y, a, b, 0.3, 0, 7); g.fill(); }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8); })}))); ju(kl, 2.72, F[1] + 0.24, h0 + 0.33 * zs); ju(cyl(0.02, 0.09, 0.09, mat('#c9ced4', 0.3, {metalness: 1})), 2.72, F[1] + 0.065, h0 + 0.33 * zs); } { const b = [['#e8473c', 0], ['#f5c02e', 0.13], ['#2f6fd6', 0.26]]; b.forEach(([c, z], i) => ju(rb(0.12, 0.12, 0.12, 0.012, mat(c, 0.6)), 2.70, F[3] + 0.08, hc + 0.18 + z)); ju(rb(0.12, 0.12, 0.12, 0.012, mat('#43b55a', 0.6)), 2.70, F[3] + 0.20, hc + 0.245); }
+        // Krukväxt på hyllan och golvlampa i hörnet
+        const vaxt = (x, y, z, k) => { const P = new T.Group(); lagg(cyl(0.13, 0.095, 0.20, mat('#e07a4a', 0.75)), 0, 0.10, 0, P); lagg(cyl(0.115, 0.115, 0.01, mat('#4a3222', 1)), 0, 0.195, 0, P); const bl = [mat('#3f9a4a', 0.6, {side: 2}), mat('#5bb35a', 0.6, {side: 2})]; for(let i = 0; i < 17; i++){ const g = new T.PlaneGeometry(0.075, 0.44, 4, 8), p = g.attributes.position; for(let j = 0; j < p.count; j++){ const u = p.getY(j) / 0.44 + 0.5; p.setX(j, p.getX(j) * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.14)) * 1.2); p.setZ(j, u * u * 0.24 + Math.abs(p.getX(j)) * 0.3); p.setY(j, u * 0.42 - u * u * 0.10); } g.computeVertexNormals(); const m = sk(new T.Mesh(g, bl[i % 2])); m.rotation.order = 'YXZ'; m.rotation.set(0.1 + (i % 4) * 0.22, i * 2.4, 0); m.scale.setScalar(0.7 + H() * 0.5); lagg(m, 0, 0.19, 0, P); } P.scale.setScalar(k); P.position.set(x, y, z); S.add(P); }; vaxt(2.74, 2.0, h0 + 0.35, 0.95); vaxt(-2.55, 0, ZV - 0.5, 2.1);
+        { const m = mat('#2a2e35', 0.4, {metalness: 0.5}), x = 2.55, z = ZV - 0.5; lagg(cyl(0.17, 0.19, 0.03, m), x, 0.015, z); lagg(cyl(0.014, 0.014, 1.55, m, 12), x, 0.80, z); const s = sk(new T.Mesh(new T.CylinderGeometry(0.15, 0.27, 0.32, 40, 1, true), new T.MeshStandardMaterial({color: '#fff0cf', emissive: '#ffc46a', emissiveIntensity: 0.55, side: 2, roughness: 0.9})), false); lagg(s, x, 1.68, z); const p = new T.PointLight('#ffcf8a', 1.6, 4, 2); lagg(p, x, 1.62, z - 0.1); }
+        // Tavlor och klocka på bakre väggen
+        const tavla = (x, y, w, h, f) => { const G2 = new T.Group(); lagg(rb(w + 0.08, h + 0.08, 0.04, 0.012, mat('#7a4e28', 0.5)), 0, 0, 0.03, G2); lagg(new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({map: tex(256, 256 * h / w | 0, f), roughness: 0.8})), 0, 0, 0.053, G2); G2.position.set(x, y, 0); bakre.add(G2); }; tavla(-0.35, 2.05, 0.62, 0.48, (g, w, h) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); g.lineWidth = 7; g.lineCap = 'round'; g.strokeStyle = '#e8473c'; g.strokeRect(34, 92, 84, 60); g.beginPath(); g.moveTo(26, 94); g.lineTo(76, 46); g.lineTo(126, 94); g.stroke(); g.strokeStyle = '#43b55a'; g.beginPath(); g.moveTo(8, 160); g.lineTo(248, 160); g.stroke(); g.strokeStyle = '#f5c02e'; g.beginPath(); g.arc(206, 44, 20, 0, 7); g.stroke(); for(let i = 0; i < 8; i++){ g.beginPath(); g.moveTo(206 + Math.cos(i * 0.785) * 28, 44 + Math.sin(i * 0.785) * 28); g.lineTo(206 + Math.cos(i * 0.785) * 40, 44 + Math.sin(i * 0.785) * 40); g.stroke(); } g.strokeStyle = '#2f6fd6'; g.beginPath(); g.arc(178, 104, 12, 0, 7); g.moveTo(178, 116); g.lineTo(178, 142); g.moveTo(160, 124); g.lineTo(196, 124); g.moveTo(178, 142); g.lineTo(166, 158); g.moveTo(178, 142); g.lineTo(190, 158); g.stroke(); });
+        { const nu = new Date(), C = new T.Group(), v = new T.Mesh(new T.CircleGeometry(0.20, 44), new T.MeshStandardMaterial({roughness: 0.5, map: tex(256, 256, (g, w) => { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, w, w); g.fillStyle = '#1D2842'; g.font = '800 34px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for(let i = 1; i <= 12; i++) g.fillText(i, 128 + Math.sin(i * Math.PI / 6) * 96, 130 - Math.cos(i * Math.PI / 6) * 96); const vis = (a, L, b, c) => { g.strokeStyle = c; g.lineWidth = b; g.lineCap = 'round'; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * L, 128 - Math.cos(a) * L); g.stroke(); }; const m = nu.getMinutes(), h = nu.getHours() % 12 + m / 60; vis(h * Math.PI / 6, 48, 11, '#1D2842'); vis(m * Math.PI / 30, 74, 7, '#1D2842'); g.fillStyle = '#e8473c'; g.beginPath(); g.arc(128, 128, 9, 0, 7); g.fill(); })})); lagg(v, 0, 0, 0.045, C); const r = sk(new T.Mesh(new T.TorusGeometry(0.205, 0.028, 14, 56), mat('#e8473c', 0.3))); lagg(r, 0, 0, 0.04, C); C.position.set(-1.35, 2.35, 0); bakre.add(C); }
+        // Dörr till höger på bakre väggen (utanför studsytan, bara målad i väggen)
+        { const d = mat('#f0e6d2', 0.5), D = new T.Group(); lagg(rb(0.92, 2.05, 0.05, 0.01, d), 0, 1.03, 0.07, D); for(const y of [0.55, 1.45]) lagg(rb(0.62, 0.66, 0.02, 0.008, mat('#e6d9bf', 0.55)), 0, y, 0.10, D); for(const s of [-1, 1]) lagg(rb(0.09, 2.14, 0.09, 0.015, mat('#ffffff', 0.4)), s * 0.50, 1.07, 0.06, D); lagg(rb(1.09, 0.09, 0.09, 0.015, mat('#ffffff', 0.4)), 0, 2.12, 0.06, D); const kn = sk(new T.Mesh(new T.SphereGeometry(0.035, 18, 14), mat('#d9a637', 0.2, {metalness: 1}))); lagg(kn, 0.36, 1.0, 0.13, D); D.position.set(-1.75, 0, 0); if(big) bakre.add(D); } }
+      // Korgen: trådnät i metall, röd kant. Origo på golvet
+      const B = new T.Group(); S.add(B); const natT = tex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 13; for(let i = -4; i < 12; i++){ g.beginPath(); g.moveTo(i * 64, -4); g.lineTo(i * 64 + 64, h + 4); g.stroke(); g.beginPath(); g.moveTo(i * 64 + 64, -4); g.lineTo(i * 64, h + 4); g.stroke(); } }, 5, 3.2);
+      const nat = sk(new T.Mesh(new T.CylinderGeometry(BINR, BINR * 0.78, RIM, 64, 1, true), new T.MeshStandardMaterial({color: '#3a4250', map: natT, alphaTest: 0.30, alphaToCoverage: true, side: 2, metalness: 0.75, roughness: 0.35}))); lagg(nat, 0, RIM / 2, 0, B); const ring = (r, t, y, m) => { const q = sk(new T.Mesh(new T.TorusGeometry(r, t, 14, 80), m)); q.rotation.x = Math.PI / 2; lagg(q, 0, y, 0, B); return q; }; const kant = ring(BINR, 0.020, RIM, mat('#ff4a2e', 0.28, {emissive: '#ff2a10', emissiveIntensity: 0.18})); ring(BINR * 0.95, 0.007, RIM * 0.80, mat('#4a5362', 0.3, {metalness: 0.9})); ring(BINR * 0.80, 0.014, 0.018, mat('#2a3038', 0.4, {metalness: 0.6})); const bott = sk(new T.Mesh(new T.CircleGeometry(BINR * 0.79, 48), mat('#39414d', 0.5, {metalness: 0.5}))); bott.rotation.x = -Math.PI / 2; lagg(bott, 0, 0.02, 0, B); const PH = new T.Group(); B.add(PH);
+      // Skrynkligt papper: en boll skuren av slumpvisa plan, med veck och lite text på
+      const papT = tex(256, 256, (g, w, h) => { g.fillStyle = '#fffef9'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,150,220,.38)'; g.lineWidth = 1.6; for(let y = 12; y < h; y += 17){ g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#e8473c'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.arc(80, 90, 26, 0, 6); g.stroke(); g.strokeStyle = '#2f6fd6'; g.beginPath(); g.moveTo(150, 60); g.lineTo(200, 120); g.lineTo(140, 130); g.lineTo(190, 60); g.stroke(); g.strokeStyle = '#43b55a'; g.beginPath(); g.moveTo(40, 190); for(let i = 0; i < 9; i++) g.lineTo(40 + i * 20, 190 + (i % 2 ? 16 : -10)); g.stroke(); }), papM = new T.MeshStandardMaterial({map: papT, roughness: 0.95, flatShading: true, emissive: '#fffaf0', emissiveIntensity: 0.20});
+      const papG = [3, 11, 29].map(f => { const q = slump(f * 977), P = Array.from({length: 120}, () => { const z = q() * 2 - 1, a = q() * 6.283, r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a), 0.87 + q() * 0.11]; }), g = new T.IcosahedronGeometry(1, 11), p = g.attributes.position; for(let i = 0; i < p.count; i++){ let x = p.getX(i), y = p.getY(i), z = p.getZ(i), L = Math.hypot(x, y, z); x /= L; y /= L; z /= L; let r = 1.04, r2 = 1.04; for(const [a, b, c, h] of P){ const d = a * x + b * y + c * z; if(d > 0.25){ const e = h / d; if(e < r){ r2 = r; r = e; } else if(e < r2) r2 = e; } } const v = Math.min(1, (r2 - r) * 22), k = (r + (1 - v) * 0.030 - Math.max(0, Math.sin(x * 9 + f) * Math.sin(y * 11) * Math.sin(z * 10)) * 0.05) * BR * 1.04; p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; });
+      let nr = 0; const nyM = () => sk(new T.Mesh(papG[nr++ % 3], papM)); let M = nyM(); S.add(M); const skrap = [], spin = new T.Vector3(), ax = new T.Vector3(), dq = new T.Quaternion();
+      // Spåret efter tussen
+      const spar = Array.from({length: 12}, (_, i) => { const m = new T.Mesh(new T.SphereGeometry(0.03 + i * 0.0035, 10, 8), new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.05 + i * 0.028, depthWrite: false})); m.visible = false; S.add(m); return m; });
+      // Den prickade bågen och ringen där kastet hamnar
+      const pr = new T.InstancedMesh(new T.SphereGeometry(0.036, 12, 9), new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.92, depthTest: true}), 34), pob = new T.Object3D(); pr.visible = false; pr.frustumCulled = false; S.add(pr); let bg = null;
+      // Guldstjärnor
+      const stG = (() => { const s = new T.Shape(); for(let i = 0; i < 10; i++){ const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.035 : 0.078; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); const g = new T.ExtrudeGeometry(s, {depth: 0.016, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.010, bevelSegments: 2}); g.translate(0, 0, -0.008); return g; })(), stM = mat('#ffc62e', 0.22, {metalness: 0.75, emissive: '#ff9a00', emissiveIntensity: 0.35}), stj = Array.from({length: 26}, () => { const m = new T.Mesh(stG, stM); m.visible = false; S.add(m); return {m, t: 9, v: new T.Vector3()}; });
+      // Fläkten (stor nivå)
+      let flakt = null; const strack = []; if(big){ const F = flakt = {G: new T.Group(), huv: new T.Group(), blad: new T.Group()}, v = mat('#f4f6f8', 0.35), kr = mat('#c9ced4', 0.2, {metalness: 1}); lagg(cyl(0.20, 0.23, 0.04, v), 0, 0.02, 0, F.G); lagg(cyl(0.022, 0.028, 1.12, kr, 16), 0, 0.58, 0, F.G); F.huv.position.y = 1.32; F.G.add(F.huv); const mo = cyl(0.075, 0.09, 0.20, v); mo.rotation.x = Math.PI / 2; lagg(mo, 0, 0, -0.10, F.huv); for(const z of [0.0, 0.14]) for(const r of [0.28, 0.20, 0.12]){ const q = sk(new T.Mesh(new T.TorusGeometry(r, 0.006, 8, 48), kr)); lagg(q, 0, 0, z + (0.28 - r) * (z ? 0.18 : 0), F.huv); } for(let i = 0; i < 18; i++){ const a = i / 18 * 6.283, q = cyl(0.0035, 0.0035, 0.27, kr, 6); q.rotation.z = a - Math.PI / 2; lagg(q, Math.cos(a) * 0.145, Math.sin(a) * 0.145, 0.155, F.huv); } const bl = mat('#2f8be0', 0.3, {side: 2, transparent: true, opacity: 0.85}); for(let i = 0; i < 4; i++){ const g = new T.CircleGeometry(0.115, 24), m = new T.Mesh(g, bl), q = new T.Group(); m.scale.set(1, 0.72, 1); m.position.x = 0.135; m.rotation.x = 0.55; q.rotation.z = i * Math.PI / 2; q.add(m); F.blad.add(q); } const nv = cyl(0.045, 0.045, 0.05, v); nv.rotation.x = Math.PI / 2; F.blad.add(nv); lagg(F.blad, 0, 0, 0.07, F.huv); S.add(F.G); for(let i = 0; i < 16; i++){ const m = new T.Mesh(new T.PlaneGeometry(0.55, 0.012), new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: 2})); m.userData.u = i / 16; m.userData.y = 0.7 + H() * 1.8; m.userData.z = 1.6 + H() * (ZV - 3); S.add(m); strack.push(m); } }
+      const kp = new T.Vector3(), kt = new T.Vector3(), mp = new T.Vector3(), mt2 = new T.Vector3(); let kin = false, kval = 0, trog = 0, fov = 50, dragX = 0, dragY = 0, vk = 0, bred = 1;
+      const o = {cv: R.domElement,
+        matt(w, h){ const d = Math.min([2, 1.4, 1][kval], window.devicePixelRatio || 1); R.setPixelRatio(d); R.setSize(w, h, false); K.aspect = w / h; const minH = 21.5 * Math.PI / 180; fov = Math.min(74, Math.max(46, 2 * Math.atan(Math.tan(minH) / K.aspect) * 180 / Math.PI)); K.fov = fov; K.updateProjectionMatrix(); bred = Math.tan(fov * Math.PI / 360) * K.aspect; kin = false; if(flakt) o.vind(); },
+        vind(){ if(!flakt) return; const s = wind > 0 ? -1 : 1, X = Math.max(0.75, Math.min(2.35, bred * 3.7 * 0.80)); flakt.G.position.set(s * X, 0, 2.0); flakt.G.rotation.y = -s * Math.PI / 2 * 0.86; flakt.G.visible = wind !== 0; },
+        nyBoll(){ if(!M){ M = nyM(); S.add(M); } M.scale.setScalar(0.01); M.userData.vaxer = 0; M.rotation.set(0.4, nr, 0.2); spin.set(0, 0, 0); },
+        kast(){ spin.set(-7 - Math.random() * 5, Math.random() * 6 - 3, ball.vx * 3); },
+        slag(yta, f){ spin.set(ball.vz * 5, spin.y * 0.6 + (Math.random() - 0.5) * 6, -ball.vx * 5); if(yta === 'kant') kant.material.emissiveIntensity = 1.5; },
+        lagg(inne){ spar.forEach(m => { m.visible = false; }); if(!M) return; if(inne){ M.position.sub(B.position); PH.add(M); while(PH.children.length > 7) PH.remove(PH.children[0]); } else { skrap.push(M); while(skrap.length > 9) S.remove(skrap.shift()); } M = null; },
+        jubel(n){ let k = 6 + n * 4; for(const s of stj){ if(k-- <= 0) break; const a = Math.random() * 6.283, q = 0.5 + Math.random() * 1.1; s.t = -Math.random() * 0.12; s.m.position.set(bin.x + Math.cos(a) * 0.2, RIM, bin.z + Math.sin(a) * 0.2); s.v.set(Math.cos(a) * q, 2.4 + Math.random() * 1.7, Math.sin(a) * q); s.m.visible = true; } },
+        drag(x, y){ dragX = x; dragY = y; }, bage(b){ bg = b; pr.visible = !!b; if(b) pr.material.color.set(b.i ? '#3ddc6a' : '#ffffff'); },
+        lever: () => !!bg || stj.some(s => s.t < 1.3) || Math.abs(gung.x) + Math.abs(gung.z) + Math.abs(gung.vx) + Math.abs(gung.vz) > 0.004 || Math.abs(bin.x - binVis.x) + Math.abs(bin.z - binVis.z) > 0.003 || M && M.userData.vaxer < 1 || kin !== 'still',
+        rita(dt){ const t = clock; if(M && ball){ const v = M.userData.vaxer = Math.min(1, (M.userData.vaxer || 0) + dt * 5); M.scale.setScalar(v < 1 ? v * (1 + 0.35 * Math.sin(v * Math.PI)) : 1); M.position.set(ball.x, ball.y, ball.z); if(ball.state === 'ready'){ M.position.x -= dragX; M.position.y += dragY; } else { const w = spin.length(); if(w > 0.01){ ax.copy(spin).multiplyScalar(1 / w); dq.setFromAxisAngle(ax, w * dt); M.quaternion.premultiply(dq); } if(ball.state !== 'fly' || ball.y <= BR + 0.01){ spin.set(ball.vz / BR, spin.y * (1 - dt * 3), -ball.vx / BR); } if(ball.inne) spin.multiplyScalar(0.3); } }
+          spar.forEach((m, i) => { const q = ball && ball.state === 'fly' && ball.trail[ball.trail.length - 14 + i]; m.visible = !!q; if(q) m.position.set(q[0], q[1], q[2]); });
+          if(bg){ const P = bg.P, N = 34, L = P.length - 1, f = (t * 0.9) % 1; for(let i = 0; i < N; i++){ const u = (i + f) * 1.45 + 0.8, k = Math.floor(u), a = P[Math.min(L, k)], b = P[Math.min(L, k + 1)], q = u - k; if(k >= L){ pob.scale.setScalar(0.0001); pob.position.set(0, -5, 0); } else { pob.position.set(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q); pob.scale.setScalar(Math.min(1, u / 3) * (1 + a[2] * 0.10)); } pob.updateMatrix(); pr.setMatrixAt(i, pob.matrix); } pr.instanceMatrix.needsUpdate = true; }
+          B.position.set(binVis.x, 0, binVis.z); B.rotation.set(gung.z * 0.9, 0, -gung.x * 0.9); kant.material.emissiveIntensity += (0.18 - kant.material.emissiveIntensity) * Math.min(1, dt * 5);
+          stj.forEach(s => { if(s.t > 1.3) return; s.t += dt; if(s.t < 0) return; s.v.y -= 6.5 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.y += dt * 9; s.m.scale.setScalar(Math.max(0.01, Math.min(1, (1.3 - s.t) * 3)) * 1.25); if(s.t > 1.3) s.m.visible = false; });
+          if(flakt && wind){ flakt.blad.rotation.z += dt * (5 + Math.abs(wind) * 9); strack.forEach(m => { const d = Math.sign(wind), u = m.userData; u.u += dt * (0.18 + Math.abs(wind) * 0.22); if(u.u > 1) u.u -= 1; m.position.set(d * (-3 + u.u * 6), u.y + Math.sin(u.u * 7 + u.z) * 0.08, u.z); m.material.opacity = Math.sin(u.u * Math.PI) * 0.09 * Math.abs(wind); }); } gardiner.forEach((p, i) => { p.rotation.x = wind ? Math.sin(t * (2 + Math.abs(wind)) + i) * 0.02 * Math.abs(wind) : 0; });
+          // Kameran följer mjukt med tussen in mot korgen
+          const f = ball && ball.state !== 'ready' ? Math.min(1, Math.max(0, ball.z / bin.z)) : 0; mp.set((ball && f ? ball.x * 0.16 : 0), 1.62 + 0.10 * f, -1.75 + 1.15 * f); mt2.set(bin.x * 0.30 * f + (ball && f ? ball.x * 0.10 : 0), 0.92 - 0.10 * f, 4.4); if(!kin){ kp.copy(mp); kt.copy(mt2); kin = 'ror'; } const q = Math.min(1, dt * 3.4), d0 = kp.distanceTo(mp) + kt.distanceTo(mt2); kp.lerp(mp, q); kt.lerp(mt2, q); kin = d0 < 0.004 ? 'still' : 'ror'; K.position.copy(kp); K.scale.x = 1; K.lookAt(kt); R.render(S, K);
+          if(dt > 0){ trog = trog * 0.97 + (dt > 0.040 ? 0.03 : 0); if(trog > 0.6 && kval < 2){ kval++; trog = 0; if(kval === 2) R.shadowMap.autoUpdate = true; o.matt(area.clientWidth, area.clientHeight); } } },
+        info: () => R.info.render, punkt(x, y, z){ const v = new T.Vector3(x, y, z).project(K); return [(v.x * 0.5 + 0.5) * area.clientWidth, (0.5 - v.y * 0.5) * area.clientHeight]; },
+        slut(){ S.traverse(m => { if(m.geometry) m.geometry.dispose(); if(m.material){ if(m.material.map) m.material.map.dispose(); m.material.dispose(); } }); try{ R.dispose(); R.forceContextLoss(); }catch(e){} R.domElement.remove(); } };
+      return o; }
+
+    // ---------- Reserv: samma rum i 2D när enheten inte kan visa 3D ----------
+    let W = 800, H = 600, dpr = 1, g = null, cv = null;
     const horizon = () => H * 0.38;
-    function proj(x, y, z){
-      const s = 1 / (1 + z * 0.32);   // längre bort = mindre
-      return [W / 2 + x * W * 0.42 * s, horizon() + (H * 0.95 - horizon()) * s - y * H * 0.55 * s, s];
-    }
-    function draw(){
+    function proj(x, y, z){ const s = 1 / (1 + z * 0.32); return [W / 2 + x * W * 0.42 * s, horizon() + (H * 0.95 - horizon()) * s - y * H * 0.55 * s, s]; }
+    function draw2d(){
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Vägg och golv.
       g.fillStyle = '#f3e6cf'; g.fillRect(0, 0, W, horizon());
@@ -173,7 +250,7 @@
       }
     }
     function drawBall(){
-      if(ball.state === 'fly') ball.trail.forEach((t, i) => { const p = proj(...t); g.fillStyle = `rgba(255,255,255,${i / ball.trail.length * 0.4})`; g.beginPath(); g.arc(p[0], p[1], 6 * p[2] * W / 800, 0, Math.PI * 2); g.fill(); });
+      if(ball.trail && ball.state === 'fly') ball.trail.forEach((t, i) => { const p = proj(...t); g.fillStyle = `rgba(255,255,255,${i / ball.trail.length * 0.4})`; g.beginPath(); g.arc(p[0], p[1], 6 * p[2] * W / 800, 0, Math.PI * 2); g.fill(); });
       const p = proj(ball.x, ball.y, ball.z), r = 0.13 * W * 0.42 * p[2];
       // Skugga på golvet.
       if(ball.state !== 'in'){ const s = proj(ball.x, 0, ball.z); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(s[0], s[1], r * 0.9, r * 0.25, 0, 0, Math.PI * 2); g.fill(); }
@@ -184,41 +261,32 @@
       g.beginPath(); g.moveTo(-r * 0.5, -r * 0.2); g.lineTo(r * 0.1, r * 0.1); g.lineTo(r * 0.4, -r * 0.35); g.moveTo(-r * 0.2, r * 0.5); g.lineTo(r * 0.3, r * 0.3); g.stroke();
       g.restore();
     }
-    function layout(){
-      const w = area.clientWidth, h = area.clientHeight; if(!w || !h) return;
-      dpr = window.devicePixelRatio || 1; W = w; H = h; cv.width = w * dpr; cv.height = h * dpr; dirty = true;
-    }
-    // Svep: från fingrets startpunkt till där det släpps. Uppåt = framåt.
-    let sw = null;
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} sw = {x: e.clientX, y: e.clientY, t: performance.now()}; });
-    const up = e => {
-      if(!sw) return; const r = cv.getBoundingClientRect(), k = cv.clientWidth / (r.width || 1);   // k: om sidan visas förminskad
-      const dx = (e.clientX - sw.x) * k, dy = (sw.y - e.clientY) * k; sw = null;
-      if(dy < 25) return;
-      throwBall(dx / (W * 0.5), dy / (H * 0.6));
-    };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { sw = null; });
 
-    let raf = 0, last = 0;
-    // Rita bara när något rör sig (kast, fläkt, stjärnor, ledtråd) – sparar batteri när tussen bara ligger still.
-    let dirty = true;
-    function frame(t){
-      raf = requestAnimationFrame(frame); const dt = Math.min(0.04, (t - (last || t)) / 1000); last = t; step(dt);
-      const busy = !ball || ball.state !== 'ready' || hintOn || wind || stars.length;
-      if(busy || dirty){ draw(); dirty = false; }
-    }
+    D3 = tredje(); SX = D3 ? -1 : 1; if(D3) cv = D3.cv; else { tipsEl.style.display = 'none'; if(vindEl) vindEl.style.display = 'none'; cv = document.createElement('canvas'); area.prepend(cv); g = cv.getContext('2d'); }
+    function layout(){ const w = area.clientWidth, h = area.clientHeight; if(!w || !h) return; W = w; H = h; if(D3) D3.matt(w, h); else { dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr; } dirty = true; }
+    // Svep: från fingrets startpunkt till där det släpps. Uppåt = framåt. Tussen följer med fingret en bit.
+    let sw = null; const skala = () => cv.clientWidth / (cv.getBoundingClientRect().width || 1);   // om sidan visas förminskad
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); ctx(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} sw = {x: e.clientX, y: e.clientY, id: e.pointerId}; });
+    cv.addEventListener('pointermove', e => { if(!sw || e.pointerId !== sw.id) return; const k = skala(), dx = (e.clientX - sw.x) * k, dy = (sw.y - e.clientY) * k; if(!big && ball && ball.state === 'ready') bagNy = dy < 25 ? [] : [dx / (W * 0.5), dy / (H * 0.6)]; dirty = true; if(D3) D3.drag(Math.max(-0.35, Math.min(0.35, (e.clientX - sw.x) * k / W * 0.9)), Math.max(-0.22, Math.min(0.30, (sw.y - e.clientY) * k / H * 0.7))); dirty = true; });
+    const up = e => { if(!sw || e.pointerId !== sw.id) return; const k = skala(), dx = (e.clientX - sw.x) * k, dy = (sw.y - e.clientY) * k; sw = null; if(D3) D3.drag(0, 0); dirty = true; if(dy < 25){ visaBage([]); return; } throwBall(dx / (W * 0.5), dy / (H * 0.6)); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { sw = null; visaBage([]); if(D3) D3.drag(0, 0); dirty = true; });
+
+    function visaBage(q){ const b = q.length ? rakna(q[0], q[1]) : null; bagNy = null; if(D3) D3.bage(b); else bage2 = b; dirty = true; if(b){ hintOn = false; tipsEl.classList.add('av'); } }
+    // Ritar bara när något rör sig. När bara fläkten snurrar räcker 30 bilder i sekunden.
+    let raf = 0, last = 0, hopp = 0;
+    function frame(t){ raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; step(dt); if(bagNy) visaBage(bagNy); const ror = ball && ball.state !== 'ready' || stars.length || dirty || sw || D3 && D3.lever() || !D3 && hintOn; hopp += dt; if(ror || wind && hopp > 0.032){ if(D3) D3.rita(ror ? dt : hopp); else { draw2d(); if(bage2){ g.fillStyle = bage2.i ? '#1fae4c' : 'rgba(29,40,66,.75)'; bage2.P.forEach((p, i) => { if(!i) return; const q = proj(...p); g.beginPath(); g.arc(q[0], q[1], Math.max(2.5, 8 * q[2]), 0, 7); g.fill(); }); } } dirty = false; hopp = 0; } else if(!wind) hopp = 0; }
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro) ro.observe(area);
     layout(); newWind(); newBall(); paintScore(); raf = requestAnimationFrame(frame);
 
     return {
-      stop(){ cancelAnimationFrame(raf); timers.forEach(clearTimeout); clearTimeout(sayTimer); if(ro) ro.disconnect(); try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(ac) ac.close(); }catch(e){} root.innerHTML = ''; },
-      _test: {throwBall, step, ball: () => ball, bin: () => bin, wind: () => wind, setWind: w => { wind = w; }, inCount: () => inCount, streak: () => streak, best: () => best, next}
+      stop(){ cancelAnimationFrame(raf); timers.forEach(clearTimeout); clearTimeout(sayTimer); if(ro) ro.disconnect(); if(D3) D3.slut(); try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(ac) ac.close(); }catch(e){} root.innerHTML = ''; },
+      _test: {throwBall, step, svep, rakna, visaBage, ball: () => ball, bin: () => bin, setBin: b => { bin = b; binVis = {x: b.x, z: b.z}; }, wind: () => wind, setWind: w => { wind = w; if(D3) D3.vind(); }, inCount: () => inCount, streak: () => streak, best: () => best, stjarnor: () => stjarnor, next, gar, sikta, idealFart, rita: dt => D3 && D3.rita(dt), d3: () => !!D3, info: () => D3 && D3.info(), HAND, BR}
     };
   }
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'papperskorgen', title: 'Papperskorgen', icon: '🗑️',
-    about: 'Svep uppåt för att kasta pappret i papperskorgen! Liten: korgen står nära och det blåser inte. Stor: en fläkt blåser åt sidan och korgen flyttar sig efter varje träff.',
+    about: 'Svep uppåt för att kasta pappret i papperskorgen! Det studsar mot väggar, möbler och korgens kant, och studsskott ger extra stjärnor. Liten: korgen står nära och det blåser inte. Stor: en fläkt blåser åt sidan och korgen flyttar sig efter varje träff.',
     start
   });
 })();

@@ -13,6 +13,15 @@
 .pk-bana.cur{box-shadow:0 0 0 3px var(--sky,#DCEAF6),0 0 0 6px var(--accent,#2F6FD6)}
 .pk-new{border:2px solid var(--line,#C6D1DF);background:var(--card,#fff);color:inherit;font:inherit;font-weight:700;border-radius:999px;padding:5px 14px;cursor:pointer;flex:none}
 .pk-new.sure{background:var(--done,#F2B33D);border-color:var(--done,#F2B33D);color:#2B1E00}
+.pk-tips{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-weight:800;border-radius:999px;padding:7px 16px;min-height:40px;cursor:pointer;flex:none}
+.pk-tips.vink{animation:pk-vink 1.1s ease-in-out 4}
+@keyframes pk-vink{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(242,179,61,.7)}50%{transform:scale(1.12);box-shadow:0 0 0 12px rgba(242,179,61,0)}}
+.pk-mal{position:absolute;box-sizing:border-box;border:5px dashed #ffd84a;border-radius:16px;background:rgba(255,216,74,.22);pointer-events:none}
+.pk-veh.tips{z-index:4;animation:pk-lys 1s ease-in-out infinite}
+@keyframes pk-lys{0%,100%{filter:drop-shadow(0 0 3px #ffd84a)}50%{filter:drop-shadow(0 0 9px #ffe27a) drop-shadow(0 0 9px #ffd84a)}}
+.pk-pil{position:absolute;pointer-events:none;z-index:6}
+.pk-pil svg{display:block;width:100%;height:100%;animation:pk-pil 1s ease-in-out infinite}
+@keyframes pk-pil{0%,100%{transform:translateX(-9%)}50%{transform:translateX(9%)}}
 .pk-area{flex:1;min-height:0;position:relative;touch-action:none}
 .pk-lot{position:absolute;inset:0;border-radius:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.12),transparent 60%),linear-gradient(#6b727b,#4e545c);box-shadow:inset 0 0 0 6px #9aa1aa,inset 0 0 0 9px #f5c02e}
 .pk-road{position:absolute;left:12px;right:12px;height:0;border-top:5px dashed rgba(245,192,46,.85)}
@@ -38,7 +47,7 @@
 .pk-end.on .stars{animation:pk-hop .8s ease-out 2}
 .pk-end button{border:0;background:var(--done,#F2B33D);color:#2B1E00;font:inherit;font-size:1.3rem;font-weight:800;border-radius:18px;padding:12px 26px;cursor:pointer;margin-top:8px}
 @keyframes pk-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}}
-@media (prefers-reduced-motion: reduce){ .pk-car,.pk-veh{transition:none} .pk-end.on .stars{animation:none} }`;
+@media (prefers-reduced-motion: reduce){ .pk-car,.pk-veh{transition:none} .pk-end.on .stars,.pk-tips.vink,.pk-veh.tips,.pk-pil svg{animation:none} .pk-veh.tips{filter:drop-shadow(0 0 8px #ffd84a)} }`;
 
   const COLORS = [
     {name: 'Röd', fill: '#e8473c'}, {name: 'Blå', fill: '#3b7fe0'}, {name: 'Gul', fill: '#f5c02e'},
@@ -61,7 +70,26 @@
     {moves: 12, v: [[2, 0, 2, 'h'], [3, 3, 2, 'h'], [5, 2, 2, 'h'], [4, 1, 3, 'h'], [0, 3, 3, 'h'], [1, 4, 2, 'v'], [1, 2, 2, 'h'], [0, 0, 2, 'h'], [4, 5, 2, 'v'], [1, 0, 2, 'h'], [4, 0, 2, 'v'], [2, 2, 2, 'v']]},
     {moves: 14, v: [[2, 1, 2, 'h'], [2, 3, 2, 'v'], [0, 1, 3, 'h'], [4, 3, 2, 'h'], [4, 5, 2, 'v'], [1, 4, 2, 'h'], [3, 0, 3, 'v'], [1, 0, 2, 'h'], [2, 5, 2, 'v'], [3, 2, 2, 'v'], [0, 4, 2, 'h'], [5, 1, 2, 'h']]}
   ];
+  const OTHER_NAMN = ['blå', 'gröna', 'gula', 'lila', 'orangea', 'turkosa', 'bruna', 'rosa', 'gråa', 'mörkblå', 'ljusgröna'];
   const N = 6, EXIT_ROW = 2;
+
+  // Kortaste vägen ut från ett läge (bredden först). Ett drag är att flytta ett fordon, oavsett hur långt.
+  // Ger dragen som [fordon, ny plats]. Alla drag går att göra baklänges, så det finns alltid en väg ut.
+  function losning(vs, start){
+    const nyckel = p => p.reduce((a, x) => a * 6 + x, 0), sett = new Set([nyckel(start)]), ko = [{p: start, fran: null, drag: null}], g = new Uint8Array(36);
+    for(let q = 0; q < ko.length; q++){
+      const n = ko[q], p = n.p;
+      if(p[0] + vs[0].len === N){ const ut = []; for(let k = n; k.drag; k = k.fran) ut.unshift(k.drag); return ut; }
+      g.fill(0); vs.forEach((v, i) => { for(let k = 0; k < v.len; k++) g[v.d === 'h' ? v.r * 6 + p[i] + k : (p[i] + k) * 6 + v.c] = 1; });
+      vs.forEach((v, i) => {
+        const fri = x => !g[v.d === 'h' ? v.r * 6 + x : x * 6 + v.c];
+        const ny = x => { const t = p.slice(); t[i] = x; const k = nyckel(t); if(!sett.has(k)){ sett.add(k); ko.push({p: t, fran: n, drag: [i, x]}); } };
+        for(let x = p[i] - 1; x >= 0 && fri(x); x--) ny(x);
+        for(let x = p[i] + 1; x + v.len <= N && fri(x + v.len - 1); x++) ny(x);
+      });
+    }
+    return [];
+  }
 
   // Bilar och lastbilar sedda uppifrån, ritade åt höger. len är antal rutor. Samma ritstil som Bygg bilen:
   // blank lack som är ljusast längs mitten (taket och huven buktar), tonade rutor med reflexer, backspeglar,
@@ -129,7 +157,7 @@
     root.innerHTML = '';
     const el = document.createElement('div'); el.className = 'pk';
     el.innerHTML = `
-      <div class="pk-top"><div class="pk-title">${level === 'big' ? 'Ut ur garaget' : 'Parkera bilarna'}</div><div class="pk-banor" role="group" aria-label="Banor"></div><button type="button" class="pk-new">Börja om</button></div>
+      <div class="pk-top"><div class="pk-title">${level === 'big' ? 'Ut ur garaget' : 'Parkera bilarna'}</div><div class="pk-banor" role="group" aria-label="Banor"></div>${level === 'big' ? '<button type="button" class="pk-tips">💡 Tips</button>' : ''}<button type="button" class="pk-new">Börja om</button></div>
       <div class="pk-area"></div>
       <div class="pk-end" role="dialog" aria-live="polite"><div class="stars">🚗💨</div><div class="big"></div><button type="button"></button></div>`;
     root.append(el);
@@ -178,6 +206,7 @@
       resetBtn(); action();
     }
 
+    let stoppa = () => {};
     const game = level === 'big' ? garage() : parking();
 
     // =====================================================================
@@ -290,14 +319,44 @@
 
       let vs = [], pos = [], els = [], geo = null, won = false;
 
+      // ---------- Tips: visar nästa drag på den kortaste vägen ut från där bilarna står nu ----------
+      const tipsBtn = el.querySelector('.pk-tips');
+      let tips = null, drag = 0, vinkTimer = null;
+      function bortTips(){ tips = null; area.querySelectorAll('.pk-mal,.pk-pil').forEach(d => d.remove()); els.forEach(d => d.classList.remove('tips')); }
+      function visaTips(){
+        if(won) return;
+        bortTips(); vink(false);
+        const vag = losning(vs, pos); if(!vag.length) return;
+        tips = vag[0]; const [i, till] = tips, v = vs[i], fram = till > pos[i], board = area.querySelector('.pk-board');
+        els[i].classList.add('tips');
+        const mal = document.createElement('div'); mal.className = 'pk-mal'; board.prepend(mal);
+        const pil = document.createElement('div'); pil.className = 'pk-pil'; pil.style.transform = `rotate(${v.d === 'h' ? (fram ? 0 : 180) : (fram ? 90 : -90)}deg)`;
+        pil.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 36 H50 V12 L94 50 L50 88 V64 H8 Z" fill="#ffd84a" stroke="#2B1E00" stroke-width="7" stroke-linejoin="round"/></svg>';
+        board.append(pil); layoutTips();
+        tone([660, 880], 0.07, 'sine', 0.14);
+        const vem = i === 0 ? 'den röda bilen' : `den ${OTHER_NAMN[(i - 1) % OTHER_NAMN.length]} ${v.len === 3 ? 'lastbilen' : 'bilen'}`, hall = v.d === 'h' ? (fram ? 'åt höger' : 'åt vänster') : (fram ? 'nedåt' : 'uppåt');
+        tipsBtn.setAttribute('aria-label', `Tips: kör ${vem} ${hall}`); say(`Kör ${vem} ${hall}!`);
+      }
+      function layoutTips(){
+        if(!tips || !geo) return;
+        const [i, till] = tips, v = vs[i], c = geo.cell, ruta = p => ({x: (v.d === 'h' ? p : v.c) * c, y: (v.d === 'h' ? v.r : p) * c, w: (v.d === 'h' ? v.len : 1) * c, h: (v.d === 'v' ? v.len : 1) * c});
+        const m = ruta(till), n = ruta(pos[i]), s = c * 0.62, mal = area.querySelector('.pk-mal'), pil = area.querySelector('.pk-pil');
+        if(mal) Object.assign(mal.style, {left: m.x + 3 + 'px', top: m.y + 3 + 'px', width: m.w - 6 + 'px', height: m.h - 6 + 'px'});
+        if(pil) Object.assign(pil.style, {left: n.x + n.w / 2 - s / 2 + 'px', top: n.y + n.h / 2 - s / 2 + 'px', width: s + 'px', height: s + 'px'});
+      }
+      // Knappen vinkar när barnet verkar ha kört fast: stilla i 40 sekunder, eller betydligt fler drag än banan kräver.
+      function vink(pa){ tipsBtn.classList.remove('vink'); if(pa && !won && !tips){ void tipsBtn.offsetWidth; tipsBtn.classList.add('vink'); } clearTimeout(vinkTimer); if(!won) vinkTimer = setTimeout(() => vink(true), 40000); }
+      stoppa = () => clearTimeout(vinkTimer);
+      tipsBtn.addEventListener('click', () => { resetBtn(); visaTips(); });
+
       function load(i, keep){
         prog.current = i;
         vs = BANOR[i].v.map(([r, c, len, d]) => ({r, c, len, d}));
         pos = keep && Array.isArray(prog.pos) && prog.pos.length === vs.length ? prog.pos.slice() : vs.map(v => v.d === 'h' ? v.c : v.r);
         prog.pos = pos.slice(); saveProg();
-        won = false;
+        won = false; tips = null; drag = 0; tipsBtn.disabled = false;
         endEl.classList.remove('on');
-        build(); renderBanor();
+        build(); renderBanor(); vink(false);
       }
 
       function renderBanor(){
@@ -346,6 +405,7 @@
         board.querySelectorAll('.pk-cell').forEach((c, i) => Object.assign(c.style, {left: (i % 6) * cell + 'px', top: Math.floor(i / 6) * cell + 'px', width: cell + 'px', height: cell + 'px'}));
         Object.assign(area.querySelector('.pk-exit').style, {left: bx + S + 10 + 'px', top: by + EXIT_ROW * cell + 'px', width: Math.round(cell * 0.7) + 'px', height: cell + 'px', fontSize: Math.round(cell * 0.4) + 'px'});
         els.forEach((d, i) => { if(!d.classList.contains('drag')) placeVeh(i, pos[i]); });
+        layoutTips();
       }
       function placeVeh(i, p){
         const v = vs[i], c = geo.cell, pad = c * 0.06, d = els[i];
@@ -373,6 +433,7 @@
         d.setPointerCapture && d.setPointerCapture(e.pointerId);
         const p0 = local(e), start = pos[i], [lo, hi] = range(i), v = vs[i];
         d.classList.add('drag');
+        const pil = area.querySelector('.pk-pil'); if(pil) pil.remove();   // målrutan får ligga kvar medan man drar
         let cur = start;
         const move = ev => {
           const p = local(ev), delta = (v.d === 'h' ? p.x - p0.x : p.y - p0.y) / geo.cell;
@@ -384,12 +445,13 @@
           d.classList.remove('drag');
           pos[i] = Math.round(cur);
           placeVeh(i, pos[i]);
-          if(pos[i] !== start) moved(i);
+          if(pos[i] !== start) moved(i); else if(tips) visaTips();
         };
         d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
       }
 
       function moved(i){
+        bortTips(); drag++; tipsBtn.setAttribute('aria-label', 'Tips'); vink(drag >= BANOR[prog.current].moves * 2 + 6 && drag % 8 === 0);
         tone([360 + i * 15], 0.05);
         placeVeh(i, pos[i]);
         prog.pos = pos.slice(); saveProg();
@@ -397,7 +459,7 @@
       }
 
       function win(){
-        won = true;
+        won = true; tipsBtn.disabled = true; vink(false);
         prog.done[prog.current] = true; prog.pos = null; saveProg();
         honk();
         const car = els[0];
@@ -425,7 +487,7 @@
 
     return {
       stop(){
-        clearTimeout(sureTimer);
+        clearTimeout(sureTimer); stoppa();
         if(ro) ro.disconnect(); else window.removeEventListener('resize', game.layout);
         try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
         try{ if(ac) ac.close(); }catch(e){}
@@ -436,8 +498,8 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'parkera', title: 'Parkera', icon: '🅿️',
-    about: 'Liten: dra varje bil till parkeringsrutan med samma färg. Stor: Ut ur garaget – skjut bilar och lastbilar fram och tillbaka så att den röda bilen kommer ut. 10 banor från 2 till 14 drag.',
+    about: 'Liten: dra varje bil till parkeringsrutan med samma färg. Stor: Ut ur garaget – skjut bilar och lastbilar fram och tillbaka så att den röda bilen kommer ut. 10 banor från 2 till 14 drag. Knappen Tips visar nästa drag om man kör fast.',
     start,
-    _test: {BANOR, N, EXIT_ROW}
+    _test: {BANOR, N, EXIT_ROW, losning}
   });
 })();

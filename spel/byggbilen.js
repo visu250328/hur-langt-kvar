@@ -44,6 +44,13 @@
 .bg-start.on{background:radial-gradient(circle at 38% 26%,#ffc3ba,#f2564a 34%,#b3261d 78%,#7d150f)}
 .bg-gas{width:84px;height:120px;border:0;border-radius:16px;cursor:pointer;font:inherit;font-weight:900;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;background:radial-gradient(circle at 50% 38%,#fff 0 1.4px,#59626e 2px 5px,transparent 5.6px) 0 4px/28px 24px,linear-gradient(100deg,#8d97a3,#3d4550 30%,#23282f 72%,#4d5662);
   box-shadow:inset 0 0 0 3px #aab4bf,inset 0 0 0 5px #20252c,0 5px 9px rgba(20,34,56,.35);transform-origin:50% 100%;transition:transform .08s;touch-action:none}
+.bg-vatten,.bg-rk{width:96px;height:96px;border:0;border-radius:50%;cursor:pointer;font:inherit;font-weight:900;font-size:.95rem;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:radial-gradient(circle at 38% 26%,#c4ecff,#46aef0 36%,#1766b4 78%,#0d4580);box-shadow:inset 0 -5px 9px rgba(0,0,0,.35),inset 0 3px 5px rgba(255,255,255,.55),0 0 0 3px #2a2f37,0 0 0 8px #c3cad3,0 0 0 9px #7d8792,0 5px 9px 8px rgba(20,34,56,.22);margin:0 10px}
+.bg-vatten b,.bg-rk b{font-size:1.7rem}
+.bg-drift{background:radial-gradient(circle at 38% 26%,#ffd0ec,#ff58b8 36%,#c01a80 78%,#7a0c50)}
+.bg-nos{position:relative;background:radial-gradient(circle at 38% 26%,#ffe3b0,#ff9a2a 36%,#d8480c 78%,#8a2a06)}
+.bg-nos.tom{filter:grayscale(.85) brightness(.85)}
+.bg-vatten.down,.bg-rk.down{transform:scale(.94);filter:brightness(1.15)}
+.washing .bg-vatten,.washing .bg-rk{display:none}
 .bg-gas.down{transform:perspective(300px) rotateX(18deg)}
 .bg-gas:disabled{opacity:.4;cursor:default}
 .bg-fuelg{width:100px;height:50px;align-self:center}
@@ -316,21 +323,34 @@
       wheels: [[100, 200, 40], [400, 204, 36]], head: [460, 186], tail: [50, 182], roof: [220, 108], wing: [64, 168], hood: [334, 147],
       exhaust: [58, 192], mid: 172, band: 186, doorX: 336, front: 488}
   };
+  // Monstertrucken visas bara i 3D. Kan enheten inte visa 3D ritas en sparad monstertruck som en pickup.
+  { const sp = TYPES.sport, o = Object.entries(TYPES).filter(([k]) => k !== 'sport'); o.forEach(([k]) => delete TYPES[k]); TYPES.tuner = Object.assign({}, sp, {name: 'Tuner', wheels: [[130, 214, 30], [367, 214, 30]]}); o.forEach(([k, v]) => { TYPES[k] = v; }); }
+  { const L = TYPES.lastbil, {buss, formel} = TYPES; delete TYPES.buss; delete TYPES.formel; TYPES.monster = Object.assign({}, L, {name: 'Monstertruck', wheels: [[120, 173, 71], [387.3, 173, 71]], mid: 146, band: 158}); TYPES.brandbil = Object.assign({}, buss, {name: 'Brandbil', wheels: [[126, 205, 39], [399.5, 205, 39]], mid: 150, band: 165}); TYPES.buss = buss; TYPES.formel = formel; }
+  // MON = monstertrucken kör. Då byts pölarna mot skrotbilar att köra över och ramperna mot jordkullar.
+  // KROSS: hur platta skrotbilarna är (0–1), SKROT: bilderna av dem.
+  // BRAND = brandbilen kör: då brinner det längs vägen i stället för att det ligger vattenpölar. ELD: hur mycket det brinner (1–0).
+  // TUN = tunern kör: driftzoner i stället för vattenpölar. ZON: hur långt man har driftat i varje zon, SPAR: däckspår på vägen.
+  let TUN = false, ROK = '#f4f6f8'; const ZON = new Map(), SPAR = [], ZL = [-40, 330];
+  let BRAND = false; const ELD = new Map();
+  let MON = false; const KROSS = new Map(), SKROT = [], KULLE_H = 46, SKROT_B = 60, SKROT_H = 19;
   // Tutor per bil: delar [start, längd] i sekunder, toner, vågform, filter och styrka.
   const HORN_GAP = 2000;
   const HORNS = {
     sport:   {parts: [[0, 0.13], [0.19, 0.17]], f: [523, 659], wave: 'sawtooth', cut: 2600, vol: 0.2},          // snabbt, ljust "tu-tut!"
     suv:     {parts: [[0, 0.45]], f: [349, 440], wave: 'square', cut: 1800, vol: 0.18},                           // klassisk tvåtonstuta
     lastbil: {parts: [[0, 0.22], [0.3, 0.3]], f: [247, 311], wave: 'square', cut: 1400, vol: 0.22},              // djupt "honk-honk"
+    monster: {parts: [[0, 1.15]], f: [98, 147, 196, 233], glide: 0.72, wave: 'sawtooth', cut: 1250, vol: 0.2, vral: true},   // vrål som sjunker
+    brandbil: {parts: [[0, 0.34], [0.42, 0.34], [0.84, 0.6]], f: [277, 349, 415], wave: 'sawtooth', cut: 1700, vol: 0.2},   // tryckluftshorn i tre stötar
+    tuner:   {parts: [[0, 0.10], [0.13, 0.10], [0.26, 0.10], [0.39, 0.34]], mel: [523, 659, 784, 1047], f: [784], wave: 'square', cut: 3200, vol: 0.17},   // fyra stigande toner
     buss:    {parts: [[0, 0.85]], f: [147, 185, 220], wave: 'sawtooth', cut: 1100, vol: 0.2},                     // lång djup lufttuta
     formel:  {parts: [[0, 0.1], [0.15, 0.1]], f: [880], glide: 1.33, wave: 'triangle', cut: 5000, vol: 0.22}     // snabbt stigande "pip-pip"
   };
   // Reflexer i tonat glas: snedränder över hela bredden, klippta av rutorna.
   const GLARE = [60, 170, 280, 390].map(x => `M${x} 130 L${x + 56} 50 L${x + 80} 50 L${x + 24} 130 Z M${x + 40} 130 L${x + 96} 50 L${x + 106} 50 L${x + 50} 130 Z`).join(' ');
   // Underkanten på karossen, där fjädringen fästs.
-  const BOTTOM = {sport: 229, suv: 225, lastbil: 225, buss: 226, formel: 200};
+  const BOTTOM = {sport: 229, suv: 225, lastbil: 225, monster: 199, brandbil: 203, tuner: 229, buss: 226, formel: 200};
   // Dimljus: f = främre dimljusets framkant, r = bakre dimljusets bakkant (lågt på stötfångarna).
-  const FOG = {sport: {f: [466, 209], r: [55, 205]}, suv: {f: [466, 200], r: [57, 200]}, lastbil: {f: [470, 198], r: [42, 198]},
+  const FOG = {sport: {f: [466, 209], r: [55, 205]}, suv: {f: [466, 200], r: [57, 200]}, lastbil: {f: [470, 198], r: [42, 198]}, monster: {f: [470, 198], r: [42, 198]}, brandbil: {f: [472, 212], r: [31, 212]}, tuner: {f: [466, 209], r: [55, 205]},
     buss: {f: [472, 212], r: [31, 212]}, formel: {f: [468, 191], r: [52, 172]}};
   // Symboler för strålkastarna på knapparna, som på en riktig instrumentbräda: grå lampa utan strålar (av),
   // grön med strålar snett nedåt (halvljus), blå med raka strålar (helljus).
@@ -481,11 +501,12 @@
     v6:     {name: 'V6', sub: 'Vrålar', cyl: 6, idle: 850, max: 7000, pipes: 1, cutoff: 1000, wave: 'sawtooth'},
     v8:     {name: 'V8', sub: 'Mullrar', cyl: 8, idle: 680, max: 6200, pipes: 2, cutoff: 750, wave: 'sawtooth'},
     v12:    {name: 'V12', sub: 'Sjunger', cyl: 12, idle: 950, max: 8800, pipes: 4, cutoff: 700, bright: 5.5, idleVol: 0.06, wave: 'sawtooth'},
-    diesel: {name: 'Diesel', sub: 'Knattrar', cyl: 6, idle: 720, max: 3600, pipes: 1, big: true, cutoff: 650, wave: 'square'}
+    diesel: {name: 'Diesel', sub: 'Knattrar', cyl: 6, idle: 720, max: 3600, pipes: 1, big: true, cutoff: 650, wave: 'square'},
+    r6:     {name: 'Rak sexa', sub: 'Två turbo som visslar', cyl: 6, idle: 900, max: 8000, pipes: 1, cutoff: 1000, wave: 'sawtooth', bara: 'tuner'}
   };
   // Symbol för varje motor: ett motorblock där cylindrarna syns, batteri med blixt för elmotorn
   // och sotig rök för dieseln. Färg och antal cylindrar skiljer motorerna åt.
-  const ENGINE_LOOK = {el: '#2bb3b1', v6: '#f28a2e', v8: '#e8473c', v12: '#9a5bd6', diesel: '#4a525d'};
+  const ENGINE_LOOK = {el: '#2bb3b1', v6: '#f28a2e', v8: '#e8473c', v12: '#9a5bd6', diesel: '#4a525d', r6: '#d3201c'};
   function engineIcon(key){
     const col = ENGINE_LOOK[key], e = ENGINES[key], k = '#1d1d1d';
     // Elmotor: cylindriskt hus med kylflänsar, axel, fästen och orange högvoltskablar till en kopplingsbox.
@@ -540,7 +561,7 @@
   }
   // Emblem baktill på bilen med motorns namn.
   function engineBadge(key){
-    const t = {el: 'EL', v6: 'V6', v8: 'V8', v12: 'V12', diesel: 'D'}[key], w = t.length * 8 + 10;
+    const t = {el: 'EL', v6: 'V6', v8: 'V8', v12: 'V12', diesel: 'D', r6: 'R6'}[key], w = t.length * 8 + 10;
     return `<rect x="${-w / 2}" y="-7" width="${w}" height="14" rx="4" fill="#eef1f5" stroke="#6f7882" stroke-width="1.5"/>
       <text x="0" y="0.5" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="900" font-size="10" fill="${ENGINE_LOOK[key]}">${t}</text>`;
   }
@@ -548,6 +569,9 @@
     sport:   {color: '#e8473c', livery: 'racing', roof: 'inget', wing: 'lapp', hood: 'standard', head: 'smal', tail: 'list', wheels: 'sport', engine: 'v8'},
     suv:     {color: '#2f6fd6', livery: 'ingen', roof: 'inget', wing: 'ingen', hood: 'standard', head: 'fyrkant', tail: 'fyrkant', wheels: 'standard', engine: 'v6'},
     lastbil: {color: '#43b55a', livery: 'ingen', roof: 'ramp', wing: 'ingen', hood: 'kupol', head: 'rund', tail: 'fyrkant', wheels: 'offroad', engine: 'diesel'},
+    monster: {color: '#2f6fd6', livery: 'ingen', roof: 'inget', wing: 'ingen', hood: 'standard', head: 'ogon', tail: 'fyrkant', wheels: 'offroad', engine: 'v8'},
+    tuner:   {color: '#9a5bd6', livery: 'ingen', roof: 'inget', wing: 'gt', hood: 'ventiler', head: 'fyrkant', tail: 'cirklar', wheels: 'guld', engine: 'r6', neon: 'rosa', height: -1},
+    brandbil: {color: '#e8473c', livery: 'ingen', roof: 'blaljus', wing: 'ingen', hood: 'standard', head: 'fyrkant', tail: 'fyrkant', wheels: 'standard', engine: 'diesel'},
     buss:    {color: '#e8473c', livery: 'ingen', roof: 'inget', wing: 'ingen', hood: 'standard', head: 'fyrkant', tail: 'fyrkant', wheels: 'standard', engine: 'diesel'},
     formel:  {color: '#e8473c', livery: 'racing', roof: 'inget', wing: 'gt', hood: 'standard', head: 'smal', tail: 'list', wheels: 'sport', engine: 'v12'}
   };
@@ -716,8 +740,10 @@
         const stroke = (d, c, w, dash) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; if(dash){ g.setLineDash(dash); g.lineDashOffset = cam + 20; } g.beginPath(); edge(d); g.stroke(); g.setLineDash([]); }; stroke(far + 1.5, n ? 'rgba(200,210,235,.5)' : 'rgba(255,255,255,.85)', 1.3); stroke(near - 2, n ? 'rgba(200,210,235,.55)' : 'rgba(255,255,255,.9)', 1.9); stroke(-5, n ? 'rgba(200,210,235,.55)' : '#ffffff', 2.3, [20, 24]); stroke(near + 1.6, n ? '#1d2230' : '#8f8a78', 4);
         // Skuggan under vägkanten, gräs och blommor framför.
         for(let i = Math.floor(cam / 17) - 1; i < (cam + 800) / 17 + 1; i++){ const p = i * 17 + hash(i) * 12, y = road(p) + near + 7 + hash(i + 60) * hash(i + 61) * 62; if(y < 396) put(g, 'tuft' + zoneAt(p) + (hash(i + 12) > 0.68 ? ((i % 3) + 3) % 3 : 3 + (i & 1)), p - cam, y, 0.9 + (y - 300) * 0.007, n, 0); }
+        if(TUN){ items.forEach(it => { if(it.kind === 'drift') zon(g, it, it.x - cam, cam, road, t, n); }); // Däckspår
+          g.lineCap = 'butt'; SPAR.forEach(([a, b]) => { if(b < cam - 20 || a > cam + 820) return; for(const d of [-1, 9]){ g.strokeStyle = n ? 'rgba(4,5,10,.55)' : 'rgba(18,20,24,.50)'; g.lineWidth = 3.4; g.beginPath(); for(let p = a; ; p = Math.min(b, p + 12)){ g.lineTo(p - cam, road(p) + d + Math.sin(p / 46) * 2.6); if(p >= b) break; } g.stroke(); } }); }
         // Pölar, ramper och stjärnor.
-        items.forEach(it => { const x = it.x - cam; if(it.kind === 'ramp'){
+        items.forEach(it => { const x = it.x - cam; if(it.kind === 'skrot'){ skrot(g, it, x, road, n); return; } if(it.kind === 'drift') return; if(it.kind === 'eld'){ brand(g, it, x, road, t, n); return; } if(it.kind === 'ramp' && MON){ kulle(g, it, x, road, rampTop, n); return; } if(it.kind === 'ramp'){
             const N = [0, 60, 80, 170], T = u => rampTop(it.x + u), B = u => road(it.x + u); g.beginPath(); N.forEach(u => g.lineTo(x + u, T(u) + 7)); [170, 120, 60, 0].forEach(u => g.lineTo(x + u, B(u) + 9)); g.closePath(); g.fillStyle = lin(g, 0, B(70) - 24, 0, B(70) + 10, n ? ['#6d5a28', '#3a2f16'] : ['#f0b43c', '#b8741a']); g.fill(); g.save(); g.clip(); g.strokeStyle = n ? 'rgba(20,16,8,.7)' : 'rgba(110,60,6,.55)'; g.lineWidth = 3; g.beginPath(); for(let u = 0; u < 170; u += 22){ g.moveTo(x + u, B(u) + 10); g.lineTo(x + u + 22, B(u) - 30); g.moveTo(x + u + 22, B(u) + 10); g.lineTo(x + u, B(u) - 30); } g.stroke(); g.restore();
             g.beginPath(); N.forEach(u => g.lineTo(x + u + 3, T(u) - 9)); N.slice().reverse().forEach(u => g.lineTo(x + u, T(u) + 7)); g.closePath(); g.fillStyle = lin(g, x, 0, x + 170, 0, n ? ['#7a6a48', '#8a7a58', '#5a4c32'] : ['#e9c48a', '#f7dcae', '#c79a5c']); g.fill(); g.save(); g.clip(); g.strokeStyle = n ? 'rgba(20,16,8,.45)' : 'rgba(120,76,24,.4)'; g.lineWidth = 1; g.beginPath(); for(let u = 6; u < 170; u += 8){ g.moveTo(x + u, T(u) + 8); g.lineTo(x + u + 3, T(u) - 10); } g.stroke(); g.fillStyle = n ? '#b8483a' : '#e8473c'; for(let i = 0; i < 2; i++){ const u = 16 + i * 20; poly(g, [[x + u, T(u) + 5], [x + u + 9, T(u + 9) - 1], [x + u + 2, T(u + 2) - 7], [x + u + 7, T(u + 7) - 7], [x + u + 15, T(u + 15) - 1], [x + u + 6, T(u + 6) + 5]], n ? '#b8483a' : '#e8473c'); } g.restore(); g.strokeStyle = n ? '#2a2110' : '#8a5410'; g.lineWidth = 1.6; g.beginPath(); N.forEach(u => g.lineTo(x + u, T(u) + 7)); g.stroke();
           } else if(it.kind !== 'star'){ const deep = it.kind === 'deep', mud = it.kind === 'mud', y = road(it.x), rx = deep ? 76 : 50, ry = deep ? 11 : 8.5, a = Math.atan2(road(it.x + 20) - road(it.x - 20), 40); g.save(); g.translate(x, y); g.rotate(a); const shp = (k, dy) => { g.beginPath(); for(let i = 0; i <= 28; i++){ const q = i / 28 * 6.283, w = k * (0.9 + 0.12 * Math.sin(q * 3 + it.k) + 0.07 * Math.sin(q * 5 + it.k * 2)); g.lineTo(Math.cos(q) * rx * w, dy + Math.sin(q) * ry * w); } g.closePath(); }; shp(1.1, 1); g.fillStyle = mud ? (n ? '#2a1c10' : '#5e3d20') : 'rgba(10,16,30,.4)'; g.fill(); shp(1, 0.6); g.fillStyle = mud ? lin(g, 0, -ry, 0, ry, n ? ['#4a3522', '#2c1d10'] : ['#a07448', '#6b4524']) : lin(g, 0, -ry, 0, ry, n ? ['#4a5a94', '#141f4a'] : deep ? ['#8fd0f4', '#2f7fc4', '#1d5a98'] : ['#d6f0fc', '#66b2e4']); g.fill(); g.save(); g.clip(); g.fillStyle = mud ? 'rgba(255,225,180,.28)' : `rgba(255,255,255,${n ? 0.25 : 0.6})`; oval(g, -rx * 0.3, -ry * 0.35, rx * 0.34, 1.5); g.fill(); oval(g, rx * 0.35, ry * 0.3, rx * 0.22, 1.1); g.fill(); if(mud) for(let i = 0; i < 9; i++){ g.fillStyle = i & 1 ? 'rgba(40,22,8,.5)' : 'rgba(255,220,170,.22)'; oval(g, (hash(i + it.k) - 0.5) * rx * 1.6, (hash(i + 9) - 0.5) * ry * 1.4, 3.4, 1.5); g.fill(); } else { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; const q = (t * 0.6 + it.k * 0.3) % 1; oval(g, rx * 0.1, 0, rx * q * 0.6, ry * q * 0.6); g.globalAlpha = 1 - q; g.stroke(); } g.restore(); g.restore(); if(deep) put(g, 'sign0', x - 96, y - 16, 0.6, n, 0); } });
@@ -728,6 +754,37 @@
         else { g.strokeStyle = cst > 0.4 ? '#ffffff' : 'rgba(40,56,78,.75)'; g.lineWidth = 1.7; g.lineCap = 'round'; for(let i = 0; i < 5; i++){ const x = ((hash(i + 2) * 1100 - cam * 0.18 + t * 16) % 1100 + 1100) % 1100 - 100, y = 92 + hash(i + 6) * 66 + Math.sin(t + i) * 5, f = Math.sin(t * 7 + i * 2) * 4; g.beginPath(); g.moveTo(x - 8, y - f); g.quadraticCurveTo(x - 3, y - 4, x, y); g.quadraticCurveTo(x + 3, y - 4, x + 8, y - f); g.stroke(); } }
       }
       function put2(g, k, s, n){ const e = get(k, n, 0); g.drawImage(e.c, -e.w * s / 2, -e.oy * s, e.w * s, e.h * s); }
+      // Driftzon: röd-vita kanter, portal med skylt, däckstaplar och publik som hoppar när man driftar
+      function zon(g, it, x, cam, road, t, n){ if(x + ZL[1] < -60 || x + ZL[0] > 880) return; const a = it.x + ZL[0], b = it.x + ZL[1], K = Math.min(1, ZON.get(it.k) || 0), klar = K >= 1;
+        for(const [d, w] of [[-17, 4], [15, 5]]) for(let i = 0; i < (b - a) / 15; i++){ const p = a + i * 15; g.strokeStyle = i % 2 ? (n ? '#c9cede' : '#ffffff') : n ? '#a83228' : '#e8372c'; g.lineWidth = w; g.beginPath(); g.moveTo(p - cam, road(p) + d); g.lineTo(p + 15.4 - cam, road(p + 15) + d); g.stroke(); }
+        // Publiken
+        const F = ['#e8473c', '#2f6fd6', '#f5c02e', '#43b55a', '#9a5bd6', '#ff8fb7', '#2bb3b1', '#f28a2e'], H = ['#f3d2b3', '#c68e64', '#8d5a3b', '#f0c8a0']; for(let i = 0; i < 13; i++){ const p = a + 62 + i * 21 + hash(i + it.k) * 8, hopp = Math.abs(Math.sin(t * (5 + hash(i) * 3) + i)) * (K > 0 ? 7 : 1.6), y = road(p) - 24 - hopp, u = p - cam; g.fillStyle = F[(i * 3 + it.k) % 8]; box(g, u - 5, y - 15, 10, 16, 3.5); g.fill(); g.strokeStyle = g.fillStyle; g.lineWidth = 3; g.lineCap = 'round'; const up = K > 0 || i % 3 === 0 ? -9 : 3; g.beginPath(); g.moveTo(u - 4, y - 12); g.lineTo(u - 8, y - 12 + up); g.moveTo(u + 4, y - 12); g.lineTo(u + 8, y - 12 + up); g.stroke(); g.fillStyle = H[i % 4]; oval(g, u, y - 20, 4.6); g.fill(); g.fillStyle = ['#3a2418', '#1c1614', '#d9a13a', '#8a4a20'][(i + it.k) % 4]; g.beginPath(); g.arc(u, y - 21, 4.9, Math.PI, 0); g.fill(); if(i % 4 === 1){ g.strokeStyle = '#d9dde3'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(u + 8, y - 20); g.lineTo(u + 8, y - 36); g.stroke(); g.fillStyle = '#ffffff'; for(let q = 0; q < 6; q++){ g.fillStyle = (q + (q > 2 ? 1 : 0)) % 2 ? '#14161a' : '#ffffff'; g.fillRect(u + 8 + (q % 3) * 4, y - 36 + (q > 2 ? 4 : 0) + Math.sin(t * 6 + q % 3) * 0.8, 4, 4); } } }
+        if(n){ g.fillStyle = 'rgba(12,16,44,.34)'; g.fillRect(a + 50 - cam, road(a + 180) - 62, 290, 40); }
+        for(const p of [a + 30, a + 44, a + 37, b - 24, b - 10, b - 17]){ const q = p === a + 37 || p === b - 17 ? 9 : 0, y = road(p) - 20 - q; g.fillStyle = '#1b1d21'; box(g, p - cam - 7, y - 9, 14, 9, 3); g.fill(); g.fillStyle = q ? '#e8372c' : '#f4f6f8'; g.fillRect(p - cam - 7, y - 6, 14, 2.6); }
+        // Portalen
+        const u0 = a - cam, y0 = road(a) - 18, w = 118, hh = 128, uu = u0 - 8; g.strokeStyle = lin(g, uu, 0, uu + 6, 0, ['#8a929c', '#e9edf1', '#6b7480']); g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(uu, y0); g.lineTo(uu, y0 - hh); g.moveTo(uu + w, road(a + w - 8) - 18); g.lineTo(uu + w, y0 - hh); g.stroke(); g.fillStyle = lin(g, uu, 0, uu + w, 0, klar ? ['#1c9a4e', '#43c56a'] : ['#e8261c', '#ff40b0', '#9a2bd6']); box(g, uu - 5, y0 - hh - 6, w + 10, 32, 6); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffffff'; g.font = 'italic 900 22px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(klar ? 'BRAVO!' : 'DRIFT', uu + w / 2, y0 - hh + 11); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+        if(n) blob(g, uu + w / 2, y0 - hh + 10, 80, klar ? '80,255,140' : '255,80,180', 0.5, 0.2); if(K > 0 && !klar){ g.fillStyle = 'rgba(10,14,22,.6)'; box(g, uu, y0 - hh + 31, w, 8, 4); g.fill(); g.fillStyle = '#ffd23f'; box(g, uu + 1, y0 - hh + 32, Math.max(6, (w - 2) * K), 6, 3); g.fill(); } }
+      // Något som brinner vid vägkanten: ett hus, en höbal, en container eller en bil. K går från 1 (brinner) till 0 (släckt)
+      function brand(g, it, x, road, t, n){ if(x < -160 || x > 960) return; const K = ELD.has(it.k) ? ELD.get(it.k) : 1, y = road(it.x) - 19, v = eldTyp(it), h = hash(it.k + 3), P = [];
+        if(v === 0){ put(g, 'house' + Math.floor(h * 5.99), x, y + 3, 1.25, n, 0); P.push([-20, -34, 0.9], [14, -38, 1.0], [0, -66, 1.25], [-6, -8, 0.5]); }
+        if(v === 1){ for(const [dx, dy, s] of [[-19, 0, 1.5], [19, 0, 1.5], [0, -21, 1.5]]) put(g, 'bale', x + dx, y + 3 + dy, s, n, 0); P.push([-18, -14, 0.9], [18, -14, 0.9], [0, -36, 1.3]); }
+        if(v === 2){ g.fillStyle = 'rgba(8,12,20,.3)'; oval(g, x, y + 1, 44, 5); g.fill(); poly(g, [[x - 40, y - 34], [x + 40, y - 34], [x + 33, y], [x - 33, y]], lin(g, 0, y - 34, 0, y, n ? ['#2f5a46', '#17302a'] : ['#3fa06e', '#1f6a48'])); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2; for(const d of [-22, -7, 8, 23]){ g.beginPath(); g.moveTo(x + d, y - 32); g.lineTo(x + d * 0.84, y - 2); g.stroke(); } g.fillStyle = n ? '#3c6f58' : '#5cc08c'; box(g, x - 43, y - 38, 86, 6, 2); g.fill(); P.push([-24, -34, 1.0], [0, -36, 1.4], [24, -34, 1.0]); }
+        if(v === 3){ const S = SKROT[it.k % SKROT.length], b = S && skrotbild(S); if(b){ const w = 74, hh = w * b.h / b.w; g.fillStyle = 'rgba(8,12,20,.3)'; oval(g, x, y, 40, 5); g.fill(); g.drawImage(S.duk, b.x, b.y, b.w, b.h, x - w / 2, y - hh + 2, w, hh); P.push([-16, -hh * 0.8, 0.9], [12, -hh * 0.85, 1.1], [0, -hh * 0.45, 0.8]); } }
+        if(K < 0.95){ g.fillStyle = 'rgba(20,16,14,' + ((1 - K) * 0.30).toFixed(2) + ')'; P.forEach(([dx, dy, s]) => { oval(g, x + dx, y + dy + 6, 15 * s, 10 * s); g.fill(); }); }
+        // Rök och ånga
+        for(let i = 0; i < 9; i++){ const q = (t * (0.28 + hash(i) * 0.10) + i / 9) % 1, vit = K < 0.35, a = (1 - q) * Math.min(1, q * 5) * (K > 0.02 ? 0.20 + 0.42 * K : 0); if(a > 0.02) blob(g, x + Math.sin(i * 2.1 + t) * 6 + q * 40, y - 50 - q * 120, (13 + q * 34), vit ? '240,245,250' : n ? '40,42,58' : '78,78,86', a, 0.4); }
+        if(K <= 0.02){ for(let i = 0; i < 4; i++){ const q = (t * 0.22 + i / 4) % 1; blob(g, x - 14 + i * 9 + q * 10, y - 30 - q * 50, 8 + q * 16, '240,245,250', (1 - q) * 0.35, 0.4); } return; }
+        blob(g, x, y - 34, 78 * (0.55 + 0.45 * K), '255,150,40', (n ? 0.75 : 0.40) * K * (0.85 + 0.15 * Math.sin(t * 13)), 0.2); P.forEach(([dx, dy, s], i) => { const q = s * Math.min(1, 0.25 + K * 0.85); if(K > i * 0.16) flamma(g, x + dx, y + dy + 10, q, t + i * 1.7); }); }
+      const eldTyp = it => [0, 2, 1, 3][(Math.floor(it.k / 3) + (it.k > 11 ? 1 : 0)) % 4];
+      function flamma(g, x, y, s, t){ g.save(); g.translate(x, y); g.scale(s, s); g.globalCompositeOperation = 'source-over'; [['#e8380c', 1, 0], ['#ff7a10', 0.76, 1.3], ['#ffc21e', 0.52, 2.6], ['#fff3b0', 0.27, 3.9]].forEach(([c, k, f]) => { const w1 = Math.sin(t * 9 + f) * 5 * k, w2 = Math.sin(t * 13 + f * 2) * 4 * k, h = 50 * k * (0.88 + 0.16 * Math.sin(t * 11 + f)); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-21 * k, -1, -21 * k, -h * 0.42, -9 * k + w2 * 0.4, -h * 0.62); g.quadraticCurveTo(-5 * k, -h * 0.44, -2 * k, -h * 0.52); g.quadraticCurveTo(-5 * k + w1 * 0.5, -h * 0.82, 3 * k + w1, -h); g.quadraticCurveTo(7 * k + w1 * 0.5, -h * 0.66, 10 * k, -h * 0.52 + w2 * 0.6); g.quadraticCurveTo(12 * k, -h * 0.42, 13 * k, -h * 0.50); g.bezierCurveTo(21 * k, -h * 0.28, 17 * k, 0, 0, 0); g.fill(); }); g.restore(); }
+      // Jordkulle för monstertrucken: packad jord med hjulspår, stenar, gräs i kanten och en flagga på toppen
+      function kulle(g, it, x, road, top, n){ if(x < -260 || x > 860) return; const U = []; for(let u = -10; u <= 180; u += 5) U.push(u); const T = u => top(it.x + u), B = u => road(it.x + u); g.beginPath(); U.forEach(u => g.lineTo(x + u + 4, T(u) - 12 * Math.sin(Math.PI * (u + 10) / 190))); [180, 120, 60, -10].forEach(u => g.lineTo(x + u, B(u) + 13)); g.closePath(); const y0 = B(85) - KULLE_H - 12, y1 = B(85) + 14; g.fillStyle = lin(g, 0, y0, 0, y1, n ? ['#5a4632', '#33261a', '#1d150e'] : ['#c08a55', '#935f35', '#5f3a1e']); g.fill(); g.save(); g.clip();
+        for(let i = 0; i < 70; i++){ const u = -8 + hash(i + it.k * 7) * 186, q = hash(i + 31), y = T(u) - 8 + q * (B(u) + 12 - T(u)); g.fillStyle = i % 3 ? 'rgba(50,28,10,.30)' : 'rgba(255,220,170,.30)'; oval(g, x + u, y, 1.4 + hash(i + 5) * 3.2, 0.9 + hash(i + 8) * 1.6, 0.3); g.fill(); }
+        g.lineCap = 'butt'; for(const d of [-6, 5]){ g.strokeStyle = n ? 'rgba(10,6,2,.55)' : 'rgba(64,36,14,.50)'; g.lineWidth = 5; g.setLineDash([3.2, 2.4]); g.beginPath(); U.forEach(u => g.lineTo(x + u + 2, T(u) + d)); g.stroke(); g.setLineDash([]); } g.strokeStyle = n ? 'rgba(170,150,120,.35)' : 'rgba(255,232,190,.65)'; g.lineWidth = 2.4; g.beginPath(); U.forEach(u => g.lineTo(x + u + 4, T(u) - 12 * Math.sin(Math.PI * (u + 10) / 190) + 1)); g.stroke(); g.restore();
+        for(let i = 0; i < 9; i++){ const e = i & 1, u = e ? 160 + hash(i + it.k) * 26 : -14 + hash(i + it.k) * 24, y = B(u) + 10 + hash(i + 3) * 5; if(i % 3 === 0){ g.fillStyle = n ? '#4a4f5a' : '#a9a294'; oval(g, x + u, y, 4 + hash(i + 7) * 4, 3 + hash(i + 9) * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,.28)'; oval(g, x + u - 1.4, y - 1.4, 2, 1); g.fill(); } else put(g, 'tuft0' + (3 + (i & 1)), x + u, y + 2, 1, n, 0); } }
+      // Tre skrotbilar på rad. Bilderna kommer från 3D-bilarna och trycks ihop när hjulen rullar över dem.
+      function skrot(g, it, x, road, n){ if(x < -200 || x > 1000) return; const K = KROSS.get(it.k) || [0, 0, 0]; for(let i = 0; i < 3; i++){ const S = SKROT[(i + it.k) % SKROT.length], b = S && skrotbild(S); if(!b) continue; const cx = x + (i - 1) * SKROT_B, y = road(it.x + (i - 1) * SKROT_B) + 7, q = K[i], w = 66 * (1 + 0.13 * q), h = w / (1 + 0.13 * q) * b.h / b.w; g.fillStyle = 'rgba(8,12,20,.32)'; oval(g, cx, y - 1, w * 0.54, 5); g.fill(); const N = 22; for(let k = 0; k < N; k++){ const u = (k + 0.5) / N, r1 = hash(k * 3 + i * 41 + it.k * 5), r2 = hash(k * 7 + i * 17 + it.k), mitt = 1 - Math.pow(Math.abs(u - 0.5) * 2, 3), tak = 1 - q * (0.80 + 0.12 * r1) * (0.75 + 0.25 * mitt), kar = 1 - q * (0.40 + 0.14 * r2), m = b.h * 0.42, ha = h * 0.42 * tak, hb = h * 0.58 * kar, sx = b.x + b.w * k / N, sw = b.w / N + 0.6, dx = cx - w / 2 + w * k / N, dw = w / N + 0.45; g.drawImage(S.duk, sx, b.y, sw, m, dx, y - hb - ha, dw, ha + 0.4); g.drawImage(S.duk, sx, b.y + m, sw, b.h - m, dx, y - hb, dw, hb); } if(n){ g.fillStyle = 'rgba(14,20,50,.42)'; g.fillRect(cx - w / 2 + 2, y - h * (1 - q * 0.55) + 4, w - 4, h * (1 - q * 0.55) - 6); } if(q > 0.6){ g.strokeStyle = 'rgba(20,24,30,.55)'; g.lineWidth = 0.9; g.beginPath(); for(let k = 0; k < 5; k++){ const a = cx - w * 0.36 + hash(k + i + it.k) * w * 0.7, yy = y - h * 0.16 - hash(k + 9 + i) * h * 0.24; g.moveTo(a, yy); g.lineTo(a + 5, yy - 3 + hash(k) * 5); g.lineTo(a + 11, yy + 1); } g.stroke(); } } }
+      function skrotbild(S){ if(S.b !== undefined) return S.b; if(S.vant-- > 0) return null; S.vant = 12; const c = S.duk, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let a = 1e9, b = -1, e = 1e9, f = -1; for(let y = 0; y < c.height; y += 2) for(let x = 0; x < c.width; x += 2) if(d[(y * c.width + x) * 4 + 3] > 200){ a = Math.min(a, x); b = Math.max(b, x); e = Math.min(e, y); f = Math.max(f, y); } if(b < 0) return null; S.b = {x: a, y: e, w: b - a + 2, h: f - e + 2}; return S.b; }
       function star(g, x, y, r, t, n){ if(x < -40 || x > 840) return; blob(g, x, y, r * 2.3, '255,226,110', n ? 0.75 : 0.6, 0.35); const w = 0.35 + Math.abs(Math.cos(t * 1.5)) * 0.65; g.save(); g.translate(x, y); g.scale(w, 1); const pt = (q, d) => { g.beginPath(); for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * q * 0.5 : r * q; g.lineTo(Math.cos(a) * rr + d, Math.sin(a) * rr + d); } g.closePath(); }; g.lineJoin = 'round'; pt(1, 0); g.strokeStyle = '#a8660c'; g.lineWidth = 4.4; g.stroke(); g.fillStyle = lin(g, -r, -r, r, r, ['#fff6b8', '#ffd23f', '#f09a18']); g.fill(); g.strokeStyle = '#ffe98a'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; for(let i = 0; i < 5; i++){ const a = -Math.PI / 2 + i * Math.PI * 0.4, b = a - Math.PI / 5; poly(g, [[0, 0], [Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95], [Math.cos(b) * r * 0.48, Math.sin(b) * r * 0.48]], 'rgba(255,255,255,.4)'); } g.restore(); }
       return {paint, px};
     }
@@ -736,7 +793,7 @@
 
   // ---------- Körvärlden ----------
   // Fart i världens enheter per sekund (km/h = fart × 0,32) och acceleration för varje motor.
-  const DRIVE = {el: {vmax: 560, acc: 520}, v6: {vmax: 500, acc: 300}, v8: {vmax: 560, acc: 360}, v12: {vmax: 640, acc: 400}, diesel: {vmax: 380, acc: 220}};
+  const DRIVE = {el: {vmax: 560, acc: 520}, v6: {vmax: 500, acc: 300}, v8: {vmax: 560, acc: 360}, v12: {vmax: 640, acc: 400}, diesel: {vmax: 380, acc: 220}, r6: {vmax: 590, acc: 380}};
   const KMH = 0.32, CAR_SCALE = 0.4, REV = 94;
   const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   // Vägens höjd: platt vid start, sedan lugna kullar. Lutningen är högst cirka 15 grader.
@@ -751,15 +808,15 @@
   function itemAt(k){
     if(k < 0) return null;
     let it = itemCache.get(k); if(it) return it;
-    it = {k, kind: ITEM_KINDS[k % ITEM_KINDS.length], x: ITEM_X0 + k * ITEM_SP + Math.round((hash(k + 40) - 0.5) * 120)};
+    const typ = ITEM_KINDS[k % ITEM_KINDS.length]; it = {k, kind: MON && (typ === 'water' || typ === 'deep') ? 'skrot' : BRAND && (typ === 'water' || typ === 'deep' || k % 12 === 7) ? 'eld' : TUN && (typ === 'water' || typ === 'deep' || k % 12 === 7) ? 'drift' : typ, x: ITEM_X0 + k * ITEM_SP + Math.round((hash(k + 40) - 0.5) * 120)};
     itemCache.set(k, it); return it;
   }
   // Rampen: upp på 60, plant i 20 och ned på 90. Den är en del av vägen, så bilen kör uppför och nedför den.
   const RAMP_H = 30;
   function rampH(x){
     const k0 = Math.floor((x - ITEM_X0) / ITEM_SP);
-    for(let k = k0 - 1; k <= k0 + 1; k++){ const it = itemAt(k); if(!it || it.kind !== 'ramp') continue;
-      const u = x - it.x; if(u < 0 || u > 170) continue;
+    for(let k = k0 - 1; k <= k0 + 1; k++){ const it = itemAt(k); if(it && it.kind === 'skrot'){ const d = Math.abs(x - it.x), B = SKROT_B * 1.5; if(d < B + 26) return SKROT_H * smooth((B + 26 - d) / 34); continue; } if(!it || it.kind !== 'ramp') continue;
+      const u = x - it.x; if(MON){ if(u < -10 || u > 180) continue; return KULLE_H * Math.sin(Math.PI * (u + 10) / 190) ** 2; } if(u < 0 || u > 170) continue;
       return u < 60 ? RAMP_H * u / 60 : u < 80 ? RAMP_H : RAMP_H * (1 - (u - 80) / 90); }
     return 0;
   }
@@ -857,6 +914,9 @@
     sport:   {head: ['smal', 'ogon', 'matris', 'pop', 'dubbel', 'rund'], tail: ['list', 'stav', 'cirklar', 'trekant', 'rund']},
     suv:     {head: ['fyrkant', 'matris', 'smal', 'offroad', 'rund'], tail: ['fyrkant', 'stack', 'stav', 'list']},
     lastbil: {head: ['rund', 'fyrkant', 'retro', 'offroad', 'kvadrat'], tail: ['fyrkant', 'stack', 'rund', 'dubbel']},
+    monster: {head: ['ogon', 'rund', 'fyrkant', 'offroad', 'kvadrat'], tail: ['fyrkant', 'stack', 'rund', 'dubbel']},
+    tuner:   {head: ['fyrkant', 'ogon', 'pop', 'smal', 'dubbel', 'matris'], tail: ['cirklar', 'rund', 'list', 'stav', 'trekant']},
+    brandbil: {head: ['fyrkant', 'kvadrat', 'smal', 'rund'], tail: ['fyrkant', 'torn', 'rund', 'dubbel']},
     buss:    {head: ['fyrkant', 'kvadrat', 'retro', 'rund', 'smal'], tail: ['fyrkant', 'torn', 'rund', 'dubbel']},
     formel:  {head: ['smal', 'stav', 'ingen'], tail: ['list', 'regn', 'trekant']}
   };
@@ -1087,6 +1147,28 @@
         return o;
       },
       wheels: c => c.sp_slap && c.sp_slap !== 'ingen' ? [[-120, 214, 30]] : []},
+    monster: {name: 'Monstret', icon: '👹',
+      defaults: {sp_mal: 'haj', sp_topp: 'fena', sp_ror: 'eld', sp_fjad: '#f5c02e'},
+      groups: [
+        {key: 'sp_mal', label: 'Monster', view: '0 -30 500 290', opts: {ingen: 'Inget', haj: 'Haj', drake: 'Drake', tiger: 'Tiger', skelett: 'Skelett'}},
+        {key: 'sp_topp', label: 'På bilen', view: '0 -30 500 290', opts: {ingen: 'Inget', fena: 'Hajfena', vingar: 'Drakvingar', horn: 'Horn', taggar: 'Taggar', flaggor: 'Flaggor'}},
+        {key: 'sp_ror', label: 'Avgasrör', view: '0 -30 500 290', opts: {bak: 'Vanliga', upp: 'Skorstenar', eld: 'Eldrör'}},
+        {key: 'sp_fjad', label: 'Ram och fjädrar', swatch: true}]},
+    tuner: {name: 'Tuning', icon: '🌸',
+      defaults: {sp_film: 'blixt', sp_kit: 'bred', sp_ror: 'grov', sp_vinkel: 'lite', sp_rok: '#f4f6f8'},
+      groups: [
+        {key: 'sp_film', label: 'Dekaler', view: '0 -30 500 290', opts: {ingen: 'Inga', blixt: 'Blixt', korsbar: 'Körsbärsblom', vag: 'Vågor', rymd: 'Rymden', klister: 'Klistermärken'}},
+        {key: 'sp_kit', label: 'Kjolpaket', view: '0 -30 500 290', opts: {ingen: 'Inget', gata: 'Gata', bred: 'Breda skärmar'}},
+        {key: 'sp_ror', label: 'Avgasrör', view: '0 -30 500 290', opts: {grov: 'Ett grovt', dubbel: 'Fyra rör', raket: 'Raketrör'}},
+        {key: 'sp_vinkel', label: 'Hjulvinkel', view: '0 -30 500 290', opts: {rak: 'Raka', lite: 'Lite lutade', lut: 'Mycket lutade'}},
+        {key: 'sp_rok', label: 'Färg på däckröken', swatch: true}]},
+    brandbil: {name: 'Utryckning', icon: '🚒',
+      defaults: {sp_stege: 'vrid', sp_kanon: 'tak', sp_rand: 'rut', sp_folk: 'folk'},
+      groups: [
+        {key: 'sp_stege', label: 'På taket', view: '0 -30 500 290', opts: {vrid: 'Vridstege', skjut: 'Lösa stegar', ingen: 'Lådor och slang'}},
+        {key: 'sp_kanon', label: 'Vattenkanon', view: '0 -30 500 290', opts: {tak: 'På taket', stot: 'Fram', ingen: 'Ingen'}},
+        {key: 'sp_rand', label: 'Ränder', view: '0 -30 500 290', opts: {rut: 'Rutor', vit: 'Vit rand', eld: 'Lågor', retro: 'Guld'}},
+        {key: 'sp_folk', label: 'Besättning', view: '0 -30 500 290', opts: {folk: 'Brandmän', djur: 'Branddjur', ingen: 'Tomt'}}]},
     buss: {name: 'Linjen', icon: '🚏',
       defaults: {sp_skylt: '4', sp_pass: 'tom', sp_modell: 'vanlig'},
       groups: [
@@ -1358,6 +1440,8 @@
       v12:    {eld: jamn(12, i => i % 2), ror: [.0034, .0036], g: 0.664, dampa: [420, 8200], pulsG: [.00016, .00075], puls: [.0011, .0026], topp: [[190, -1.65, 1], [1050, 0.317, 1.1], [2700, 7, 1.1]], insug: .60, insugF: 760, brus: .11, mek: 0.01, matt: 1.7, olik: .22, gung: .05, bank: .72, gren: .0002},
       diesel: {eld: jamn(6, i => i % 2), ror: [.0125, .0118], g: 0.42, dampa: [632, 1300], pulsG: [.0006, .0036], puls: [0.0008, 0.00142], topp: [[70, 12, 1], [145, -0.0785, 1.2], [1300, -0.695, 1]], insug: .2, insugF: 200, brus: 0.2, mek: 0.023, knack: 0.596, matt: 1.4, olik: .14, gung: .08, bank: .45, gren: .0012}
     };
+    M.r6 = Object.assign({}, M.v6, {ror: [.0062, .0060], g: .44, dampa: [1700, 5600], topp: [[135, 9, 1], [430, 5, 1.2], [1500, 5, 1.2]], olik: .15, gung: .07, bank: .85, insug: .95, insugF: 640, gren: .0003});   // Rak sexa: jämn och metallisk
+    M.mv8 = Object.assign({}, M.v8, {g: .34, dampa: [3300, 3000], pulsG: [.0004, .0032], topp: [[62, 9, 1], [150, 6, 1.2], [950, 8, 1]], brus: .27, gung: .85, matt: 2.7, gren: .0045});   // V8 med öppna rör, för monstertrucken
     const slump = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     // Andra ordningens filter
     const bi = (typ, f, q, db) => { const w = 2 * Math.PI * Math.min(f, SR * .45) / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), A = Math.pow(10, (db || 0) / 40); let b0, b1, b2, a0, a1, a2; if(typ === 'lp'){ b1 = 1 - c; b0 = b2 = b1 / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; } else if(typ === 'hp'){ b1 = -(1 + c); b0 = b2 = -b1 / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; } else if(typ === 'bp'){ b0 = al; b1 = 0; b2 = -al; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; } else { b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; } b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return x => { const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; };
@@ -1397,6 +1481,9 @@
   const DATA3 = {sport: {bh: 1.33, head: [2.1, .57], roof: [-.12, 1.16], ff: [2.3, .27], fr: [-2.3, .33], av: [-2.42, .43]}, suv: {bh: 1.40, head: [2.42, .86], roof: [.05, 1.86], ff: [2.42, .50], fr: [-2.3, .50], av: [-2.35, .36]},
     lastbil: {bh: 1.50, head: [2.46, .95], roof: [.20, 1.86], ff: [2.46, .60], fr: [-2.4, .60], av: [-2.6, .40]},
     formel: {bh: 1.684, head: [2.62, .34], roof: [-.70, 1.0], ff: [2.74, .12], fr: [-2.3, .27], av: [-2.22, .48]},
+    monster: {bh: 1.50, head: [2.5, 1.08], roof: [.20, 1.86], ff: [2.40, .62], fr: [-2.4, .62], av: [-2.45, .52]},
+    tuner: {bh: 1.33, head: [2.34, .61], roof: [-.22, 1.32], ff: [2.34, .30], fr: [-2.3, .375], av: [-2.42, .335]},
+    brandbil: {bh: 1.45, head: [2.80, .76], roof: [2.18, 2.06], ff: [2.86, .46], fr: [-2.75, 1.70], av: [-2.80, .36]},
     buss: {bh: 1.336, head: [2.80, .75], roof: [1.52, 2.2], ff: [2.76, .50], fr: [-2.3, .52], av: [-2.42, .36]}};
   const mark3 = type => TYPES[type].wheels[0][1] + TYPES[type].wheels[0][2], x3 = (type, m) => TYPES[type].wheels[0][0] + (m + DATA3[type].bh) * M3, y3 = (type, m) => mark3(type) - m * M3;
   const smuts3 = type => dirtSpots(type).map(p => [(p.x - TYPES[type].wheels[0][0]) / M3 - DATA3[type].bh, (mark3(type) - p.y) / M3, p.r / M3 * 1.5]);
@@ -1477,8 +1564,8 @@
       }
       // Startmotorn drar runt motorn: kugghjulsvin som tyngs ned vid varje kompression
       { const x = a.createOscillator(), y = a.createOscillator(), l = a.createOscillator(), lg = a.createGain(), f = a.createBiquadFilter(), g = a.createGain(), tung = typ === 'diesel' || typ === 'v8' ? 0.8 : 1; x.type = 'sawtooth'; y.type = 'square'; x.frequency.setValueAtTime(95 * tung, t); x.frequency.linearRampToValueAtTime(128 * tung, t + 0.8); y.frequency.setValueAtTime(610 * tung, t); y.frequency.linearRampToValueAtTime(760 * tung, t + 0.8); l.type = 'sine'; l.frequency.value = 8.5 * tung; lg.gain.value = 0.045; f.type = 'lowpass'; f.frequency.value = 1500; const yg = a.createGain(); yg.gain.value = 0.22; x.connect(f); y.connect(yg).connect(f); f.connect(g).connect(master); l.connect(lg).connect(g.gain); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.075, t + 0.04); g.gain.setValueAtTime(0.075, t + 0.74); g.gain.linearRampToValueAtTime(0, t + 0.86); lg.gain.setValueAtTime(0.045, t + 0.70); lg.gain.linearRampToValueAtTime(0, t + 0.84); [x, y, l].forEach(o => { o.start(t); o.stop(t + 0.9); }); brus(a, t, 0.03, 'bandpass', 1800, 1, 0.12); }
-      if(typ === 'diesel'){ const x = a.createOscillator(), g = a.createGain(); x.type = 'sine'; x.frequency.value = 1500; g.gain.value = 0; x.connect(g).connect(out); x.start(); e.noder.push(x); e.vin = {x, g}; }
-      MOTORLJUD.ladda(a, typ, E, c => { if(eng !== e) return; const t0 = a.currentTime + 0.03; e.rpm = c.rpm; e.lager = c.b.map((b, i) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.playbackRate.value = E.idle / c.rpm[i >> 1]; s.connect(g).connect(out); s.start(t0); e.noder.push(s); return {s, g, p: i >> 1, gas: i & 1, bas: c.rpm[i >> 1]}; }); });
+      if(typ === 'diesel' || typ === 'r6'){ const x = a.createOscillator(), g = a.createGain(); x.type = 'sine'; x.frequency.value = 1500; g.gain.value = 0; x.connect(g).connect(out); x.start(); e.noder.push(x); e.vin = {x, g}; }
+      MOTORLJUD.ladda(a, typ === 'v8' && st.type === 'monster' ? 'mv8' : typ, E, c => { if(eng !== e) return; const t0 = a.currentTime + 0.03; e.rpm = c.rpm; e.lager = c.b.map((b, i) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.playbackRate.value = E.idle / c.rpm[i >> 1]; s.connect(g).connect(out); s.start(t0); e.noder.push(s); return {s, g, p: i >> 1, gas: i & 1, bas: c.rpm[i >> 1]}; }); });
     }
     // calm (0–1) växer när motorn gått på tomgång en stund, och gör tomgången tystare. gas = pedalen är nere.
     function engineSet(E, rpm, calm, gas, dt){
@@ -1489,11 +1576,12 @@
       // Levande tomgång: varvtalet vandrar lite, mest hos V8:an
       const r = Math.max(120, rpm * (1 + (1 - Math.min(1, k * 4)) * (e.typ === 'v8' ? 0.022 : 0.009) * (Math.sin(t * 5.1) + 0.6 * Math.sin(t * 8.7 + 1)))), P = e.rpm; let i = 0; while(i < 3 && r > P[i + 1]) i++; const x = Math.max(0, Math.min(1, Math.log(r / P[i]) / Math.log(P[i + 1] / P[i])));
       e.lager.forEach(l => { l.s.playbackRate.setTargetAtTime(r / l.bas, t, 0.018); const w = l.p === i ? Math.cos(x * 1.5708) : l.p === i + 1 ? Math.sin(x * 1.5708) : 0, v = w * (l.gas ? Math.sin(e.gasF * 1.5708) : Math.cos(e.gasF * 1.5708)); l.g.gain.setTargetAtTime(v, t, 0.03); });
-      const tom = {v6: 0.19, v8: 0.26, v12: 0.19, diesel: 0.21}[e.typ], topp = {v6: 0.80, v8: 0.92, v12: 0.74, diesel: 0.80}[e.typ], niva = (tom * lugn + (topp - tom) * Math.pow(Math.max(0, Math.min(1, (rpm - E.idle * 1.05) / (E.max * 0.95 - E.idle))), 0.8)) * (0.62 + 0.38 * Math.max(e.gasF, 1 - Math.min(1, k * 3)));
+      const tom = {v6: 0.19, v8: 0.26, v12: 0.19, diesel: 0.21, r6: 0.20}[e.typ], topp = {v6: 0.80, v8: 0.92, v12: 0.74, diesel: 0.80, r6: 0.80}[e.typ], niva = (tom * lugn + (topp - tom) * Math.pow(Math.max(0, Math.min(1, (rpm - E.idle * 1.05) / (E.max * 0.95 - E.idle))), 0.8)) * (0.62 + 0.38 * Math.max(e.gasF, 1 - Math.min(1, k * 3)));
       e.out.gain.setTargetAtTime(t < e.tand ? 0.0001 : niva, t, 0.035);
-      if(e.vin){ e.turbo += ((gas ? k : k * 0.35) - e.turbo) * Math.min(1, dt * 1.6); e.vin.x.frequency.setTargetAtTime(1300 + e.turbo * 5200, t, 0.05); e.vin.g.gain.setTargetAtTime(0.004 + e.turbo * 0.030, t, 0.08); }
+      if(e.vin){ e.turbo += ((gas ? k : k * 0.35) - e.turbo) * Math.min(1, dt * 1.6); e.vin.x.frequency.setTargetAtTime(1300 + e.turbo * 5200, t, 0.05); e.vin.g.gain.setTargetAtTime(0.004 + e.turbo * (e.typ === 'r6' ? 0.055 : 0.030), t, 0.08); }
       // Släpper man gasen på höga varv knallar det i avgasröret, och turbon pyser på dieseln
-      if(e.last && !gas && k > 0.5 && t > e.tand){ if(e.typ === 'diesel') brus(a, t, 0.42, 'bandpass', 3800, 0.9, 0.10, 1500); else { const n = e.typ === 'v8' ? 5 : 3; for(let q = 0; q < n; q++) brus(a, t + 0.10 + q * 0.11 + Math.random() * 0.09, 0.07 + Math.random() * 0.05, 'lowpass', e.typ === 'v8' ? 420 : 900, 2, (e.typ === 'v8' ? 0.32 : 0.16) * (0.5 + Math.random() * 0.7)); } }
+      if(e.last && !gas && k > 0.5 && t > e.tand){ if(e.typ === 'diesel') brus(a, t, 0.42, 'bandpass', 3800, 0.9, 0.10, 1500); else if(e.typ === 'r6'){ // Dumpventilen: ett pys som hackar
+          brus(a, t, 0.22, 'bandpass', 5200, 0.8, 0.20, 2400); for(let q = 0; q < 8; q++) brus(a, t + 0.12 + q * (0.048 + q * 0.003), 0.036, 'bandpass', 3000 - q * 190, 1.6, 0.24 * (1 - q * 0.09)); for(let q = 0; q < 2; q++) brus(a, t + 0.16 + q * 0.14, 0.06, 'lowpass', 1100, 2, 0.22); } else { const n = e.typ === 'v8' ? 5 : 3; for(let q = 0; q < n; q++) brus(a, t + 0.10 + q * 0.11 + Math.random() * 0.09, 0.07 + Math.random() * 0.05, 'lowpass', e.typ === 'v8' ? 420 : 900, 2, (e.typ === 'v8' ? 0.32 : 0.16) * (0.5 + Math.random() * 0.7)); } }
       e.last = gas ? 1 : 0;
     }
     function engineOff(){
@@ -1501,7 +1589,10 @@
       try{ if(e.lager) e.lager.forEach(l => l.s.playbackRate.setTargetAtTime(l.s.playbackRate.value * 0.35, t, 0.22)); e.out.gain.setTargetAtTime(0.0001, t, e.typ === 'diesel' ? 0.16 : 0.12); setTimeout(() => { e.noder.forEach(o => { try{ o.stop(); }catch(x){} }); try{ e.out.disconnect(); }catch(x){} }, 900); }catch(x){}
     }
     // Dörrar och luckor: klick och gnissel när de öppnas, duns när de stängs. Bussens dörrar pyser.
-    function luckljud(g, upp, buss){ const a = ctx(); if(!a) return; const t = a.currentTime; if(buss && g === 'dorr'){ brus(a, t, 0.55, 'bandpass', 2600, 0.8, 0.10, 900); brus(a, t + 0.55, 0.06, 'lowpass', 500, 1, 0.22); return; } if(upp){ brus(a, t, 0.025, 'bandpass', 2400, 2, 0.22); brus(a, t + 0.05, 0.05, 'bandpass', 900, 2, 0.12); if(g !== 'dorr') brus(a, t + 0.12, 0.35, 'bandpass', 700, 5, 0.05, 1500); return; }
+    // Den lilla elmotorn som fäller upp och ner pop-up-lyktorna: ett surr och ett klick när de når fram
+    function poplJud(upp){ const a = ctx(); if(!a) return; const t = a.currentTime, L = 0.55, o = a.createOscillator(), l = a.createBiquadFilter(), g = a.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(upp ? 150 : 210, t); o.frequency.linearRampToValueAtTime(upp ? 235 : 160, t + L); l.type = 'bandpass'; l.frequency.value = 900; l.Q.value = 0.8; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.05); g.gain.setValueAtTime(0.09, t + L - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + L); o.connect(l).connect(g).connect(master); o.start(t); o.stop(t + L + 0.05); brus(a, t + L - 0.02, 0.04, 'bandpass', 1700, 2, 0.16); }
+    function hydraul(upp){ const a = ctx(); if(!a) return; const t = a.currentTime, o = a.createOscillator(), l = a.createBiquadFilter(), g = a.createGain(), L = 2.6; o.type = 'sawtooth'; o.frequency.setValueAtTime(upp ? 92 : 128, t); o.frequency.linearRampToValueAtTime(upp ? 138 : 84, t + L); l.type = 'lowpass'; l.frequency.value = 520; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.10, t + 0.15); g.gain.setValueAtTime(0.10, t + L - 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + L); o.connect(l).connect(g).connect(master); o.start(t); o.stop(t + L + 0.05); brus(a, t, L, 'bandpass', 900, 1.5, 0.05); }
+    function luckljud(g, upp, buss){ const a = ctx(); if(!a || g === 'stege') return; const t = a.currentTime; if(buss && g === 'dorr'){ brus(a, t, 0.55, 'bandpass', 2600, 0.8, 0.10, 900); brus(a, t + 0.55, 0.06, 'lowpass', 500, 1, 0.22); return; } if(upp){ brus(a, t, 0.025, 'bandpass', 2400, 2, 0.22); brus(a, t + 0.05, 0.05, 'bandpass', 900, 2, 0.12); if(g !== 'dorr') brus(a, t + 0.12, 0.35, 'bandpass', 700, 5, 0.05, 1500); return; }
       const d = t + 0.52, o = a.createOscillator(), v = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(g === 'dorr' ? 118 : 96, d); o.frequency.exponentialRampToValueAtTime(48, d + 0.14); v.gain.setValueAtTime(0.0001, d); v.gain.exponentialRampToValueAtTime(0.34, d + 0.008); v.gain.exponentialRampToValueAtTime(0.0001, d + 0.2); o.connect(v).connect(master); o.start(d); o.stop(d + 0.22); brus(a, d, 0.07, 'lowpass', 1100, 1, 0.24); }
     // Sirén: två toner som växlar.
     let siren = null;
@@ -1543,6 +1634,7 @@
       }
       const box = el.querySelector('.bg-types');
       Object.entries(TYPES).forEach(([t, T]) => {
+        if((t === 'monster' || t === 'brandbil' || t === 'tuner') && !tre(t)) return;
         const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-type';
         b.innerHTML = `<span class="nm">${T.name}</span>`; satt3(b, t, st.cars[t], 'hel');
         b.setAttribute('aria-label', 'Bygg en ny ' + T.name.toLowerCase());
@@ -1561,7 +1653,8 @@
     function build(){
       const type = st.type, T = TYPES[type], SPX = SPECIAL[type];
       // Bilens egen flik ligger direkt efter Färg.
-      const TABS_T = [TABS[0], {id: 'special', name: SPX.name, icon: SPX.icon}].concat(TABS.slice(1));
+      const TABS_T = [TABS[0], {id: 'special', name: SPX.name, icon: SPX.icon}].concat(TABS.slice(1).filter(t => type !== 'brandbil' || t.id !== 'wing' && t.id !== 'hood'));
+      MON = type === 'monster'; BRAND = type === 'brandbil'; TUN = type === 'tuner'; ZON.clear(); SPAR.length = 0; itemCache.clear(); KROSS.clear(); ELD.clear(); let spola = false, spT = 0, spSnd = null, spNote = 0; let fjY = 0, fjV = 0, wl = 0, fys = 0, fysF = 0;
       let air = null, drops = [], got = new Set(), distAcc = 0, dirtNote = false, washing = false, tool = 'skum', foam = [], washFx = [];
       dbg = () => ({D3, v, slope, carX, drive, running, gas, brake, air: !!air, stars: st.stars || 0, dirt: (c.dirt || []).slice()});
       let c = st.cars[type], tab = 'color', running = false, idleT = 0, drive = false, v = 0, carX = 0, wheelA = 0, brake = false, slope = 0, gear = 1, stillT = 0, sel = 'P', lamps = 'av', fogF = false, fogR = false, neonLit = false, blinker = 'off', indT = 0, indOn = null, rpm = 0, kran = 0, kranat = false, vaxlar = 0, gas = false, lights = false, raf = 0, last = 0, puffT = 0, blinkT = 0, yayTimer = null;
@@ -1580,6 +1673,7 @@
               <button type="button" class="bg-start" aria-pressed="false">START</button>
               <button type="button" class="bg-gas bg-brake" aria-label="Broms">BROMS</button>
               <button type="button" class="bg-gas" disabled aria-label="Gaspedal">GAS</button>
+              ${type === 'brandbil' ? '<button type="button" class="bg-vatten" aria-label="Spruta vatten"><b>💦</b>SPRUTA</button>' : ''}${type === 'tuner' ? '<button type="button" class="bg-rk bg-drift" aria-label="Drifta"><b>🌀</b>DRIFT</button><button type="button" class="bg-rk bg-nos" aria-label="Nitro"><b>🔥</b>NITRO</button>' : ''}
               <div class="bg-group" role="group" aria-label="Lampor">
                 <button type="button" class="bg-mini" data-l="av" aria-pressed="true" aria-label="Strålkastare av">${HEAD_ICON('av')}<span>Av</span></button>
                 <button type="button" class="bg-mini" data-l="halv" aria-pressed="false" aria-label="Halvljus">${HEAD_ICON('halv')}<span>Halvljus</span></button>
@@ -1618,21 +1712,23 @@
         const svg = carEl.querySelector('svg'), m = svg && svg.getScreenCTM && svg.getScreenCTM(), r = carEl.getBoundingClientRect(); if(!m || !r.width) return; const z = w / r.width; u3 = m.a * z; ox3 = (m.e - r.left) * z; oy3 = (m.f - r.top) * z; D3.matt({w, h, u: u3, mx: ox3 + x3(type, washing ? 0 : D3.bil.mitt[0]) * u3, my: oy3 + mark3(type) * u3}); }
       function rita3(){ const l = drive ? 'kor' : washing ? 'tvatt' : 'verk'; if(l !== lage3){ lage3 = l; D3.lage(l); if(l !== 'verk') stangAlla(); } tak3 = ''; D3.satt(c, {lights: lamps, fogF, fogR, neon: neonLit, drive, natt: night, ind: !!indOn, roof: lights}, smuts3(type)); matt3(); }
       // Knappar som öppnar dörrar, motorhuv och baklucka. Bara i 3D och i verkstaden.
-      const LUCKOR = {sport: [['dorr', 'Dörrar'], ['motor', 'Motorlucka'], ['bak', 'Bagagelucka']], suv: [['dorr', 'Dörrar'], ['motor', 'Motorhuv'], ['bak', 'Baklucka']], lastbil: [['dorr', 'Dörrar'], ['motor', 'Motorhuv'], ['bak', 'Baklucka']], buss: [['dorr', 'Dörrar'], ['motor', 'Motorlucka']]}[type] || [];
+      const LUCKOR = {sport: [['dorr', 'Dörrar'], ['motor', 'Motorlucka'], ['bak', 'Bagagelucka']], suv: [['dorr', 'Dörrar'], ['motor', 'Motorhuv'], ['bak', 'Baklucka']], lastbil: [['dorr', 'Dörrar'], ['motor', 'Motorhuv'], ['bak', 'Baklucka']], monster: [['dorr', 'Dörrar'], ['motor', 'Motorhuv'], ['bak', 'Lyft karossen']], brandbil: [['dorr', 'Dörrar'], ['motor', 'Motor'], ['bak', 'Utrustning'], ['stege', 'Res stegen']], tuner: [['dorr', 'Dörrar'], ['motor', 'Motorhuv'], ['bak', 'Baklucka']], buss: [['dorr', 'Dörrar'], ['motor', 'Motorlucka']]}[type] || [];
       const luckEl = el.querySelector('.bg-luckor'), oppna = {}; let sjalv = false;
       function luckIkon(g){
-        const k = '#3b4656', o = '#f28a2e', bil = {sport: 'M3 22 Q3 17 9 16 L17 15 Q23 9 31 9 Q38 9 43 14 Q54 15 57 19 L57 23 L3 23 Z', suv: 'M4 23 L4 11 Q5 7 10 7 L33 7 L41 14 L54 16 Q57 17 57 23 Z', lastbil: 'M3 23 L3 14 L27 14 L28 7 L38 7 L43 14 L55 15 Q57 16 57 23 Z', buss: 'M3 24 L3 6 Q3 4 6 4 L53 4 Q56 4 57 9 L57 24 Z'}[type], P = {
-          sport: {dorr: 'M39 15 L30 1 L21 5 L26 15 Z', motor: 'M20 13 L3 3', bak: 'M44 15 L54 3'}, suv: {dorr: 'M25 9 L38 12 L38 25 L25 22 Z', motor: 'M41 14 L50 3', bak: 'M5 7 L-6 5'}, lastbil: {dorr: 'M29 9 L41 12 L41 25 L29 22 Z', motor: 'M43 14 L52 3', bak: 'M3 23 L-7 21'}, buss: {dorr: 'M42 8 L42 24 M52 8 L52 24', motor: 'M3 13 L-7 10'}}[type][g], dor = g === 'dorr' && type !== 'buss';
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-9 0 70 32"><path d="${bil}" fill="#c9d2dc" stroke="${k}" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="24" r="5.5" fill="${k}"/><circle cx="46" cy="24" r="5.5" fill="${k}"/><circle cx="15" cy="24" r="2" fill="#c9d2dc"/><circle cx="46" cy="24" r="2" fill="#c9d2dc"/><path d="${P}" fill="${dor ? o : 'none'}" stroke="${o}" stroke-width="${dor ? 2 : 4.5}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const k = '#3b4656', o = '#f28a2e', bil = {sport: 'M3 22 Q3 17 9 16 L17 15 Q23 9 31 9 Q38 9 43 14 Q54 15 57 19 L57 23 L3 23 Z', suv: 'M4 23 L4 11 Q5 7 10 7 L33 7 L41 14 L54 16 Q57 17 57 23 Z', lastbil: 'M3 23 L3 14 L27 14 L28 7 L38 7 L43 14 L55 15 Q57 16 57 23 Z', monster: 'M3 17 L3 9 L27 9 L28 3 L38 3 L43 9 L55 10 Q57 11 57 17 Z', brandbil: 'M3 24 L3 8 L40 8 L40 9 L54 9 Q57 10 57 14 L57 24 Z', tuner: 'M3 22 L3 14 L13 13 Q20 6 28 6 Q36 6 41 13 L54 16 Q57 17 57 23 L3 23 Z', buss: 'M3 24 L3 6 Q3 4 6 4 L53 4 Q56 4 57 9 L57 24 Z'}[type], P = {
+          sport: {dorr: 'M39 15 L30 1 L21 5 L26 15 Z', motor: 'M20 13 L3 3', bak: 'M44 15 L54 3'}, suv: {dorr: 'M25 9 L38 12 L38 25 L25 22 Z', motor: 'M41 14 L50 3', bak: 'M5 7 L-6 5'}, lastbil: {dorr: 'M29 9 L41 12 L41 25 L29 22 Z', motor: 'M43 14 L52 3', bak: 'M3 23 L-7 21'}, monster: {dorr: 'M29 5 L41 7 L41 18 L29 15 Z', motor: 'M43 9 L52 0', bak: 'M4 20 L56 20 M50 13 L58 3 M58 3 L51 5 M58 3 L60 10'}, brandbil: {dorr: 'M44 10 L55 11 L55 23 L44 23 Z', motor: 'M57 15 L66 12', bak: 'M8 13 L36 13 M8 18 L36 18', stege: 'M10 7 L44 -1 M10 7 L46 7'}, tuner: {dorr: 'M24 8 L36 9 L40 14 L39 23 L25 23 Z', motor: 'M41 13 L52 3', bak: 'M13 13 L2 5'}, buss: {dorr: 'M42 8 L42 24 M52 8 L52 24', motor: 'M3 13 L-7 10'}}[type][g], dor = g === 'dorr' && type !== 'buss';
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-9 0 70 32"><path d="${bil}" fill="#c9d2dc" stroke="${k}" stroke-width="2" stroke-linejoin="round"/><circle cx="${MON ? 13 : 15}" cy="${MON ? 22 : 24}" r="${MON ? 9 : 5.5}" fill="${k}"/><circle cx="${MON ? 48 : 46}" cy="${MON ? 22 : 24}" r="${MON ? 9 : 5.5}" fill="${k}"/><circle cx="${MON ? 13 : 15}" cy="${MON ? 22 : 24}" r="${MON ? 3.5 : 2}" fill="#c9d2dc"/><circle cx="${MON ? 48 : 46}" cy="${MON ? 22 : 24}" r="${MON ? 3.5 : 2}" fill="#c9d2dc"/><path d="${P}" fill="${dor ? o : 'none'}" stroke="${o}" stroke-width="${dor ? 2 : 4.5}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         return `<i style="background-image:url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}')"></i>`;   // som bakgrund: spelet räknar med att bilrutans enda svg är bilen
       }
       if(D3) LUCKOR.forEach(([g, namn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-lucka'; b.dataset.lucka = g; b.setAttribute('aria-pressed', 'false'); b.innerHTML = luckIkon(g) + '<span></span>'; b.lastChild.textContent = namn; b.addEventListener('click', () => { sjalv = false; const v = !oppna[g]; if(v) say(namn); lucka(g, v); }); luckEl.append(b); });
-      function lucka(g, v, vy){ if(!D3 || !LUCKOR.some(x => x[0] === g) || !!oppna[g] === v) return; oppna[g] = v; D3.oppna(g, v, vy); luckljud(g, v, type === 'buss'); const b = luckEl.querySelector(`[data-lucka="${g}"]`); if(b) b.setAttribute('aria-pressed', String(v)); }
-      function stangAlla(){ sjalv = false; LUCKOR.forEach(([g]) => { oppna[g] = false; const b = luckEl.querySelector(`[data-lucka="${g}"]`); if(b) b.setAttribute('aria-pressed', 'false'); }); }
+      const visaStege = () => { const b = luckEl.querySelector('[data-lucka="stege"]'); if(!b) return; const finns = c.sp_stege === 'vrid'; b.hidden = !finns; if(!finns && oppna.stege) lucka('stege', false); };
+      function lucka(g, v, vy){ if(!D3 || !LUCKOR.some(x => x[0] === g) || !!oppna[g] === v) return; oppna[g] = v; D3.oppna(g, v, vy); luckljud(g, v, type === 'buss'); if(g === 'stege'){ hydraul(v); const l = luckEl.querySelector('[data-lucka="stege"] span'); if(l) l.textContent = v ? 'Fäll stegen' : 'Res stegen'; } const b = luckEl.querySelector(`[data-lucka="${g}"]`); if(b) b.setAttribute('aria-pressed', String(v)); }
+      function stangAlla(){ sjalv = false; LUCKOR.forEach(([g]) => { oppna[g] = false; const b = luckEl.querySelector(`[data-lucka="${g}"]`); if(b && g === 'stege') b.querySelector('span').textContent = 'Res stegen'; if(b) b.setAttribute('aria-pressed', 'false'); }); }
       // I fliken Motor öppnas motorhuven av sig själv, så att man ser motorn man väljer
       function luckFlik(id){ if(id === 'engine'){ if(!oppna.motor){ lucka('motor', true); sjalv = true; } else D3.oppna('motor', true); } else if(sjalv){ sjalv = false; lucka('motor', false); } }
       // Lampor: av, halvljus eller helljus.
       el.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => {
+        if(c.head === 'pop' && (lamps === 'av') !== (b.dataset.l === 'av')) poplJud(b.dataset.l !== 'av');
         lamps = b.dataset.l;
         el.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
         blip(lamps === 'av' ? [700, 520] : lamps === 'hel' ? [880, 1175, 1400] : [880, 1175], 0.07); drawCar();
@@ -1669,12 +1765,13 @@
         clearTimeout(hornTimer); hornTimer = setTimeout(() => { hornBtn.classList.remove('wait'); hornBtn.removeAttribute('aria-disabled'); }, HORN_GAP);
         const a = ctx(); if(!a) return;
         const H = HORNS[type], filt = a.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = H.cut; filt.connect(master);
-        H.parts.forEach(([at, dur]) => {
+        H.parts.forEach(([at, dur], ti) => {
           const t0 = a.currentTime + at, g = a.createGain();
           g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(H.vol, t0 + 0.02);
           g.gain.setValueAtTime(H.vol, t0 + dur - 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
           g.connect(filt);
-          H.f.forEach(fr => {
+          if(H.vral){ brus(a, t0, dur, 'bandpass', 520, 0.8, 0.26, 190); const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 27; lg.gain.value = H.vol * 0.55; l.connect(lg).connect(g.gain); l.start(t0); l.stop(t0 + dur * 0.92); }
+          (H.mel ? [H.mel[ti], H.mel[ti] * 1.5] : H.f).forEach(fr => {
             const o = a.createOscillator(); o.type = H.wave;
             o.frequency.setValueAtTime(fr, t0); if(H.glide) o.frequency.linearRampToValueAtTime(fr * H.glide, t0 + dur);
             o.connect(g); o.start(t0); o.stop(t0 + dur + 0.05);
@@ -1695,7 +1792,7 @@
       }
       function paintWorld(camX, dt){
         const d = sizeBack(), s = Math.max(back.width / 800, back.height / 400); if(!world || Math.abs(world.px - s) > 0.01){ world = SCN.World(s); backKey = ''; }
-        worldT += dt; const key = camX.toFixed(1) + night + got.size; if(key === backKey && ++worldN % 3) return; backKey = key;
+        worldT += dt; const key = camX.toFixed(1) + night + got.size; if(key === backKey && ++worldN % (BRAND || TUN ? 2 : 3)) return; backKey = key;
         const its = []; for(let k = Math.floor((camX - 260 - ITEM_X0) / ITEM_SP); k <= Math.floor((camX + 1000 - ITEM_X0) / ITEM_SP); k++){ const it = itemAt(k); if(it) its.push(it); }
         bctx.setTransform(s, 0, 0, s, (back.width - 800 * s) / 2, (back.height - 400 * s) / 2); world.paint(bctx, camX, baseGround, groundY, night, worldT, its, got);
       }
@@ -1708,9 +1805,10 @@
           const wsv = carEl.querySelector('svg'); if(wsv){ wsv.__ind = undefined; wsv.__rev = undefined; }
         }else{
           const old = carEl.querySelector('svg'); if(old) old.remove();
-          carEl.insertAdjacentHTML('afterbegin', D3 ? `<svg class="over" viewBox="${type === 'buss' && c.sp_modell === 'dubbel' ? '0 -60 500 320' : SPX.view && SPX.view(c) ? '-285 -30 800 290' : '0 -30 500 290'}" aria-hidden="true">${stub3}</svg>` : carSvg(type, c, {lights: lamps, fogF, fogR, neon: neonLit}));
+          carEl.insertAdjacentHTML('afterbegin', D3 ? `<svg class="over" viewBox="${MON ? '-30 -84 560 340' : BRAND ? '-10 -66 530 325' : type === 'buss' && c.sp_modell === 'dubbel' ? '0 -60 500 320' : SPX.view && SPX.view(c) ? '-285 -30 800 290' : '0 -30 500 290'}" aria-hidden="true">${stub3}</svg>` : carSvg(type, c, {lights: lamps, fogF, fogR, neon: neonLit}));
           paintBack(); if(D3) rita3();
         }
+        if(BRAND) visaStege();
         const R = ROOFS[c.roof];
         sirenBtn.hidden = !R.light;
         if(!R.light && lights){ lights = false; sirenOff(); }
@@ -1825,7 +1923,7 @@
           hood: `${T.hood[0] - 80} ${T.hood[1] + tdy - L - 50} 160 86`, roof: `${T.roof[0] + rdx - 90} ${T.roof[1] + rdy - L - 60} 180 96`,
           wing: `${T.wing[0] - 60} ${T.wing[1] + tdy - L - 86} 170 120`, wheels: `${wx - wv} ${wy - wv} ${wv * 2} ${wv * 2}`
         }[tab];
-        const keys = tab === 'head' || tab === 'tail' ? LAMPS[type][tab] : Object.keys(t.set);
+        const keys = tab === 'head' || tab === 'tail' ? LAMPS[type][tab] : Object.keys(t.set).filter(k => !t.set[k].bara || t.set[k].bara === type);
         keys.map(k => [k, t.set[k]]).forEach(([key, part]) => {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-opt';
           b.setAttribute('aria-pressed', String(c[tab] === key));
@@ -1846,7 +1944,9 @@
         // Byter man motor stängs den gamla av, och den nya står still tills man trycker START.
         if(k === 'engine'){ if(running) stopEngine(); if(filling) stopFill(); }
         c[k] = v; save(); blip([660, 880], 0.08);
-        if(D3 && k === 'sp_dorr') lucka('dorr', true);
+        // Pop-up-lyktor syns bara när ljuset är på, så det tänds när man väljer dem
+        if(k === 'head' && v === 'pop'){ if(lamps === 'av') el.querySelector('[data-l="halv"]').click(); else poplJud(true); }
+        if(D3 && k === 'sp_dorr') lucka('dorr', true); if(D3 && k === 'sp_stege' && v === 'vrid'){ visaStege(); lucka('stege', true); }
         if(k === 'neon'){ neonLit = v !== 'ingen'; paintNeon(); }
         // I fliken man står i skiljer sig miniatyrerna bara i den del man just valt, så de behöver inte ritas om:
         // bara markeringen flyttas (förut ritades alla miniatyrer om vid varje val, vilket tog tid på iPaden).
@@ -1948,12 +2048,64 @@
         if(ROOFS[c.roof].light === 'ramp' || ROOFS[c.roof].light === 'taxi') blip(lights ? [880, 1175] : [700, 520], 0.07);
       });
 
+      // ---------- Vattenkanonen (brandbilen) ----------
+      const vatBtn = el.querySelector('.bg-vatten');
+      const NARA = 330, BAKOM = -70;   // hur långt fram och bak vattnet når, i världens enheter
+      function vattenLjud(pa){ if(!pa){ if(spSnd){ const q = spSnd; spSnd = null; try{ q.g.gain.setTargetAtTime(0.0001, q.a.currentTime, 0.06); q.s.stop(q.a.currentTime + 0.4); }catch(e){} } return; } if(spSnd) return; const a = ctx(); if(!a) return; const s = a.createBufferSource(), l = a.createBiquadFilter(), h = a.createBiquadFilter(), g = a.createGain(); s.buffer = brusBuf(a); s.loop = true; l.type = 'lowpass'; l.frequency.value = 5200; h.type = 'highpass'; h.frequency.value = 480; g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.17, a.currentTime + 0.12); s.connect(l).connect(h).connect(g).connect(master); s.start(); spSnd = {a, s, g}; }
+      function sprutaPa(v){ if(spola === v) return; spola = v; if(v) spT = 0; vatBtn.classList.toggle('down', v); vattenLjud(v); }
+      if(vatBtn){ vatBtn.addEventListener('pointerdown', e => { e.preventDefault(); try{ vatBtn.setPointerCapture(e.pointerId); }catch(x){} sprutaPa(true); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => vatBtn.addEventListener(n, () => sprutaPa(false))); vatBtn.addEventListener('contextmenu', e => e.preventDefault()); }
+      // Vattenstrålen: en båge från (x0, y0) till (x1, y1). k = hur mycket av bågen vattnet har hunnit
+      function strale(x0, y0, x1, y1, hojd, k, sk){ const P = [], N = 16, m = Math.max(1, Math.ceil(N * k)); for(let i = 0; i <= m; i++){ const u = Math.min(k, i / N); P.push((x0 + (x1 - x0) * u).toFixed(1) + ' ' + (y0 + (y1 - y0) * u - hojd * 4 * u * (1 - u)).toFixed(1)); } const d = 'M' + P.join(' L'), D = (idT * 60).toFixed(0); return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#4fa8ec" stroke-opacity=".45" stroke-width="${11 * sk}"/><path d="${d}" stroke="#a9dcfb" stroke-opacity=".85" stroke-width="${6.5 * sk}"/><path d="${d}" stroke="#fff" stroke-opacity=".95" stroke-width="${2.6 * sk}" stroke-dasharray="${9 * sk} ${7 * sk}" stroke-dashoffset="${-D * 1.6 * sk % (16 * sk)}"/></g>`; }
+      let idT = 0;
+      // ---------- Drift, däckrök och nitro (tunern) ----------
+      const drBtn = el.querySelector('.bg-drift'), noBtn = el.querySelector('.bg-nos');
+      let drPa = false, sl = 0, slT = 0, nit = 0, nitLad = 1, vcap = 0, rokT = 0, rok = [], skrik = null, spEn = null, bakA = 0, tunNote = 0, zonK = -1;
+      const vTak = dp => Math.max(dp.vmax * 1.05, vcap);
+      function skrikLjud(k){ if(k < 0.05){ if(skrik){ const q = skrik; skrik = null; try{ q.g.gain.setTargetAtTime(0.0001, q.a.currentTime, 0.05); q.n.forEach(x => x.stop(q.a.currentTime + 0.4)); }catch(e){} } return; } const a = skrik ? skrik.a : ctx(); if(!a) return; if(!skrik){ const s = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), o2 = a.createOscillator(), og = a.createGain(), l = a.createOscillator(), lg = a.createGain(); s.buffer = brusBuf(a); s.loop = true; b.type = 'bandpass'; b.Q.value = 5; b.frequency.value = 1250; o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = 760; o2.frequency.value = 1148; l.frequency.value = 6.3; lg.gain.value = 46; l.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency); og.gain.value = 0.085; g.gain.value = 0.0001; s.connect(b).connect(g); o.connect(og); o2.connect(og); og.connect(b); g.connect(master); [s, o, o2, l].forEach(x => x.start()); skrik = {a, g, o, n: [s, o, o2, l]}; } skrik.g.gain.setTargetAtTime(0.34 * k, a.currentTime, 0.05); }
+      function nitro(){ if(nit > 0 || nitLad < 1){ blip([260, 220], 0.05); return; } if(drive && !running){ note('Starta motorn först!'); blip([300], 0.06); return; } nit = 2.4; nitLad = 0; noBtn.classList.add('tom'); note('NITRO! 🔥'); say('Nitro!'); const a = ctx(); if(a){ const t = a.currentTime; brus(a, t, 0.5, 'highpass', 2400, 0.7, 0.30); brus(a, t + 0.08, 2.3, 'bandpass', 420, 0.7, 0.55, 900); brus(a, t + 0.08, 2.3, 'lowpass', 160, 0.8, 0.5); } }
+      if(drBtn){ const pa = v => { drPa = v; drBtn.classList.toggle('down', v); }; drBtn.addEventListener('pointerdown', e => { e.preventDefault(); try{ drBtn.setPointerCapture(e.pointerId); }catch(x){} pa(true); if(!drive && !running) note('Starta motorn så kan du bränna däck!'); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => drBtn.addEventListener(n, () => pa(false))); drBtn.addEventListener('contextmenu', e => e.preventDefault()); noBtn.addEventListener('click', nitro); }
+      function puff(x, y, vx, r){ if(rok.length < 64) rok.push({x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 5, vx, vy: -10 - Math.random() * 26, r, t: 0, L: 0.9 + Math.random() * 0.7}); }
+      const rokSvg = (ox, k) => rok.map(p => { const u = p.t / p.L; return `<circle cx="${(p.x - ox).toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r * (0.5 + u * 1.7) * k).toFixed(1)}" fill="url(#bgrok)" opacity="${(0.85 * Math.min(1, u * 9) * (1 - u * u)).toFixed(2)}"/>`; }).join('');
+      const rokDef = () => `<defs><radialGradient id="bgrok"><stop offset="0" stop-color="${c.sp_rok || '#f4f6f8'}" stop-opacity=".95"/><stop offset=".5" stop-color="${c.sp_rok || '#f4f6f8'}" stop-opacity=".55"/><stop offset="1" stop-color="${c.sp_rok || '#f4f6f8'}" stop-opacity="0"/></radialGradient></defs>`;
+      function tunNoll(){ drPa = false; sl = 0; nit = 0; vcap = 0; rok = []; spEn = null; skrikLjud(0); if(D3){ D3.sladda(0); D3.bil.nos = false; D3.bil.styr(0); } if(drBtn) drBtn.classList.remove('down'); }
+      // Körs varje bildruta, både i verkstaden och på vägen
+      function tunSteg(dt, svg){
+        if(!D3) return; idT += dt; const branna = !drive && drPa && running && !washing, dr = drive && drPa && !air && Math.abs(v) > 55; sl += ((dr ? 1 : 0) - sl) * Math.min(1, dt * (dr ? 5 : 6)); if(sl < 0.004) sl = 0; slT += dt;
+        if(nit > 0){ nit -= dt; if(drive && running && (!SHIFT || sel === 'D')) v += 620 * dt * Math.max(0, 1 - v / (DRIVE[c.engine].vmax * 1.6)); vcap = Math.max(vcap, v); } else { if(nitLad < 1){ nitLad = Math.min(1, nitLad + dt / 5); if(nitLad === 1){ noBtn.classList.remove('tom'); blip([880, 1320], 0.05); } } vcap = Math.max(0, vcap - 170 * dt); }
+        D3.bil.nos = nit > 0; skrikLjud(branna ? 0.7 : sl * Math.min(1, Math.abs(v) / 190));
+        if(sl > 0) v -= Math.sign(v) * 46 * sl * dt;
+        const vink = sl * (0.72 + 0.13 * Math.sin(slT * 2.3)); D3.sladda(drive ? vink : 0); const sty = drive ? -vink * 0.62 : branna ? 0.10 * Math.sin(slT * 7) : 0; if(Math.abs((D3.bil.st0 || 0) - sty) > 0.002) D3.bil.styr(sty);
+        rok.forEach(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 1.4; }); if(rok.length) rok = rok.filter(p => p.t < p.L); rokT -= dt;
+        if(drive && sl > 0.25){ if(rokT <= 0){ rokT = 0.030; puff(carX - 8, groundY(carX) - 8, v * 0.42, 19); puff(carX + 6, groundY(carX) - 3, v * 0.30, 14); }
+          if(!spEn || carX - spEn[1] > 60 || carX < spEn[0]){ spEn = [carX, carX]; SPAR.push(spEn); if(SPAR.length > 40) SPAR.shift(); } spEn[1] = Math.max(spEn[1], carX);
+          for(let k = Math.floor((carX - ITEM_X0) / ITEM_SP) - 1; k <= Math.floor((carX - ITEM_X0) / ITEM_SP) + 2; k++){ const it = itemAt(k); if(!it || it.kind !== 'drift') continue; const x = carX + 50; if(x < it.x + ZL[0] || x > it.x + ZL[1]) continue; const f0 = ZON.get(k) || 0; if(f0 >= 1) continue; const f1 = Math.min(1, f0 + dt / (level === 'big' ? 1.05 : 0.65)); ZON.set(k, f1); if(f1 === 1){ collect({k}, false); const ord = ['Vilken drift! 🌀', 'Snyggt sladdat! 🔥', 'Publiken jublar! 👏'][k % 3]; note(ord); say(ord.replace(/[^a-zåäö! ]/gi, '')); } } } else spEn = null;
+        // Tipsa vid de två första zonerna
+        if(drive && tunNote < 2 && !drPa){ const k = Math.round((carX + 150 - ITEM_X0) / ITEM_SP), it = itemAt(k); if(it && it.kind === 'drift' && k !== zonK && Math.abs(it.x - carX - 150) < 130){ zonK = k; tunNote++; note('Driftzon! Håll in DRIFT 🌀'); say('Driftzon! Håll in drift!'); } }
+        if(!drive && svg){ if(branna){ bakA += dt * 34; D3.bil.bakhjul(bakA); D3.smutsig(); if(rokT <= 0){ rokT = 0.05; { const [p] = [-0.86, 0.86].map(z => D3.punkt([-1.42, 0.06, z])).sort((a, b) => b[1] - a[1]); puff((p[0] - ox3) / u3, (p[1] - oy3) / u3, -26 + Math.random() * 40, 20); } } } let g = svg.querySelector('.bg-rok'); if(rok.length){ if(!g){ g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'bg-rok'); svg.append(g); } g.innerHTML = rokDef() + rokSvg(0, 1.3); } else if(g) g.remove(); }
+      }
+      // Närmaste eld inom räckhåll
+      function malEld(){ let b = null, bd = 1e9; const x = carX + 90; for(let k = Math.floor((x + BAKOM - ITEM_X0) / ITEM_SP) - 1; k <= Math.floor((x + NARA - ITEM_X0) / ITEM_SP) + 1; k++){ const it = itemAt(k); if(!it || it.kind !== 'eld' || ELD.get(k) === 0) continue; const d = it.x - x; if(d > BAKOM && d < NARA && Math.abs(d) < bd){ b = it; bd = Math.abs(d); } } return b; }
+      function spolaSteg(dt){
+        idT += dt; if(!spola) return ''; spT += dt; const q = Math.min(1, spT / 0.32);
+        const G = wheelGeo(type, c), M = D3 ? D3.bil.munstycke : [2.8, 1, 0], hx = x3(type, M[0]) - G.wh[0].x, hy = y3(type, M[1]) - lyft() - G.ground, s = CAR_SCALE, ca = Math.cos(slope), sa = Math.sin(slope), yr = air ? air.y : groundY(carX), x0 = carX + s * (hx * ca - hy * sa), y0 = yr + s * (hx * sa + hy * ca), it = malEld(), x1 = it ? it.x : x0 + 210, y1 = it ? groundY(it.x) - 48 : groundY(x0 + 210) - 4;
+        if(q >= 1){ if(it){ const h0 = ELD.has(it.k) ? ELD.get(it.k) : 1, h1 = Math.max(0, h0 - dt / (level === 'big' ? 1.9 : 1.0)); ELD.set(it.k, h1); if(h1 === 0){ collect({k: it.k}, false); note(['Släckt! 🚒 Bra jobbat!', 'Elden är släckt! 👏', 'Släckt! Alla är räddade! 🚒'][it.k % 3]); say('Släckt!'); } }
+          for(let i = 0; i < 2; i++){ const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, sp = 50 + Math.random() * 110; drops.push({x: x1 + (Math.random() - 0.5) * 26, y: y1 + (Math.random() - 0.5) * 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35 + Math.random() * 0.3, col: Math.random() < 0.5 ? '#bfe6fb' : '#7cc0f2', r: 1.4 + Math.random() * 2.2}); } }
+        return strale(x0 - spCam, y0, x1 - spCam, y1, 26 + Math.abs(x1 - x0) * 0.13, q, 1);
+      }
+      // De två första bränderna: berätta vad man ska göra
+      function brandTips(){ if(!BRAND || spNote >= 2 || spola) return; const it = malEld(); if(!it || it.k === spEld) return; spEld = it.k; spNote++; note('Det brinner! Bromsa och håll in SPRUTA 💦'); say('Det brinner! Bromsa och spruta vatten!'); }
+      let spCam = 0, spEld = -1;
+      // I verkstaden sprutar vattnet i en båge ut ur bilden
+      function spolaVerk(dt, svg){ let g = svg.querySelector('.bg-vat'); if(!spola || washing || !D3){ if(g) g.remove(); return; } if(!g){ g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'bg-vat'); svg.append(g); } idT += dt; spT += dt; const p = D3.bil.munstycke, a = D3.punkt(p), b = D3.punkt([p[0] - 0.6, p[1], p[2]]), ux = x => (x - ox3) / u3, uy = y => (y - oy3) / u3, x0 = ux(a[0]), y0 = uy(a[1]), dir = Math.sign(a[0] - b[0]) || 1, kort = Math.min(1, Math.abs(a[0] - b[0]) / u3 / 53); g.innerHTML = strale(x0, y0, x0 + dir * (120 + 260 * kort), y0 + 190, 85, Math.min(1, spT / 0.4), 1.5); }
+
       // Varvtal, skakning, rök och blinkande ljus.
       function frame(t){
         raf = requestAnimationFrame(frame);
         const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
         const e = E(), svg = carEl.querySelector('svg');
         if(drive) driveStep(dt);
+        if(BRAND && svg && !drive) spolaVerk(dt, svg);
+        if(TUN) tunSteg(dt, svg);
         if(washFx.length) washStep(dt);
         if(running && kran > 0){ kran -= dt; rpm = 210 + 50 * Math.sin(t / 38); }
         else if(running){
@@ -1988,12 +2140,14 @@
         }else rpm += (0 - rpm) * Math.min(1, dt * 3);
         fuelStep(dt, t);
         drawTach();
-        if(D3){ D3.varv(running ? rpm : 0); D3.steg(dt); }
+        if(D3){ D3.varv(running ? rpm : 0, running && e.max ? rpm / e.max : 0); D3.steg(dt); }
         if(svg){
           const shake = svg.querySelector('.bg-shake');
           if(shake){
             const amp = running && e.cyl ? 0.5 + (rpm / e.max) * 1.4 : 0;
-            if(amp || shake.__amp){ const sy = Math.sin(t / 1000 * (e.cyl ? 40 + rpm / 60 : 0)) * amp; if(D3) D3.skaka(sy * 0.6); else shake.setAttribute('transform', `translate(0 ${sy.toFixed(2)})`); shake.__amp = amp; }
+            if(MON && D3){ // Karossen gungar på fjädrarna: mjukt och länge
+              const mal = air ? 11 : drive ? 0 : gas && running ? 3.5 : 0; fjV += ((mal - fjY) * 120 - fjV * 6.5) * dt; fjY = Math.max(-20, Math.min(16, fjY + fjV * dt)); const sy = amp ? Math.sin(t / 1000 * (e.cyl ? 40 + rpm / 60 : 0)) * amp * 0.6 : 0; if(amp || shake.__amp || Math.abs(fjV) > 0.4 || Math.abs(fjY - mal) > 0.1) D3.skaka(sy + fjY); shake.__amp = amp; }
+            else if(amp || shake.__amp){ const sy = Math.sin(t / 1000 * (e.cyl ? 40 + rpm / 60 : 0)) * amp; if(D3) D3.skaka(sy * 0.6); else shake.setAttribute('transform', `translate(0 ${sy.toFixed(2)})`); shake.__amp = amp; }
           }
           // rök vid höga varv
           puffT -= dt;
@@ -2052,6 +2206,8 @@
       }
       nightBtn.addEventListener('click', () => { night = !night; st.night = night; save(); applySky(); if(D3) drawCar(); blip(night ? [523, 392] : [392, 523], 0.07); say(night ? 'Natt' : 'Dag'); });
       function enterDrive(){
+        KROSS.clear(); ELD.clear(); if(TUN){ tunNoll(); ZON.clear(); SPAR.length = 0; tunNote = 0; zonK = -1; } wl = 0; fjY = fjV = 0; spNote = 0; spEld = -1;
+        if((MON || BRAND) && D3 && !SKROT.length) [['suv', '#b9562e'], ['lastbil', '#8fa36a'], ['suv', '#7f93a8'], ['sport', '#c9a23a']].forEach(([t, col]) => SKROT.push({vant: 0, duk: BIL3D.miniatyr(t, Object.assign({}, STD, DEFAULTS[t], SPECIAL[t].defaults, {color: col, livery: 'ingen', roof: 'inget', wing: 'ingen', wheels: 'standard', dirt: Array(DIRT_N).fill(0.7)}), 'skrot', null, smuts3(t), true)}));
         drive = true; v = 0; carX = 0; brake = false; el.classList.add('driving');
         const old = carEl.querySelector('svg'); if(old) old.remove();
         carEl.insertAdjacentHTML('afterbegin', worldSvg());
@@ -2059,7 +2215,7 @@
         setSel('P', true);
         note(SHIFT ? (running ? 'Lägg i D och tryck på GAS!' : 'Starta motorn, lägg i D och tryck på GAS!') : running ? 'Tryck på GAS för att köra!' : 'Starta motorn och tryck på GAS!');
       }
-      function exitDrive(){ drive = false; v = 0; brake = false; el.classList.remove('driving'); brakeBtn.classList.remove('down'); drawCar(); }
+      function exitDrive(){ if(vatBtn) sprutaPa(false); if(TUN) tunNoll(); drive = false; v = 0; brake = false; el.classList.remove('driving'); brakeBtn.classList.remove('down'); drawCar(); }
       el.querySelector('[data-a="drive"]').addEventListener('click', () => { blip([523, 659, 784], 0.08); enterDrive(); });
       el.querySelector('[data-a="garage"]').addEventListener('click', exitDrive);
       brakeBtn.addEventListener('pointerdown', e => { e.preventDefault(); brake = true; brakeBtn.classList.add('down'); brakeBtn.setPointerCapture && brakeBtn.setPointerCapture(e.pointerId); });
@@ -2070,6 +2226,9 @@
         if(!drive) return;
         const down = ev.type === 'keydown';
         if(ev.key === 'ArrowRight'){ if(running){ gas = down; gasBtn.classList.toggle('down', down); } ev.preventDefault(); }
+        if(drBtn && ev.key === ' '){ drPa = down; drBtn.classList.toggle('down', down); ev.preventDefault(); }
+        if(noBtn && down && /^n$/i.test(ev.key) && !SHIFT) nitro();
+        if(vatBtn && ev.key === ' '){ sprutaPa(down); ev.preventDefault(); }
         if(ev.key === 'ArrowLeft'){ brake = down; brakeBtn.classList.toggle('down', down); ev.preventDefault(); }
         if(SHIFT && down && /^[prnd]$/i.test(ev.key)) setSel(ev.key.toUpperCase());
       }
@@ -2079,12 +2238,12 @@
       // stannar bilen. Håller man inne bromsen när bilen står och motorn går backar den sakta.
       function driveStep(dt){
         const dp = DRIVE[c.engine], canGo = running && tank() > 0;
-        if(SHIFT){ shiftStep(dt, dp, canGo); const x0 = carX; carX += v * dt; worldStep(dt, x0); updateWorld(dt); return; }
+        if(SHIFT){ shiftStep(dt, dp, canGo); const x0 = carX; carX += v * dt; worldStep(dt, x0); updateWorld(dt); brandTips(); return; }
         let a = 0;
         if(gas && canGo) a += dp.acc * Math.max(0, 1 - Math.max(0, v) / dp.vmax);
         a -= 0.22 * v;
         if(!gas && Math.abs(v) > 1) a -= Math.sign(v) * 40;          // rullmotstånd: bilen rullar ut
-        if(!(brake && Math.abs(v) < 1)) a += 380 * Math.sin(slope);   // y växer nedåt: nedförsbacke framåt = positiv lutning = rullar framåt
+        if(!(brake && Math.abs(v) < 1)) a += 380 * Math.sin(fys);   // y växer nedåt: nedförsbacke framåt = positiv lutning = rullar framåt
         v += a * dt;
         // Bromsen stannar bilen. Först när bilen stått still med bromsen nere i 0,7 sekunder backar den,
         // och då högst 30 km/h.
@@ -2093,12 +2252,13 @@
           else v = Math.max(-REV, v - 120 * dt);
           stillT = Math.abs(v) < 1 ? stillT + dt : v < 0 ? stillT : 0;
         }else stillT = 0;
-        if(!gas && !brake && Math.abs(v) < 8 && Math.abs(slope) < 0.04) v = 0;
-        v = Math.max(-REV, Math.min(dp.vmax * 1.05, v));
+        if(!gas && !brake && Math.abs(v) < 8 && Math.abs(fys) < 0.04) v = 0;
+        v = Math.max(-REV, Math.min(vTak(dp), v));
         const x0 = carX;
         carX += v * dt;
         worldStep(dt, x0);
         updateWorld(dt);
+        brandTips();
       }
 
       // ---------- Saker längs vägen ----------
@@ -2128,6 +2288,13 @@
         else if(high) note('Wow, vilket hopp! ⭐');
         save();
       }
+      // Skrotbilen trycks ihop: plåt som knycklas, glas som flyger och en tung duns
+      function krasch(x){
+        const y = groundY(x) - 14; for(let i = 0; i < 16; i++){ const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 120 + Math.random() * 190; drops.push({x: x + (Math.random() - 0.5) * 44, y, vx: Math.cos(a) * sp + v * 0.15, vy: Math.sin(a) * sp, life: 0.5 + Math.random() * 0.4, col: ['#d8f0fa', '#ffffff', '#ffc21e', '#8a929c'][i % 4], r: 1.2 + Math.random() * 1.8}); }
+        const a = ctx(); if(!a) return; const t = a.currentTime; brus(a, t, 0.30, 'lowpass', 900, 0.8, 0.5, 220); brus(a, t + 0.02, 0.22, 'bandpass', 2600, 1.2, 0.20, 900); for(let i = 0; i < 4; i++) brus(a, t + 0.05 + i * 0.055 + Math.random() * 0.03, 0.05, 'bandpass', 1400 + Math.random() * 2600, 6, 0.22); const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g).connect(master); o.start(t); o.stop(t + 0.32);
+      }
+      // Damm runt hjulen när monstertrucken landar
+      function damm(hard){ const G = wheelGeo(type, c), wb = (G.wh[1].x - G.wh[0].x) * CAR_SCALE; for(let i = 0; i < (hard ? 30 : 16); i++){ const x = carX + (i & 1 ? wb : 0), d = Math.random() < 0.5 ? -1 : 1; drops.push({x: x + d * 20, y: groundY(x) - 2, vx: d * (40 + Math.random() * 130) + v * 0.3, vy: -30 - Math.random() * 120, life: 0.4 + Math.random() * 0.4, col: '#cdb08a', r: 2.5 + Math.random() * 4}); } const a = ctx(); if(a) brus(a, a.currentTime, 0.28, 'lowpass', 260, 0.9, hard ? 0.7 : 0.4, 80); }
       // Körs varje bildruta i körläget efter att bilen flyttats: hopp, pölar, stjärnor och smuts.
       function worldStep(dt, x0){
         const G = wheelGeo(type, c), s = CAR_SCALE, wb = (G.wh[1].x - G.wh[0].x) * s;
@@ -2139,15 +2306,22 @@
           if(it.kind === 'star' && !got.has(k + '') && cross(cx0, cx1, it.x)) collect(it, false);
           if(it.kind === 'ramp'){
             // Hopp: när framhjulet når rampens topp i god fart lyfter bilen.
-            if(!air && v > 190 && cross(xf0, xf1, it.x + 60)){ air = {y: groundY(carX), vy: -Math.min(560, v * 0.95), ang: slope}; blip([392, 523], 0.06); }
+            if(!air && v > (MON ? 150 : 190) && cross(xf0, xf1, it.x + (MON ? 80 : 60))){ air = {y: groundY(carX), vy: MON ? -Math.min(480, 120 + v * 0.8) : -Math.min(560, v * 0.95), ang: MON ? Math.max(-0.42, slope) : slope}; blip([392, 523], 0.06); }
             const hx = it.x + 250;
             if(!got.has(k + 'h') && cross(cx0, cx1, hx) && air && groundY(hx) - air.y > 34) collect({k}, true);
+          }
+          if(it.kind === 'skrot' && Math.abs(v) > 5){
+            const K = KROSS.get(k) || [0, 0, 0]; let ny = false;
+            for(let i = 0; i < 3; i++){ const p = it.x + (i - 1) * SKROT_B; if(K[i]){ K[i] = Math.min(1, K[i] + dt * 9); continue; }
+              if(!air && [p - 26, p + 26].some(e => cross(xf0, xf1, e) || cross(x0, carX, e))){ K[i] = 0.2; ny = true; krasch(p); fjV += 60; } }
+            KROSS.set(k, K);
+            if(ny && K.every(q => q > 0) && !got.has(k + '')){ collect({k}, false); note('KRASCH! 💥 Alla bilarna är platta!'); }
           }
           if((it.kind === 'water' || it.kind === 'mud' || it.kind === 'deep') && !air && Math.abs(v) > 30){
             const hitR = cross(x0, carX, it.x), hitF = cross(xf0, xf1, it.x);
             if(hitF || hitR){
               const deep = it.kind === 'deep', snorkel = type === 'suv' && c.sp_snorkel === 'ja';
-              splash(it.x, it.kind === 'mud' ? 'mud' : 'water', deep);
+              splash(it.x, it.kind === 'mud' ? 'mud' : 'water', deep || MON);
               if(it.kind === 'mud') addDirt(hitF ? 4 : 3, 0.45);
               if(deep && hitF){ if(snorkel) note('Snorkeln klarar det! 🤿'); else { v *= 0.45; note('Plask! Så djupt! 💦'); } }
             }
@@ -2156,7 +2330,7 @@
         // Hoppet: tyngdkraften drar ned bilen tills bakhjulet når vägen igen.
         if(air){
           air.vy += 720 * dt; air.y += air.vy * dt; air.ang += (0.1 - air.ang) * Math.min(1, dt * 2.2);
-          if(air.vy > 0 && air.y >= groundY(carX)){ const hard = air.vy > 380; air = null; blip(hard ? [110, 80] : [140], 0.12); if(hard) note('Duns! 💥'); }
+          if(air.vy > 0 && air.y >= groundY(carX)){ const hard = air.vy > 380; if(MON){ fjV -= Math.min(520, air.vy * 1.15); const G2 = Math.atan2(groundY(xf1) - groundY(carX), wb); wl = Math.max(-0.35, Math.min(0.45, G2 - air.ang)); damm(hard); } air = null; blip(hard ? [110, 80] : [140], 0.12); if(hard) note('Duns! 💥'); }
         }
         // Lite smuts när man kör långt.
         distAcc += Math.abs(carX - x0);
@@ -2174,11 +2348,11 @@
         if(gas && canGo && sel === 'R') a -= 180 * Math.max(0, 1 - Math.max(0, -v) / REV);
         a -= 0.22 * v;
         if(!(gas && (sel === 'D' || sel === 'R')) && Math.abs(v) > 1) a -= Math.sign(v) * 40;
-        if(!(brake && Math.abs(v) < 1)) a += 380 * Math.sin(slope);   // y växer nedåt: nedförsbacke framåt = positiv lutning = rullar framåt
+        if(!(brake && Math.abs(v) < 1)) a += 380 * Math.sin(fys);   // y växer nedåt: nedförsbacke framåt = positiv lutning = rullar framåt
         v += a * dt;
         if(brake){ const d = 650 * dt; v = Math.abs(v) <= d ? 0 : v - Math.sign(v) * d; }
-        if(!gas && !brake && Math.abs(v) < 8 && Math.abs(slope) < 0.04) v = 0;
-        v = Math.max(sel === 'R' ? -REV : -dp.vmax, Math.min(dp.vmax * 1.05, v));
+        if(!gas && !brake && Math.abs(v) < 8 && Math.abs(fys) < 0.04) v = 0;
+        v = Math.max(sel === 'R' ? -REV : -dp.vmax, Math.min(vTak(dp), v));
       }
       const gearBtns = el.querySelectorAll('.bg-gear');
       function setSel(g, quiet){
@@ -2212,17 +2386,24 @@
       // Ritar världen runt bilen: himmel, berg, träd och hus, gatlyktor, väg och bilen själv.
       function updateWorld(dt){
         const w = carEl.querySelector('.bg-world'); if(!w) return;
-        const camX = carX - 230, n = night;
+        const cw0 = carEl.clientWidth, ch0 = carEl.clientHeight, q0 = Math.max(cw0 / 800, ch0 / 400) || 1;
+        const camX = carX - Math.max(230, 400 - cw0 / q0 / 2 + 62), n = night;   // på stående skärm syns bara mitten av världen, så bilen flyttas in dit
+        spCam = camX; const vat = BRAND ? spolaSteg(dt || 0) : '';
         paintWorld(camX, dt);
-        const wk = [camX.toFixed(1), n, lights, lamps, fogF, fogR, neonLit, c.neon, c.roof, c.height, c.wsize, lights && Math.floor(blinkT * 3) % 2, air ? air.y.toFixed(1) : '', drops.length, got.size].join('|');
+        const wk = [camX.toFixed(1), n, wl.toFixed(3), vat || rok.length || sl ? idT : 0, lights, lamps, fogF, fogR, neonLit, c.neon, c.roof, c.height, c.wsize, lights && Math.floor(blinkT * 3) % 2, air ? air.y.toFixed(1) : '', drops.length, got.size].join('|');
         if(wk === worldKey && dt !== 0) return; worldKey = wk;
-        w.querySelector('.w-fx').innerHTML = drops.map(p => `<circle cx="${(p.x - camX).toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${p.col}" opacity="${Math.min(1, p.life * 1.4).toFixed(2)}"/>`).join('');
+        // I luften ligger skuggan kvar på vägen och blir mindre ju högre bilen är
+        const skw = (T.wheels[1][0] - T.wheels[0][0]) * CAR_SCALE; let skg = ''; if(D3) D3.skugga(!air); if(air){ const sx = carX + skw / 2, sy = groundY(sx), hj = Math.max(0, sy - air.y), k = Math.max(0.45, 1 - hj / 320); skg = `<ellipse cx="${(sx - camX).toFixed(1)}" cy="${(sy + 3).toFixed(1)}" rx="${(skw * 0.72 * k).toFixed(1)}" ry="${(6 * k).toFixed(1)}" transform="rotate(${(Math.atan2(groundY(sx + 20) - groundY(sx - 20), 40) * 57.3).toFixed(1)} ${(sx - camX).toFixed(1)} ${sy.toFixed(1)})" fill="#0a0e16" opacity="${(0.42 * k).toFixed(2)}"/>`; }
+        w.querySelector('.w-fx').innerHTML = skg + vat + (rok.length ? rokDef() + rokSvg(camX, 1) : '') + drops.map(p => `<circle cx="${(p.x - camX).toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${p.col}" opacity="${Math.min(1, p.life * 1.4).toFixed(2)}"/>`).join('');
         // Bilen: bakhjulet står på vägen vid carX och framhjulet där vägen är längre fram.
         const G = wheelGeo(type, c), s = CAR_SCALE, rx = G.wh[0].x, fx = G.wh[1].x;
         const xr = carX, xf = carX + (fx - rx) * s;
         let yr, yf, deg;
-        if(air){ yr = air.y; yf = yr + Math.tan(air.ang) * (xf - xr); slope = air.ang; deg = air.ang * 180 / Math.PI; }
-        else { yr = groundY(xr); yf = groundY(xf); slope = Math.atan2(yf - yr, xf - xr); deg = slope * 180 / Math.PI; }
+        if(air){ yr = air.y; yf = yr + Math.tan(air.ang) * (xf - xr); slope = fys = fysF = air.ang; deg = air.ang * 180 / Math.PI; }
+        else { yr = groundY(xr); yf = groundY(xf); slope = fys = Math.atan2(yf - yr, xf - xr);
+          if(MON){ // Monstertrucken reser sig på bakhjulen när den tar i, och fjädrarna känner av vägen
+            const m = gas && running && tank() > 0 && v > 12 && v < 250 && (!SHIFT || sel === 'D') ? 0.24 * Math.min(1.2, DRIVE[c.engine].acc / 360) * Math.min(1, (260 - v) / 120) : 0; wl += (m - wl) * Math.min(1, dt * (m > wl ? 3.2 : 5)); fjV += (fys - fysF) * Math.abs(v) * 0.9; fysF = fys; slope = fys - wl; yf = yr + Math.tan(slope) * (xf - xr); }
+          deg = slope * 180 / Math.PI; }
         w.querySelector('.w-car').setAttribute('transform', `translate(${(xr - camX).toFixed(1)} ${yr.toFixed(1)}) rotate(${deg.toFixed(2)}) scale(${s}) translate(${-rx} ${-G.ground})`);
         if(D3){ const cw = carEl.clientWidth, ch = carEl.clientHeight, q = Math.max(cw / 800, ch / 400); D3.vag(((xr + xf) / 2 - camX) * q + (cw - 800 * q) / 2, (yr + yf) / 2 * q + (ch - 400 * q) / 2, slope, M3 * s * q, cw, ch);
           if(D3.bil.led && !air){ const L = D3.bil.led, e = M3 * s, xh = xr - (L.h - DATA3[type].bh) * e, xa = xh - L.a * e, yh = yr + (xh - xr) * Math.tan(slope), ya = groundY(xa); D3.slap(-(Math.atan2(yh - ya, xh - xa) - slope)); } }
@@ -2391,7 +2572,7 @@
       });
       const layout = () => { main.classList.toggle('port', main.clientHeight > main.clientWidth * 0.95); paintBack(); matt3(); };
       const ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if(ro){ ro.observe(main); ro.observe(carEl); }
-      function onVis(){ if(document.visibilityState === 'hidden'){ if(running) stopEngine(); lights = false; sirenOff(); } }
+      function onVis(){ if(document.visibilityState === 'hidden'){ if(running) stopEngine(); lights = false; sirenOff(); if(vatBtn) sprutaPa(false); if(TUN) tunNoll(); } }
       document.addEventListener('visibilitychange', onVis);
 
       drawCar(); drawTabs(); drawOpts(); drawTach(); layout(); paintFillBtn(); drawFuel(0);
@@ -2400,7 +2581,7 @@
         cancelAnimationFrame(raf); clearTimeout(yayTimer); if(ro) ro.disconnect(); if(D3) D3.slut();
         document.removeEventListener('visibilitychange', onVis);
         window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey);
-        engineOff(); sirenOff();
+        engineOff(); sirenOff(); vattenLjud(false); skrikLjud(0);
       };
     }
 
@@ -2420,7 +2601,7 @@
 
   (window.HLK_SPEL = window.HLK_SPEL || []).push({
     id: 'byggbilen', title: 'Bygg bilen', icon: '🏎️',
-    about: 'Välj sportbil, SUV, pickup, buss eller formelbil och byt färg, dekor, tak, vinge, motorhuv, fram- och baklampor, fälgar, motor, höjd och hjulstorlek. Varje bil har en egen flik: cabriolet och saxdörrar, takbox och snorkel, last på flaket och släpvagn, linjeskylt och ledbuss, stallfärger och däck. Spara upp till sex bilar i garaget. Kör ute i en 2D-värld på dagen eller natten, samla stjärnor, hoppa på ramper och plaska i pölar – och tvätta bilen när den blivit lerig. Samma på båda nivåerna.',
+    about: 'Välj sportbil, SUV, pickup, monstertruck, brandbil, tuner, buss eller formelbil och byt färg, dekor, tak, vinge, motorhuv, fram- och baklampor, fälgar, motor, höjd och hjulstorlek. Varje bil har en egen flik: cabriolet och saxdörrar, takbox och snorkel, last på flaket och släpvagn, monster med tänder, horn och eldrör, linjeskylt och ledbuss, stallfärger och däck. Spara upp till sex bilar i garaget. Kör ute i en 2D-värld på dagen eller natten, samla stjärnor, hoppa på ramper, plaska i pölar krossa skrotbilar med monstertrucken , släck bränder med brandbilen och drifta med tunern – och tvätta bilen när den blivit lerig. Samma på båda nivåerna.',
     start,
     _test: {TYPES, LIVERIES, ROOFS, WINGS, HOODS, HEADS, TAILS, WHEELS, ENGINES}
   });
