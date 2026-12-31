@@ -393,6 +393,10 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
 .dot .sp{bottom:74px}#trip .mark{margin-top:36px}
 @media (max-width:560px){.dot .sp{bottom:56px}}@media (max-height:620px){#trip .mark{margin-top:26px}}
 @media (orientation:landscape){.arrive.tre .under{left:22px;right:auto;text-align:left}.arrive.tre .under small{padding-left:24px}}
+.regl .sub{margin-top:0}#reglStart{margin-top:16px}#reglPanel{margin-bottom:16px}.reglrad{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:8px}
+.reglrad button{display:flex;align-items:center;gap:8px;min-width:0;min-height:52px;padding:7px 10px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-align:left}.reglrad b{flex:1;min-width:0;font-size:.98rem;line-height:1.1}
+.reglb{flex:none;width:32px;height:32px;display:grid;place-items:center;font-style:normal;font-size:25px;line-height:1}.reglb .sp{width:34px;height:34px;margin:0}.reglrad s{flex:none;width:46px;height:28px;border-radius:14px;background:#8b95a8;position:relative;transition:background .2s;text-decoration:none}.reglrad s::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .2s}
+.reglrad [aria-checked="true"]{border-color:#2f9e4a}.reglrad [aria-checked="true"] s{background:#2f9e4a}.reglrad [aria-checked="true"] s::after{left:21px}.regl .status{margin-top:6px}
 </style>
 </head>
 <body>
@@ -456,6 +460,11 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
       <button class="go" id="flyBtn" type="button">Starta flygresan</button>
       <button class="link" id="demoFlyBtn" type="button">Prova med en påhittad flygresa</button>
     </div>
+    <div class="regl" id="reglStart" role="group" aria-label="Vad ska vara på?">
+    <span class="sub">Vad ska vara på?</span>
+    <div class="reglrad"><button type="button" role="switch" data-regl="on"><i class="reglb"></i><b>Spel</b><s></s></button><button type="button" role="switch" data-regl="quiz"><i class="reglb u">🦉</i><b>Frågesport</b><s></s></button></div>
+    <p class="status">Gäller den här enheten. Frågesporten är för hela bilen, så slå på den på en enda enhet.</p>
+  </div>
     <p class="msg" id="msg" role="status"></p>
     <button class="link" id="shareOpen" type="button">📱 Telefonen: dela position och styr iPaderna</button>
   </div>
@@ -526,6 +535,11 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
 
 <!-- Vuxen- och testpanel -->
 <aside class="panel" id="panel" aria-label="Vuxeninställningar">
+  <div class="regl" id="reglPanel" role="group" aria-label="Vad ska vara på?">
+    <span class="sub">Vad ska vara på?</span>
+    <div class="reglrad"><button type="button" role="switch" data-regl="on"><i class="reglb"></i><b>Spel</b><s></s></button><button type="button" role="switch" data-regl="quiz"><i class="reglb u">🦉</i><b>Frågesport</b><s></s></button></div>
+    <p class="status">Gäller den här enheten. Frågesporten är för hela bilen, så slå på den på en enda enhet.</p>
+  </div>
   <h2>Position</h2>
   <div class="seg" id="modeSeg" role="group" aria-label="Positionskälla">
     <button type="button" data-v="gps" aria-pressed="false">GPS</button>
@@ -621,9 +635,6 @@ input[type=range]{width:100%;height:34px;margin:12px 0 2px;accent-color:var(--do
   </div>
   <button type="button" class="end" id="soundTest" style="margin-top:8px">🔊 Testa ljudet</button>
   <p class="status" id="soundStatus"></p>
-  <div class="seg" id="gonSeg" role="group" aria-label="Spel under resan" style="margin-top:8px">
-    <button type="button" data-v="1">Spel på</button><button type="button" data-v="0">Spel av</button>
-  </div>
   <p class="status" id="gameStatus"></p>
   <div class="codebox" id="codeBox">
     <input type="text" id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Kod" aria-label="Spelordningens kod från den andra enheten" autocomplete="off">
@@ -2232,6 +2243,7 @@ function render(){
   if(mode === 'sim') $('#simLabel').textContent =
     `${Math.round(sim.along / sim.g.len * 100)} % av ${sim.base ? 'den planerade vägen' : 'den omräknade vägen'}`;
 
+  if(window.HLK_FRAGA) try{ HLK_FRAGA.tick(T, S); }catch(e){ console.warn('Frågesporten', e); }
   if(S.remM < 100){ if(!arrivedShown){ arrivedShown = true; visaFramme(); } }
   else { if(arrivedShown) stangFramme(); arrivedShown = false; if(S.remM < 8000 || remSec < 600) laddaFilm().catch(() => {}); }
 }
@@ -2325,6 +2337,7 @@ const GAMES = [
   {id: 'dinosaurie', t: 'Dinosauriegrävningen', i: '🦕', c: 'lugn'},
   {id: 'skuggspelet', t: 'Skuggspelet', i: '👤', c: 'lugn'},
   {id: 'kulbanan', t: 'Kulbanan', i: '🔮', c: 'lugn'},
+  {id: 'telefonen', t: 'Mobiltelefonen', i: '📱', c: 'lugn'},
   // Husdjuret finns hela resan och ingår inte i turordningen.
   {id: 'husdjuret', t: 'Husdjuret', i: '🐣', c: 'alltid'},
   {id: 'slangbellan', t: 'Slangbellan', i: '🎯', c: 'aktiv'}, {id: 'ballonger', t: 'Ballonger', i: '🎈', c: 'aktiv'},
@@ -2337,9 +2350,9 @@ const GAMES = [
 ];
 const gameById = id => GAMES.find(g => g.id === id);
 // Ändras spellistan ändras ordningen; versionen ingår i fröet och i kontrollkoden.
-const GAMES_VERSION = 18;
+const GAMES_VERSION = 19;
 const GSET_KEY = 'hur-langt-kvar-spel';
-let gset = {level: 'small', sound: true, on: true};
+let gset = {level: 'big', sound: true, on: true};
 try{ Object.assign(gset, JSON.parse(localStorage.getItem(GSET_KEY) || '{}')); }catch(e){}
 const saveGset = () => { try{ localStorage.setItem(GSET_KEY, JSON.stringify(gset)); }catch(e){} };
 
@@ -2549,12 +2562,13 @@ $('#gameBack').addEventListener('click', closeGame);
 function paintGameSegs(){
   document.querySelectorAll('#lvlSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === gset.level)));
   document.querySelectorAll('#gsoundSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (gset.sound ? '1' : '0'))));
-  document.querySelectorAll('#gonSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (gset.on ? '1' : '0'))));
+  document.querySelectorAll('[data-regl]').forEach(b => b.setAttribute('aria-checked', String(!!gset[b.dataset.regl])));
   $('#unlockBtn').hidden = !gset.on;
 }
 document.querySelectorAll('#lvlSeg button').forEach(b => b.addEventListener('click', () => { gset.level = b.dataset.v; saveGset(); paintGameSegs(); try{ hello(); }catch(e){} }));
 document.querySelectorAll('#gsoundSeg button').forEach(b => b.addEventListener('click', () => { gset.sound = b.dataset.v === '1'; saveGset(); paintGameSegs(); try{ hello(); }catch(e){} }));
-document.querySelectorAll('#gonSeg button').forEach(b => b.addEventListener('click', () => { gset.on = b.dataset.v === '1'; saveGset(); paintGameSegs(); shelfKey = ''; render(); }));
+document.querySelectorAll('[data-regl]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.regl; gset[k] = !gset[k]; saveGset(); paintGameSegs(); if(k === 'on') shelfKey = ''; else if(window.HLK_FRAGA) HLK_FRAGA.andrad(); render(); }));
+setTimeout(() => document.querySelectorAll('.reglb:not(.u)').forEach(e => e.append(spelBild('pussel'))), 0);
 $('#unlockBtn').addEventListener('click', () => { if(!trip) return; unlockNext(active()); });
 paintGameSegs();
 
@@ -2590,7 +2604,7 @@ $('#carPick').addEventListener('click', e => { if(e.target === $('#carPick')) $(
 /* ================= Grafiken: bilder, himmel och Framme =================
    Fordonen och spelbilderna är ritade i 3D i förväg och ligger som färdiga bildark i mappen bilder.
    Kartan och resvyn behöver därför inte räkna någon 3D under resan. */
-const BILDER = 'bilbingo,memory,pussel,vadkommersen,forstabokstaven,rakna,farglagg,prickar,koppla,klapadockan,byggbilen,hanoi,labyrint,hittafelen,tagbanan,fiskdammen,klockan,saga,brandkaren,pizzabagaren,dinosaurie,skuggspelet,kulbanan,husdjuret,slangbellan,ballonger,helikoptern,kurragomma,godis,parkera,musik,panelen,masken,murbrytaren,pip,fargminnet,papperskorgen,bilskroten,paket,mat,gran,lovtrad,hus'.split(',');
+const BILDER = 'bilbingo,memory,pussel,vadkommersen,forstabokstaven,rakna,farglagg,prickar,koppla,klapadockan,byggbilen,hanoi,labyrint,hittafelen,tagbanan,fiskdammen,klockan,saga,brandkaren,pizzabagaren,dinosaurie,skuggspelet,kulbanan,husdjuret,slangbellan,ballonger,helikoptern,kurragomma,godis,parkera,musik,panelen,masken,murbrytaren,pip,fargminnet,papperskorgen,bilskroten,paket,mat,gran,lovtrad,hus,telefonen'.split(',');
 const FORDON = ['rodbil', 'blabil', 'racerbil', 'taxi', 'polisbil', 'ambulans', 'brandbil', 'minibuss', 'buss', 'pickup', 'lastbil', 'traktor', 'flygplan'];
 const bildPos = (k, n) => `${(k % n) / (n - 1) * 100}% ${Math.floor(k / n) / (n - 1) * 100}%`;
 function spelBild(id){ const s = document.createElement('span'); s.className = 'sp'; s.setAttribute('aria-hidden', 'true'); s.style.backgroundPosition = bildPos(Math.max(0, BILDER.indexOf(id)), 7); return s; }
@@ -2687,6 +2701,7 @@ function visaFramme(){
   $('#arriveT').textContent = fly ? 'VI HAR LANDAT!' : 'FRAMME!'; $('#arriveT').classList.toggle('lang', fly);
   sattFordon($('#arriveBil'), fly ? 'flygplan' : carId());
   $('#arriveU').textContent = !fly && S && S.drivenM > 1000 ? `Ni har åkt ${fmtKm(S.drivenM / 1000)}!` : '';
+  const fq = window.HLK_FRAGA ? HLK_FRAGA.resultat(T) : ''; if(fq) $('#arriveU').textContent += ($('#arriveU').textContent ? ' ' : '') + fq;
   $('#gameFrame').style.display = 'none';   // ett öppet spel vilar medan filmen visas
   if(!lugn) a.classList.add('tre'); a.classList.add('on');
   const enkel = () => { if(nr !== fest) return; a.classList.remove('tre'); chime(); setTimeout(() => sayGame(fly ? 'Vi har landat!' : 'Hurra! Nu är vi framme!'), 700); if(!lugn) festKonfetti(nr); };
@@ -2765,7 +2780,7 @@ function resetGames(){
 function endTrip(){
   if(!$('#gameOv').hidden) closeGame();
   resetGames(); setTimeout(resetGames, 1500);
-  stopGps();
+  stopGps(); if(window.HLK_FRAGA) HLK_FRAGA.stang();
   trip = null;
   try{ localStorage.removeItem(KEY); }catch(e){}
   if(wake){ wake.release(); wake = null; }
@@ -2775,6 +2790,17 @@ function endTrip(){
   show('setup');
 }
 $('#endBtn').addEventListener('click', endTrip);
+// En glömd resa avslutas av sig själv 48 timmar efter starten (flyg: efter avgången), så att nästa resa börjar från början.
+const MAX_RESA = 48 * 3600000;
+const forGammal = T => Date.now() - Math.max(T.startTime, T.flight ? T.flight.dep : 0) > MAX_RESA;
+const gammalText = T => `Resan till ${T.to} avslutades automatiskt, eftersom den startade för mer än 48 timmar sedan.`;
+function kollaGammal(){
+  if(!trip || !forGammal(trip)) return;
+  const text = gammalText(trip); endTrip(); $('#msg').className = 'msg'; $('#msg').textContent = text;
+  try{ hello(); }catch(e){}
+}
+setInterval(kollaGammal, 60000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') kollaGammal(); });
 // Lägg till ett matstopp under resan: sök nära bilen och räkna om vägen via det.
 let addFoodPlace = null;
 searchBox($('#addFoodInput'), $('#addFoodList'), r => addFoodPlace = r, () => trip ? (active().pos || active().startPos) : null);
@@ -2873,8 +2899,13 @@ visaHemBil();
 // Fortsätt en pågående resa om sidan laddas om.
 try{
   const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if(saved && saved.route && saved.plan && saved.runs) startTrip(saved, true);
+  if(saved && saved.route && saved.plan && saved.runs){
+    if(forGammal(saved)){ resetGames(); localStorage.removeItem(KEY); $('#msg').textContent = gammalText(saved); }
+    else startTrip(saved, true);
+  }
 }catch(e){}
 </script>
+<script src="spel/lib/fragor.js"></script>
+<script src="spel/lib/fragesport.js"></script>
 </body>
 </html>

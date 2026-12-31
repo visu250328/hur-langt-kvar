@@ -42,8 +42,17 @@
       }catch(e){ silent = null; } }
       try{ if(window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
     };
+    // Gemensam förstärkning: spelens toner är svaga i sig. De höjs här, och en kompressor och en mjuk spärr
+    // håller igen det som redan är starkt (till exempel Musik), så att det aldrig spricker.
+    let slutFor = null, slutNod = null;
+    const slut = () => { const r = getReal(); if(slutFor === r) return slutNod;
+      try{ const g = r.createGain(), k = r.createDynamicsCompressor(), w = r.createWaveShaper(), n = 1024, c = new Float32Array(n);
+        g.gain.value = 3; k.threshold.value = -12; k.knee.value = 8; k.ratio.value = 12; k.attack.value = .004; k.release.value = .16;
+        for(let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < .7 ? a : .7 + .25 * Math.tanh((a - .7) / .25)); }
+        w.curve = c; g.connect(k); k.connect(w); w.connect(r.destination); slutNod = g; }catch(e){ slutNod = r.destination; }
+      slutFor = r; return slutNod; };
     const status = () => real ? {state: real.state, t: real.currentTime, stuck, rate: real.sampleRate} : {state: 'ingen', t: 0, stuck};
-    host = {getReal, wake, status, renew: make, real: () => real};
+    host = {getReal, slut, wake, status, renew: make, real: () => real};
     window.HLK_AUDIO = host;
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
     const soft = () => { try{ if(real && real.state !== 'running' && real.state !== 'closed') real.resume(); }catch(e){} };
@@ -57,7 +66,7 @@
   function Shared(){
     let closed = false, outFor = null, out = null;
     const dest = () => { const r = host.getReal();
-      if(outFor !== r){ try{ out && out.disconnect(); }catch(e){} out = r.createGain(); if(!closed) out.connect(r.destination); outFor = r; }
+      if(outFor !== r){ try{ out && out.disconnect(); }catch(e){} out = r.createGain(); if(!closed) out.connect(host.slut ? host.slut() : r.destination); outFor = r; }
       return out; };
     const fake = {
       get destination(){ return dest(); },

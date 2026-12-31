@@ -350,7 +350,7 @@ Matstoppets planerade längd används bara för beräknad ankomst i vuxenpanelen
 
 I version 80 och 81 fick själva appen ny grafik i 3D, i samma stil som de nyare spelen.
 
-- **Fordon och spelbilder** är ritade i 3D i förväg och ligger som färdiga bilder i mappen bilder. Under resan behöver appen bara visa dem, så det drar nästan inget batteri. Det finns 12 fordon, ett flygplan och en egen bild för vart och ett av de 38 spelen.
+- **Fordon och spelbilder** är ritade i 3D i förväg och ligger som färdiga bilder i mappen bilder. Under resan behöver appen bara visa dem, så det drar nästan inget batteri. Det finns 12 fordon, ett flygplan och en egen bild för vart och ett av de 39 spelen.
 - **Kartan** är lutad 40 grader, så att man ser den snett uppifrån. Träd står upp i skogen, hus vid orterna och fjäll vid toppar över 850 meter. Vattnet har vågor och vägen har mittlinje och skugga. Appen mäter var vägen hamnar på skärmen, så att hela resan alltid syns.
 - **Himlen** följer solens höjd där ni är: ljus dag, varm solnedgång, lila skymning och natt med måne och stjärnor. På startsidan används solen i mitten av Sverige.
 - **Startsidan** har ett 3D-landskap med hus, skog och fjäll i tre ljus (dag, kväll och natt), där det valda fordonet kommer körande på vägen. Vägen med lyktstolpar har ett landskap i samma stil; på flyg är det moln.
@@ -368,6 +368,7 @@ I version 80 och 81 fick själva appen ny grafik i 3D, i samma stil som de nyare
 | remsa-dag, remsa-kvall, remsa-natt, moln-remsa, lykta | Landskapet bakom lyktorna, molnen på flyg och lyktstolpen |
 | kartfigurer.webp | Träd, hus och fjäll till kartan |
 | spel/lib/framme3d.js | Filmen på Framme (ligger i mappen spel/lib) |
+| tel-figurer1.webp till tel-figurer5.webp, tel-foton.webp, tel-saker.webp | Mobiltelefonen: figurerna med munnar, blinkning och vinkning, bilderna de skickar, ikoner och klistermärken |
 
 ## Logik: prickarna
 
@@ -433,11 +434,11 @@ Resan sparas:
 - direkt vid ny rutt och tillagt eller överhoppat matstopp,
 - när appen hamnar i bakgrunden eller stängs.
 
-Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuleringsläge för den påhittade resan. Avsluta resan raderar den sparade resan. Simuleringen sparas aldrig.
+Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuleringsläge för den påhittade resan. Avsluta resan raderar den sparade resan. En resa som startade för mer än 48 timmar sedan avslutas automatiskt, på samma sätt som med Avsluta resan: spelen nollställs och startsidan visas med en rad om vad som hände. Gränsen räknas från starten, och för flyg från avgången. Appen kontrollerar den när den öppnas och varje minut medan den är igång. Simuleringen sparas aldrig.
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v82). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v89). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -453,6 +454,7 @@ Spelet Bygg bilen använder 3D-biblioteket three.js (MIT-licens) för alla fem b
 | OSRM, publik server | Bilväg, körtid, sträcka och via-punkt | router.project-osrm.org |
 | OpenFreeMap | Kartdata och typsnitt för ortnamn | tiles.openfreemap.org |
 | MapLibre GL JS 4.7.1 | Kartbiblioteket som ritar kartan | cdn.jsdelivr.net |
+| Wikidata | Fakta om platser längs vägen till frågesporten, bara när den är på | query.wikidata.org |
 
 Appen laddar också typsnittet Baloo 2 från Google Fonts. Saknas det används enhetens rundade systemtypsnitt.
 
@@ -485,10 +487,10 @@ Spelen låses upp längs vägen. Vid start finns inga spel; efter en stund komme
 | Kategori | Spel |
 | --- | --- |
 | Titta ut | Bilbingo |
-| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet, Kulbanan |
+| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet, Kulbanan, Mobiltelefonen |
 | Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen, Bilskroten, Brandkåren |
 
-Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 18 sedan Kulbanan (lugn) lades till (version 17: Brandkåren bland de aktiva, Pizzabagaren, Dinosauriegrävningen och Skuggspelet bland de lugna; version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
+Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 19 sedan Mobiltelefonen (lugn) lades till (version 18: Kulbanan; version 17: Brandkåren bland de aktiva, Pizzabagaren, Dinosauriegrävningen och Skuggspelet bland de lugna; version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
 
 Det första spelet är alltid Bilbingo, det andra ett lugnt spel, och sedan varvas aktiva och lugna spel, så att hyllan oftast har ett av varje. De sista 30 minuterna före resmålet och när spelet låses upp klockan 19 eller senare kommer bara lugna spel, för att varva ner.
 
@@ -527,15 +529,37 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Vuxenpanelen: Spel
 
-- **Nivå:** Liten (4 år) eller Stor (6 år) för den här enheten. Ställ in varje barns iPad var för sig; valet sparas i enheten och används för alla spel.
+- **Nivå:** Liten (4 år) eller Stor (6 år) för den här enheten. Från början gäller Stor. Ställ in varje barns iPad var för sig; valet sparas i enheten och används för alla spel.
 - **Ljud på/av** för spelen och för plinget och rösten när ett spel låses upp.
-- **Spel på/av:** av tar bort hyllan och ikonerna i prickraden.
+- **Spel på/av:** reglaget Spel ligger överst i vuxenpanelen, under Vad ska vara på?, och finns även på startsidan. Av tar bort hyllan och ikonerna i prickraden.
 - **Status:** spelordningens kod och spellistans version, hur många spel som har låsts upp och vilket spel som kommer härnäst om hur många minuters körning. Under statusen finns rutan för att skriva in koden från den andra enheten.
 - **Lås upp nästa spel nu** låser upp nästa spel direkt, och resten av resan ligger ett steg före. Knappen ger alltid ett nytt spel, även om schemat av någon anledning redan ligger före (förut hände ingenting då). Tryck på båda enheterna, annars hamnar de olika.
 
 ### Installation och utan nät
 
-Lägg spel.html och mapparna spel och bilder bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 38 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v82). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mapparna spel och bilder bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 39 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v89). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+
+**Ljudstyrka.** Allt ljud från spelen och appen går genom en gemensam förstärkning i spel/lib/rost.js. Den höjer svaga ljud och håller igen starka, så att inget spricker. Styrkan ändras med värdet g.gain.value (nu 3). Rösten som läser upp kommer från iPadens egen uppläsning och påverkas inte. Den följer bara enhetens volym.
+
+## Familjens frågesport
+
+En frågesport för hela bilen, på en nivå som passar från ungefär 10 år. Frågorna handlar om det ni passerar och dit ni ska, och varje fråga har fyra svar. Poängen är gemensam.
+
+- **Slå på:** med reglaget Frågesport under Vad ska vara på?, på startsidan eller överst i vuxenpanelen. Det är skilt från reglaget Spel, så ni kan ha bara spel, bara frågesport, båda eller bara kartan. Från början är frågesporten av. Slå på den på en enda enhet, så att inte alla ställer frågor samtidigt. Valet ligger kvar till nästa resa.
+- **Hur ofta:** var 10:e, 15:e eller 30:e minut körtid. Från början gäller 15. Stopp räknas inte. Knappen Ställ en fråga nu ger en fråga direkt.
+- **Frågan:** en uggla läser upp frågan och de fyra svaren, så att även föraren kan vara med. Efter svaret visas rätt svar med en kort förklaring, och platsen får en nål på kartan.
+- **Om ett spel är öppet** kommer frågan inte upp av sig själv. En gul knapp visar att en fråga väntar. Knappen Senare lägger undan frågan på samma sätt, och efter fyra minuter utan svar händer det av sig självt. Kommer nästa fråga innan den gamla är besvarad ersätts den gamla och räknas inte.
+- **Framme:** resultatet visas på Framme-bilden.
+
+**Varifrån frågorna kommer**
+
+- 121 egna frågor i filen spel/lib/fragor.js: 92 om platser, mest längs vägarna till Åre och Båstad, och 29 om Sverige i allmänhet.
+- Landskapets blomma, landskapets djur och vilket landskap ni åker igenom. Appen avgör landskapet med de närmaste orterna och hoppar över frågan nära en gräns.
+- Automatiska frågor av fakta från Wikidata längs vägen: kända personer födda i orterna, årtal för byggnader, museer och historiska händelser, invånare, sjöars djup och bergs höjd. De hämtas när en resa har börjat och enheten har nät, och sparas med resan så att de fungerar utan nät. Statusraden i vuxenpanelen visar hur många frågor som finns. Wikidata skrivs av frivilliga och kan innehålla fel. Säger källan emot sig själv hoppas frågan över.
+
+**Hur frågan väljs:** en plats som ligger från 8 km bakom till 40 km framför bilen, helst några kilometer fram, och nära vägen. Finns ingen sådan blir det en fråga om landskapet, resmålet eller Sverige. Platsskylten visas inte om den avslöjar svaret. Frågor som har ställts på tidigare resor på enheten kommer sist, så att till exempel hemresan får nya. Den listan är det enda som sparas mellan resorna. På flyg ställs bara frågor om Sverige och resmålet.
+
+**Lägga till egna frågor:** kopiera en rad i spel/lib/fragor.js och ändra den. Ordningen är latitud, longitud, platsens namn, hur många kilometer från vägen frågan får ställas, frågan, fyra svar med det rätta först och en förklaring. Skriv null, null som position för en allmän fråga.
 
 ## Genomgång och tester (november 2026)
 
@@ -567,7 +591,7 @@ Service workern har version hlk-app-v16, så att iPadarna hämtar de nya spelfil
 
 ## Spelbiblioteket och spellabbet
 
-Spelen byggs som ett bibliotek av fristående spel. Alla 38 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
+Spelen byggs som ett bibliotek av fristående spel. Alla 39 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
 
 **Röst i hela appen.** Appen och alla spel som läser upp något använder en gemensam röstväljare, spel/lib/rost.js. Den väljer den bästa svenska rösten på enheten: först en röst märkt Premium, sedan Förbättrad, sist den vanliga (den enkla, komprimerade rösten bara om inget annat finns). En röst som väljs i Bygg din saga (🗣️ Röst) sparas i webbläsarens lagring (nyckeln hlk-rost) och gäller sedan överallt på den enheten: i alla spel, i spellabbet och när appen säger Nu finns ett nytt spel. Saknas filen använder spelen den första svenska rösten som förut. För den mest mänskliga rösten: ladda ned en röst märkt Förbättrad eller Premium på iPaden (se Bygg din saga) och starta om appen. Kontroll (med låtsasröster i testmiljön): utan val användes Premium-rösten i alla spel; efter att en annan röst valts i sagan användes den i Bilskroten, Klockan och appen; alla 33 spel startade utan fel på båda nivåerna med ljud på.
 
@@ -619,6 +643,9 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 38 spel är inkopplade 
 | spel/dinosaurie.js | Dinosauriegrävningen |
 | spel/skuggspelet.js | Skuggspelet |
 | spel/kulbanan.js | Kulbanan |
+| spel/telefonen.js | Mobiltelefonen |
+| spel/lib/fragesport.js | Familjens frågesport (inte ett spel på hyllan) |
+| spel/lib/fragor.js | Frågebanken: egna frågor, landskapens blommor och djur |
 
 spellabb.html ligger bredvid hur-langt-kvar.html, och spelen i undermappen spel. Spellabbet går att öppna direkt som fil i webbläsaren, utan server. Den fristående versionen kräver ingen mapp alls och är enklast att testa med. Den finns också publicerad som sida på claude.ai, [Spellabb – Hur långt är det kvar](https://claude.ai/artifact/1mTQ6xhbM57vBdVUmPa22y), som går att öppna direkt på datorn eller iPaden och uppdateras när spelen ändras.
 
@@ -1499,7 +1526,7 @@ Aktiva effekter med tid visas uppe till vänster på spelplanen, till exempel �
 
 ## Spel: Husdjuret
 
-Barnet får ett eget djur att ta hand om (som Tamagotchi). Djuret dör aldrig och blir aldrig sjukt; om det har fått för lite blir det bara lite ledset och visar i en pratbubbla vad det helst vill ha. Grafiken ritades om i december 2026 (version 64): djuret följer bollen, maten och fingret med blicken, blinkar och viftar på svansen, och utanför fönstret är det ungefär lika ljust eller mörkt som i Stockholm just då. Djur som sparats i en äldre version finns kvar med namn och behov men ser ut som djuret för sin färg. Djuret sparas under resan och är gemensamt för båda nivåerna på samma enhet, och för spellabbet och appen när de körs från samma adress. Under resan finns Husdjuret på hyllan hela tiden, från start till slut, utanför turordningen; Spel av i vuxenpanelen döljer även det.
+Barnet får ett eget djur att ta hand om (som Tamagotchi). Djuret dör aldrig och blir aldrig sjukt; om det har fått för lite blir det bara lite ledset och visar i en pratbubbla vad det helst vill ha. Grafiken ritades om i december 2026 (version 64): djuret följer bollen, maten och fingret med blicken, blinkar och viftar på svansen, och utanför fönstret är det ungefär lika ljust eller mörkt som i Stockholm just då. Djur som sparats i en äldre version finns kvar med namn och behov men ser ut som djuret för sin färg. Djuret sparas under resan och är gemensamt för båda nivåerna på samma enhet, och för spellabbet och appen när de körs från samma adress. Under resan finns Husdjuret på hyllan hela tiden, från start till slut, utanför turordningen; Slås reglaget Spel av döljs även det.
 
 **Kläcka.** Första gången väljer barnet ett av sex ägg med olika färg och mönster. I varje ägg bor ett eget djur: rosa är en kanin, blått en björn, grönt en drake, gult ett lejon, lila en katt och orange en räv. Sedan knackar barnet på ägget: det gungar och får sprickor, och efter fjärde knackningen flyger skalet isär och djuret tittar fram i boet. Djuret frågar Vad ska jag heta? och barnet väljer bland Bubbel, Pippi, Knatte, Mysan, Pricken, Fluffe, Totte och Smulan.
 
@@ -1596,19 +1623,19 @@ Labyrinterna skapas med en slumpgenerator med fast frö per nummer och nivå (re
 
 ## Spel: Hitta felen
 
-Två bilder som ser likadana ut, men inte riktigt. Bilderna står bredvid varandra i liggande läge och ovanför varandra i stående. Barnet trycker där det ser en skillnad, i vilken av bilderna som helst. Rätt tryck ritar en röd ring runt skillnaden i båda bilderna och ger en ton; fel tryck visar bara en grå ring som försvinner och ett mjukt ljud, utan straff. Uppe visas en rad med prickar, en per skillnad, som blir röda när de hittas.
+Två tavlor i 3D som ser likadana ut, men inte riktigt. Tavlorna står bredvid varandra i liggande läge och ovanför varandra i stående. Barnet trycker där det ser en skillnad, i vilken av bilderna som helst. Rätt tryck ritar en gul ring runt skillnaden i båda tavlorna, en stjärna flyger upp till räknaren, och den ändrade tavlan blinkar mellan de två lägena så att barnet ser vad som skiljer. Fel tryck visar bara en vit ring som försvinner och ett mjukt ljud, utan straff. Uppe visas en stjärna per skillnad, som blir gul när den hittas.
 
 |  | Liten nivå | Stor nivå |
 | --- | --- | --- |
 | Skillnader | 3 | 5 |
-| Sorts skillnader | Bara tydliga: en sak som saknas eller en stor sak i annan färg | Även små och kluriga: ett äpple, en fågel, en bubbla, en fisk som simmar åt andra hållet |
-| Ledtråd efter | 15 sekunder utan fynd | 25 sekunder utan fynd |
+| Sorts skillnader | Bara tydliga: en sak som saknas eller en stor sak i annan färg | Minst två små och kluriga om det går: en bräda som saknas i staketet, färre ljus på tårtan, en fisk som simmar åt andra hållet |
+| Ledtråd efter | 16 sekunder utan fynd, eller knappen Tips | 30 sekunder utan fynd, eller knappen Tips |
 
-**Miljöerna.** Fyra bilder, ritade av spelet så att de ser likadana ut på alla enheter: Trädgården (hus, träd med äpplen, blommor, sol, moln, boll), Stranden (båt, parasoll, hink, boll, krabba, snäcka), Rymden (raket, planet, måne, UFO, komet, stjärnor) och Havet (fiskar, bläckfisk, sjöstjärna, skattkista, sjögräs, bubblor). Varje miljö har 10–12 saker som kan ändras. Skillnaderna väljs slumpvis varje gång bland dem, aldrig två som ligger ovanpå varandra, och det är slumpvis vilken av bilderna som har ändringarna. Samma miljö kan alltså spelas många gånger. Miljöerna kommer i tur och ordning, och var man är sparas.
+**Miljöerna.** Åtta miljöer: Trädgården, Stranden, Rymden, Havet, Vinterbyn, Byggplatsen, Kalaset och Dinosaurierna. De är byggda i 3D och renderade i förväg, och varje fel är renderat på sin plats så att ljus och skuggor stämmer. Varje miljö har 17–19 saker som kan ändras, 141 totalt. De fel som var med förra gången väljs sist. Bilderna ligger i mappen bilder (hf-tradgard.webp och så vidare). Skillnaderna väljs slumpvis varje gång bland dem, aldrig två som ligger ovanpå varandra, och det är slumpvis vilken av bilderna som har ändringarna. Samma miljö kan alltså spelas många gånger. Miljöerna kommer i tur och ordning, och var man är sparas.
 
-**Ledtråd.** Har inget hittats på ett tag pulserar en streckad gul ring kring området där en skillnad finns (ringen är större än skillnaden och lite förskjuten, så att barnet ändå får leta). Ringen försvinner vid nästa fynd.
+**Ledtråd.** Har inget hittats på ett tag lyser ett gult sken med ett förstoringsglas kring området där en skillnad finns (området är större än skillnaden och lite förskjutet, så att barnet ändå får leta). Skenet försvinner vid nästa fynd.
 
-**Klart.** När alla är hittade spelas en fanfar, rösten säger Du hittade alla!, slutrutan visar Du hittade alla! och spelet anropar att det är klart. Nästa bild går vidare till nästa miljö. Ny bild uppe byter direkt. Kontroll: i alla fyra miljöer på båda nivåerna syns varje skillnad i bilderna och går att hitta genom att trycka i någon av dem.
+**Klart.** När alla är hittade lagas tavlan så att båda blir likadana, det regnar konfetti, en fanfar spelas, rösten säger Du hittade alla! Nu är bilderna likadana. Slutrutan visar Du hittade alla! och spelet anropar att det är klart. Nästa bild går vidare till nästa miljö. Ny bild uppe byter direkt. Kontroll: 480 slumpade omgångar i alla åtta miljöer på båda nivåerna gav alltid rätt antal fel, och de som provades syntes i bilden och gick att trycka på.
 
 ## Spel: Färgminnet
 
@@ -1816,6 +1843,23 @@ En stor trävägg i 3D där barnet bygger en kulbana. Kulan släpps ur den röda
 På stor nivå öppnas de tre följande banorna när en bana är klar. Finns det klockor på banan ska kulan ringa i dem på vägen. Missar kulan visar vita prickar vart den åkte. Fastnar kulan får den en liten knuff.
 
 **Teknik.** Spelet har en egen fysik med fasta tidssteg, så att samma bana alltid ger samma resultat på alla enheter. Alla 20 banor är kontrollerade att de går att lösa. Rörelserna räknas i två dimensioner och ritas i 3D med WebGL; skärpan sänks av sig själv om enheten är för långsam. Kontroll: alla 20 banor spelades igenom i spelet, 800 provkörningar på slumpvis byggda väggar slutade utan att spelet hängde sig, och 500 slumpvisa åtgärder på var och en av fyra skärmstorlekar gav inga fel. Spelet är inte provat på en riktig iPad.
+
+## Spel: Mobiltelefonen
+
+En låtsastelefon med sju appar. Inget ringer på riktigt: spelet använder aldrig telefonens samtal, kamera, mikrofon eller lampa.
+
+- **Ringa:** 13 kontakter, bland annat polisen, brandkåren, bageriet, mormor, tomten och en papegoja. Varje kontakt har tre ämnen, och svaren avgör hur samtalet slutar. Ibland skickar figuren en bild.
+- **Egna nummer:** alla nummer som inte tillhör en kontakt går till någon av sex hemliga figurer, som sedan sparas bland kontakterna. Samma nummer ger alltid samma figur.
+- **Någon ringer:** efter ungefär en till en och en halv minut utan tryck kan en figur ringa upp. Svarar barnet inte talar figuren in ett meddelande i röstbrevlådan. Det stängs av under Inställningar, Någon får ringa mig.
+- **Chatta:** åtta figurer svarar på emojis.
+- **Kamera och Bilder:** fotografera figurerna, byt min och dra dit klistermärken. Ett klistermärke tas bort genom att dras utanför bilden. De 30 senaste bilderna sparas.
+- **Väder:** påhittat väder på sex platser, till exempel hos tomten och på månen. Det är inte resans väder.
+- **Inställningar:** skal, bakgrund, ringsignal, ljusstyrka och mörkt läge. Ljusstyrkan gäller bara låtsastelefonen.
+- **Öva 112:** tre lugna övningar i att berätta vad som har hänt och var man är. Ett mindre bra svar förklaras vänligt och frågan ställs igen. Spelet säger att det är en övning och att man på riktigt bara ringer 112 när någon behöver hjälp snabbt. Den som slår 112 på siffrorna kommer hit.
+
+Liten: två svar med stora bilder som läses upp ett i taget. Stor: tre svar, och barnet slår numret från en lapp första gången. Därefter räcker ett tryck på kontakten.
+
+Kontakter, bilder, meddelanden och inställningar sparas för varje nivå och nollställs med övriga spel när resan är slut.
 
 ## Spel: Bilskroten
 
