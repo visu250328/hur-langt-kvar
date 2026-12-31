@@ -350,7 +350,7 @@ Matstoppets planerade längd används bara för beräknad ankomst i vuxenpanelen
 
 I version 80 och 81 fick själva appen ny grafik i 3D, i samma stil som de nyare spelen.
 
-- **Fordon och spelbilder** är ritade i 3D i förväg och ligger som färdiga bilder i mappen bilder. Under resan behöver appen bara visa dem, så det drar nästan inget batteri. Det finns 12 fordon, ett flygplan och en egen bild för vart och ett av de 39 spelen.
+- **Fordon och spelbilder** är ritade i 3D i förväg och ligger som färdiga bilder i mappen bilder. Under resan behöver appen bara visa dem, så det drar nästan inget batteri. Det finns 12 fordon, ett flygplan och en egen bild för vart och ett av de 40 spelen.
 - **Kartan** är lutad 40 grader, så att man ser den snett uppifrån. Träd står upp i skogen, hus vid orterna och fjäll vid toppar över 850 meter. Vattnet har vågor och vägen har mittlinje och skugga. Appen mäter var vägen hamnar på skärmen, så att hela resan alltid syns.
 - **Himlen** följer solens höjd där ni är: ljus dag, varm solnedgång, lila skymning och natt med måne och stjärnor. På startsidan används solen i mitten av Sverige.
 - **Startsidan** har ett 3D-landskap med hus, skog och fjäll i tre ljus (dag, kväll och natt), där det valda fordonet kommer körande på vägen. Vägen med lyktstolpar har ett landskap i samma stil; på flyg är det moln.
@@ -438,7 +438,7 @@ Laddas sidan om fortsätter appen den sparade resan i GPS-läge, eller i simuler
 
 **Skärmen tänd:** appen ber webbläsaren hålla skärmen tänd under resan (Wake Lock). iOS släpper det när appen lämnas, och appen ber om det igen när den kommer tillbaka, och vid varje tryck i appen om det har släppts. Vuxenpanelen visar läget. Stöds det inte av webbläsaren står det där, och då behöver automatisk låsning stängas av i iPadens inställningar.
 
-**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v89). Se Logik: utan GPS och utan uppkoppling.
+**Sparad karta och app:** kartbitarna för resan sparas i enhetens cache (hlk-karta) och töms när en ny resa läggs in. Under en lång resa med många omräkningar hålls cachen under cirka 4000 kartbitar: över det tas de äldsta bort ned till 3000, aldrig den pågående resans. Appen, spelen och kartbiblioteket sparas av sw.js (hlk-app-v90). Se Logik: utan GPS och utan uppkoppling.
 
 ## Externa tjänster och beroenden
 
@@ -487,10 +487,10 @@ Spelen låses upp längs vägen. Vid start finns inga spel; efter en stund komme
 | Kategori | Spel |
 | --- | --- |
 | Titta ut | Bilbingo |
-| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet, Kulbanan, Mobiltelefonen |
+| Lugna | Memory, Pussel, Vad kommer sen?, Första bokstaven, Räkna, Färglägg, Prick till prick, Koppla ihop, Klä på dockan, Bygg bilen, Tornet, Labyrinten, Hitta felen, Tågbanan, Fiskdammen, Klockan, Bygg din saga, Pizzabagaren, Dinosauriegrävningen, Skuggspelet, Kulbanan, Mobiltelefonen, Flygsimulatorn |
 | Aktiva | Slangbellan, Ballonger, Helikoptern, Kurragömma, Godisbyte, Parkera, Musik, Kontrollpanelen, Masken, Murbrytaren, Pip, Färgminnet, Papperskorgen, Bilskroten, Brandkåren |
 
-Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 19 sedan Mobiltelefonen (lugn) lades till (version 18: Kulbanan; version 17: Brandkåren bland de aktiva, Pizzabagaren, Dinosauriegrävningen och Skuggspelet bland de lugna; version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
+Husdjuret ingår inte i turordningen: det finns på hyllan hela resan, från start till slut (se Spelhyllan nedan). Spellistan har version 20 sedan Flygsimulatorn (lugn) lades till (version 19: Mobiltelefonen; version 18: Kulbanan; version 17: Brandkåren bland de aktiva, Pizzabagaren, Dinosauriegrävningen och Skuggspelet bland de lugna; version 13: Bygg din saga; version 12: Bilskroten; version 11: Papperskorgen) (version 10: Klockan bland de lugna) (version 9: Tågbanan och Fiskdammen) (version 8: Färgminnet bland de aktiva) (version 7: Hitta felen; version 6: Labyrinten) (version 5: Pip bland de aktiva; version 4: Tornet bland de lugna) (version 3: Masken och Murbrytaren i turordningen och Husdjuret med egen plats). Versionen ingår i ordningen, så två enheter med olika versioner får olika spel även med samma kod; öppna båda med nät så att de har samma version.
 
 Det första spelet är alltid Bilbingo, det andra ett lugnt spel, och sedan varvas aktiva och lugna spel, så att hyllan oftast har ett av varje. De sista 30 minuterna före resmålet och när spelet låses upp klockan 19 eller senare kommer bara lugna spel, för att varva ner.
 
@@ -537,7 +537,7 @@ Ett tryck på ett spel öppnar det över hela skärmen med knappen ← Tillbaka 
 
 ### Installation och utan nät
 
-Lägg spel.html och mapparna spel och bilder bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 39 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v89). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
+Lägg spel.html och mapparna spel och bilder bredvid hur-langt-kvar.html (allt finns i zip-filen). Service workern sparar startsidan, appen, spelvärden, alla 40 spel, fysikbiblioteket och röstväljaren i enheten första gången appen öppnas med nät (cache hlk-app-v90). Hela appen använder en enda ljudkanal som ägs av appens huvudsida. Spelen körs i en ram och lånar den kanalen i stället för att öppna egna, eftersom Safari på iPad kan bli tyst när nya ljudkanaler öppnas vid spelbyte. Om kanalen hänger sig, så att den inte startar eller tiden står still, byts den mot en ny vid nästa tryck. Ljudet spelas som uppspelning, så att det hörs även när iPaden står på ljudlöst, och appen väcker ljudet igen vid nästa tryck om Safari har pausat det, till exempel efter att iPaden har låsts eller en annan app har spelat ljud. Knappen 🔊 Testa ljudet i vuxenpanelen spelar två toner, läser upp "Ljudet fungerar" och visar ljudkanalens läge, om tiden går, vilken röst som används, om ljud i spelen är på och om appen är öppnad från hemskärmen. Hörs ändå inget: kontrollera volymen, att Ljud är på i vuxenpanelen och att inga hörlurar är anslutna via Bluetooth, så att spelen fungerar utan nät under resan. Vid varje öppning försöker den hämta en ny version, men väntar högst 3,5 sekunder på nätet: med dålig täckning visas den sparade versionen direkt och den nya hämtas klart i bakgrunden till nästa gång.
 
 **Ljudstyrka.** Allt ljud från spelen och appen går genom en gemensam förstärkning i spel/lib/rost.js. Den höjer svaga ljud och håller igen starka, så att inget spricker. Styrkan ändras med värdet g.gain.value (nu 3). Rösten som läser upp kommer från iPadens egen uppläsning och påverkas inte. Den följer bara enhetens volym.
 
@@ -591,7 +591,7 @@ Service workern har version hlk-app-v16, så att iPadarna hämtar de nya spelfil
 
 ## Spelbiblioteket och spellabbet
 
-Spelen byggs som ett bibliotek av fristående spel. Alla 39 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
+Spelen byggs som ett bibliotek av fristående spel. Alla 40 spel är inkopplade i huvudappen, där de låses upp längs resan (se Spel under resan), och de finns även i spellabbet, där alla kan provas direkt utan resa.
 
 **Röst i hela appen.** Appen och alla spel som läser upp något använder en gemensam röstväljare, spel/lib/rost.js. Den väljer den bästa svenska rösten på enheten: först en röst märkt Premium, sedan Förbättrad, sist den vanliga (den enkla, komprimerade rösten bara om inget annat finns). En röst som väljs i Bygg din saga (🗣️ Röst) sparas i webbläsarens lagring (nyckeln hlk-rost) och gäller sedan överallt på den enheten: i alla spel, i spellabbet och när appen säger Nu finns ett nytt spel. Saknas filen använder spelen den första svenska rösten som förut. För den mest mänskliga rösten: ladda ned en röst märkt Förbättrad eller Premium på iPaden (se Bygg din saga) och starta om appen. Kontroll (med låtsasröster i testmiljön): utan val användes Premium-rösten i alla spel; efter att en annan röst valts i sagan användes den i Bilskroten, Klockan och appen; alla 33 spel startade utan fel på båda nivåerna med ljud på.
 
@@ -646,6 +646,7 @@ Spelen byggs som ett bibliotek av fristående spel. Alla 39 spel är inkopplade 
 | spel/telefonen.js | Mobiltelefonen |
 | spel/lib/fragesport.js | Familjens frågesport (inte ett spel på hyllan) |
 | spel/lib/fragor.js | Frågebanken: egna frågor, landskapens blommor och djur |
+| spel/flygsim.js | Flygsimulatorn (använder även spel/lib/bil3d.js) |
 
 spellabb.html ligger bredvid hur-langt-kvar.html, och spelen i undermappen spel. Spellabbet går att öppna direkt som fil i webbläsaren, utan server. Den fristående versionen kräver ingen mapp alls och är enklast att testa med. Den finns också publicerad som sida på claude.ai, [Spellabb – Hur långt är det kvar](https://claude.ai/artifact/1mTQ6xhbM57vBdVUmPa22y), som går att öppna direkt på datorn eller iPaden och uppdateras när spelen ändras.
 
@@ -1860,6 +1861,22 @@ En låtsastelefon med sju appar. Inget ringer på riktigt: spelet använder aldr
 Liten: två svar med stora bilder som läses upp ett i taget. Stor: tre svar, och barnet slår numret från en lapp första gången. Därefter räcker ett tryck på kontakten.
 
 Kontakter, bilder, meddelanden och inställningar sparas för varje nivå och nollställs med övriga spel när resan är slut.
+
+## Spel: Flygsimulatorn
+
+Barnet sitter i en cockpit i 3D med 29 reglage och tre skärmar, och resten av panelerna är fyllda med småknappar som lyser och spelar toner. Genom rutan syns ett landskap med berg, hav, skog och städer som byggs medan man flyger. Planet kan inte krascha: det stiger själv över berg och landar själv.
+
+- **Instrumentbrädan:** ratt, gas, hjul, klaffar, landa, autopilot, broms, tuta, lampor, torkare, blinkljus, fläkt, kaffe, karta, radio och färg på ljuset.
+- **Taket:** ström, motor 1 och 2, dörr, bälten, tid på dygnet, väder, taklampa, avisning, larm, disko, fyrverkeri och musik. Man tittar upp med knappen Taket eller genom att dra nedåt på rutan.
+- **Starta:** motorerna på, bromsen av och gasen framåt. Saknas något säger kaptenen vad, och rätt reglage blinkar.
+- **Flyga:** dra i ratten. Åt sidan svänger, mot dig stiger och framåt sjunker. När man släpper rätar planet upp sig.
+- **Landa:** tryck på Landa när som helst. En flygplats dyker upp framför planet och autopiloten landar. Hjulen fälls ut av sig själva om barnet glömmer.
+- **Uppdrag:** flygledaren ber om saker, till exempel att fälla in hjulen eller brygga kaffe. Var sjunde gång är det dags att landa. Uppdragen stängs av med knappen Uppdrag, och då är det fri lek.
+- **Händelser:** fåglar, luftballonger, andra flygplan, regnbåge efter regn, norrsken på natten och någon gång ett ufo. I snö fryser rutan till tills man trycker på Avisa.
+
+Liten: strömmen är på, starten har fyra steg, rätt reglage blinkar direkt och autopiloten styr. Stor: starten har åtta steg, barnet letar själv en stund innan reglaget blinkar, och vissa uppdrag har två steg.
+
+Stjärnorna sparas under resan. Spelet ritas levande i 3D och drar därför mer batteri än de flesta andra spel. Går det trögt sänker det själv skärpan. Kan enheten inte visa 3D visas ett meddelande i stället.
 
 ## Spel: Bilskroten
 

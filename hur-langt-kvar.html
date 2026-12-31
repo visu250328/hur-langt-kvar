@@ -2338,6 +2338,7 @@ const GAMES = [
   {id: 'skuggspelet', t: 'Skuggspelet', i: '👤', c: 'lugn'},
   {id: 'kulbanan', t: 'Kulbanan', i: '🔮', c: 'lugn'},
   {id: 'telefonen', t: 'Mobiltelefonen', i: '📱', c: 'lugn'},
+  {id: 'flygsim', t: 'Flygsimulatorn', i: '✈️', c: 'lugn'},
   // Husdjuret finns hela resan och ingår inte i turordningen.
   {id: 'husdjuret', t: 'Husdjuret', i: '🐣', c: 'alltid'},
   {id: 'slangbellan', t: 'Slangbellan', i: '🎯', c: 'aktiv'}, {id: 'ballonger', t: 'Ballonger', i: '🎈', c: 'aktiv'},
@@ -2350,7 +2351,7 @@ const GAMES = [
 ];
 const gameById = id => GAMES.find(g => g.id === id);
 // Ändras spellistan ändras ordningen; versionen ingår i fröet och i kontrollkoden.
-const GAMES_VERSION = 19;
+const GAMES_VERSION = 20;
 const GSET_KEY = 'hur-langt-kvar-spel';
 let gset = {level: 'big', sound: true, on: true};
 try{ Object.assign(gset, JSON.parse(localStorage.getItem(GSET_KEY) || '{}')); }catch(e){}
@@ -2604,7 +2605,7 @@ $('#carPick').addEventListener('click', e => { if(e.target === $('#carPick')) $(
 /* ================= Grafiken: bilder, himmel och Framme =================
    Fordonen och spelbilderna är ritade i 3D i förväg och ligger som färdiga bildark i mappen bilder.
    Kartan och resvyn behöver därför inte räkna någon 3D under resan. */
-const BILDER = 'bilbingo,memory,pussel,vadkommersen,forstabokstaven,rakna,farglagg,prickar,koppla,klapadockan,byggbilen,hanoi,labyrint,hittafelen,tagbanan,fiskdammen,klockan,saga,brandkaren,pizzabagaren,dinosaurie,skuggspelet,kulbanan,husdjuret,slangbellan,ballonger,helikoptern,kurragomma,godis,parkera,musik,panelen,masken,murbrytaren,pip,fargminnet,papperskorgen,bilskroten,paket,mat,gran,lovtrad,hus,telefonen'.split(',');
+const BILDER = 'bilbingo,memory,pussel,vadkommersen,forstabokstaven,rakna,farglagg,prickar,koppla,klapadockan,byggbilen,hanoi,labyrint,hittafelen,tagbanan,fiskdammen,klockan,saga,brandkaren,pizzabagaren,dinosaurie,skuggspelet,kulbanan,husdjuret,slangbellan,ballonger,helikoptern,kurragomma,godis,parkera,musik,panelen,masken,murbrytaren,pip,fargminnet,papperskorgen,bilskroten,paket,mat,gran,lovtrad,hus,telefonen,flygsim'.split(',');
 const FORDON = ['rodbil', 'blabil', 'racerbil', 'taxi', 'polisbil', 'ambulans', 'brandbil', 'minibuss', 'buss', 'pickup', 'lastbil', 'traktor', 'flygplan'];
 const bildPos = (k, n) => `${(k % n) / (n - 1) * 100}% ${Math.floor(k / n) / (n - 1) * 100}%`;
 function spelBild(id){ const s = document.createElement('span'); s.className = 'sp'; s.setAttribute('aria-hidden', 'true'); s.style.backgroundPosition = bildPos(Math.max(0, BILDER.indexOf(id)), 7); return s; }
